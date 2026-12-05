@@ -1,0 +1,329 @@
+\chapter{Energy and Power Signals}
+\label{ch:energy-and-power-signals}
+
+\begin{prerequisites}
+Chapters~\ref{ch:continuous-time-and-discrete-time-signals} (CT and DT signals), \ref{ch:periodic-and-aperiodic-signals} (periodic signals) and~\ref{ch:even-and-odd-signals} (symmetric integrals); from Volume~2, Chapter~\ref{ch:integration} (integrals; mean square and RMS in Section~\ref{sec:in-rms}; energy and power in Section~\ref{sec:in-energy}), Chapter~\ref{ch:logarithms-decibels} (decibels) and Chapter~\ref{ch:euler-phasors} ($|e^{j\theta}|=1$ and phasors).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute the energy and the average power of a continuous-time or discrete-time signal, real or complex.
+    \item Classify a signal as an energy signal, a power signal or neither, and explain why no signal is both.
+    \item Prove that a periodic signal has power $\frac{1}{T_0}\int_{0}^{T_0}|x|^{2}dt$.
+    \item Find the power of a sum of sinusoids, and say when powers add.
+    \item Relate energy per bit, average power and bit rate, and express power ratios in decibels.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: How Big Is a Signal?}
+\label{sec:ep-why}
+
+The peak value of a signal does not say how much it can do: a short spike and a long gentle hump may have the same peak. The average value is worse, since it is zero for any sinusoid. Chapter~\ref{ch:integration} of Volume~2 introduced a better measure: square the signal, then add up. This chapter completes that idea. It gives two measures, \emph{energy} (the total) and \emph{power} (the rate), explains which one makes sense for which signal, and shows how they connect to the quantities a communication engineer pays for: the energy of each bit and the power of the transmitter.
+
+\section{Definitions}
+\label{sec:ep-def}
+
+If $x(t)$ is a voltage across a $1\ \Omega$ resistor, the instantaneous power is $x^{2}(t)$ and the energy is its accumulation over time. Communication theory uses this \emph{normalised} convention and allows complex signals by squaring the magnitude. Volume~2 used one-sided integrals; here we use two-sided windows $[-T,T]$ so that the definitions suit every signal.
+
+\begin{definition}[Energy and average power]
+For a CT signal and for a DT signal, respectively,
+\begin{align}
+  \Ex{}&=\int_{-\infty}^{\infty}|x(t)|^{2}\,dt, & \Px{}&=\lim_{T\to\infty}\frac{1}{2T}\int_{-T}^{T}|x(t)|^{2}\,dt,\label{eq:ep-ct}\\
+  \Ex{}&=\sum_{n=-\infty}^{\infty}|x[n]|^{2}, & \Px{}&=\lim_{N\to\infty}\frac{1}{2N+1}\sum_{n=-N}^{N}|x[n]|^{2}.\label{eq:ep-dt}
+\end{align}
+$\Ex{}$ is the \emph{energy} (in V$^{2}$s) and $\Px{}$ the \emph{average power} (in V$^{2}$); $\sqrt{\Px{}}$ is the \emph{RMS value}. A signal with $0<\Ex{}<\infty$ is an \emph{energy signal}; one with $0<\Px{}<\infty$ is a \emph{power signal}.
+\end{definition}
+
+Across a real resistor $R$ the physical power is $\Px{}/R$ and the physical energy $\Ex{}/R$. The symbol $|x|$ is the magnitude; for a real signal $|x|^{2}=x^{2}$. For a complex signal $z=a+jb$, $|z|^{2}=a^{2}+b^{2}$, the energy of the two real parts added.
+
+\paragraph{No signal is both.} If $\Ex{}$ is finite, the energy in $[-T,T]$ is at most $\Ex{}$, so $\frac{1}{2T}\int_{-T}^{T}|x|^{2}\,dt\le \Ex{}/(2T)\to0$: an energy signal has $\Px{}=0$. If $\Px{}>0$ then the window energy $2T\cdot \Px{}$ grows without bound, so $\Ex{}=\infty$: a power signal has infinite energy. Some signals are neither (for example the ramp below).
+
+\begin{keyresult}
+\textbf{Classification.} Energy signal: $0<\Ex{}<\infty$ (then $\Px{}=0$). Power signal: $0<\Px{}<\infty$ (then $\Ex{}=\infty$). Some signals are neither. Short, decaying signals are energy signals; signals that go on at a steady level are power signals.
+\end{keyresult}
+
+\section{Energy Signals}
+\label{sec:ep-energy}
+
+\paragraph{Rectangular pulse.} A pulse of height $A$ and width $\tau$ has $\Ex{}=\int|x|^{2}=A^{2}\tau$. For $A=3$ V and $\tau=2$ ms: $\Ex{}=9\times0.002=0.018$ V$^{2}$s (lab).
+
+\paragraph{Decaying exponential.} $x(t)=e^{-at}$ for $t\ge0$ and $0$ for $t<0$, with $a>0$:
+\[
+  \Ex{}=\int_{0}^{\infty}e^{-2at}\,dt=\Bigl[-\frac{e^{-2at}}{2a}\Bigr]_{0}^{\infty}=\frac{1}{2a}.
+\]
+For $a=2$: $\Ex{}=0.25$ (lab, $0.25000$).
+
+\paragraph{Triangle.} $x(t)=1-|t|$ for $|t|\le1$ is even, so by Chapter~\ref{ch:even-and-odd-signals} $\Ex{}=2\int_{0}^{1}(1-t)^{2}dt=2\bigl[-\tfrac{(1-t)^{3}}{3}\bigr]_{0}^{1}=\tfrac23$. The lab gives $0.666667$.
+
+\paragraph{A discrete-time energy signal.} For $x[n]=0.8^{n}$ ($n\ge0$) the energy is a geometric series. Let $S=\sum_{n=0}^{\infty}r^{n}$ with $r=0.8^{2}=0.64$. Then $S-rS=1-r^{\infty}=1$, so $S=1/(1-r)$:
+\[
+  \Ex{}=\frac{1}{1-0.64}=2.777778\quad\text{(lab, summing }400\text{ terms)}.
+\]
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\textwidth,height=5.0cm,xlabel={$t$ (s)},xmin=-0.3,xmax=2.5,ymin=-0.05,ymax=1.15,
+  xtick={0,0.5,1,1.5,2,2.5},ytick={0,0.5,1},grid=both,legend style={font=\small,at={(0.98,0.97)},anchor=north east}]
+\addplot[blue!70!black,thick,dashed,domain=0:2.5,samples=100] {exp(-2*x)};
+\addlegendentry{$x(t)=e^{-2t}$}
+\addplot[fill=blue!20,draw=blue!70!black,very thick,domain=0:2.5,samples=100] {exp(-4*x)} \closedcycle;
+\addlegendentry{$x^{2}(t)=e^{-4t}$}
+\end{axis}
+\end{tikzpicture}
+\caption{Energy as an area. The shaded area under $x^{2}(t)=e^{-4t}$ is the energy $\Ex{}=1/4$.}
+\label{fig:ep-area}
+\end{figure}
+
+\paragraph{Energy signals have zero power.} For $e^{-2t}u(t)$, $\Ex{}=\tfrac14$, so the window power is $P(T)=E/(2T)$ (the window contains the whole of the energy once $T$ is large). The lab gives $0.0125$ at $T=10$, $0.00125$ at $T=100$ and $1.25\times10^{-4}$ at $T=1000$ (printed as $0.00013$): it goes to $0$.
+
+\begin{sanitycheck}
+Doubling the amplitude of a pulse should multiply its energy by $4$: $A^{2}\tau$ with $A\to2A$ gives $4A^{2}\tau$. \emph{Agreed.} The energy must be positive for any non-zero signal: all four results above are positive.
+\end{sanitycheck}
+
+\section{Power Signals}
+\label{sec:ep-power}
+
+\paragraph{The problem it solves.} A sinusoid, a constant or a carrier goes on forever, so its energy is infinite. We measure its average rate of energy instead.
+
+\paragraph{Derivation: power of a periodic signal.} Let $x$ have period $T_0$. Then $|x|^{2}$ also has period $T_0$, so its integral over any window of length $T_0$ is the same number $I_0=\int_{0}^{T_0}|x|^{2}dt$. A window of length $L=2T$ that is $k$ whole periods plus a remainder $r<T_0$ has integral equal to $kI_0$ plus the integral over the remainder, which lies between $0$ and $I_0$. So
+\[
+  \frac{kI_0}{L}\le\frac{1}{L}\int_{\text{window}}|x|^{2}dt\le\frac{(k+1)I_0}{L}.
+\]
+As $L\to\infty$, $k/L\to1/T_0$ and $(k+1)/L\to1/T_0$, so both bounds tend to $I_0/T_0$:
+\begin{equation}
+  \Px{}=\frac{1}{T_0}\int_{0}^{T_0}|x(t)|^{2}\,dt\qquad\text{(periodic signals).}
+  \label{eq:ep-periodic}
+\end{equation}
+
+\paragraph{Sinusoid.} For $x=A\cos(\omega t+\varphi)$, \cref{eq:ep-periodic} gives $\Px{}=A^{2}/2$ (derived in Section~\ref{sec:in-rms} of Volume~2). The window average over $[-T,T]$ can be found exactly: $\int_{-T}^{T}\cos^{2}\omega t\,dt=T+\tfrac{\sin2\omega T}{2\omega}$, so
+\begin{equation}
+  P(T)=\frac{A^{2}}{2}+\frac{A^{2}\sin(2\omega T)}{4\omega T}.
+  \label{eq:ep-window}
+\end{equation}
+The second term is at most $A^{2}/(4\omega T)$ in size and shrinks like $1/T$. For $A=3$ V and $f=50$ Hz the lab (numerical integration) gives
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+window half-width $T$ (s) & $0.0137$ & $0.1037$ & $1.0037$ & $10.0037$\\
+\midrule
+$P(T)$ from the lab & $4.88108$ & $4.55035$ & $4.50520$ & $4.50052$\\
+$P(T)$ from \cref{eq:ep-window} & $4.88108$ & $4.55035$ & $4.50520$ & $4.50052$\\
+\bottomrule
+\end{tabular}
+\end{center}
+which approach $A^{2}/2=4.5$ (\cref{fig:ep-running}). At $T=10.0037$ the departure $0.00052$ is below the bound $A^{2}/(4\omega T)=0.00072$. \emph{Agreed.}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.0cm,xlabel={window half-width $T$ (s)},ylabel={$P(T)$},xmin=0,xmax=0.12,ymin=3.5,ymax=9.6,
+  xtick={0,0.02,0.04,0.06,0.08,0.1,0.12},ytick={4.5,6,8},grid=both]
+\addplot[blue!70!black,very thick,domain=0.0005:0.12,samples=500] {4.5*(1+sin(deg(2*2*pi*50*x))/(2*2*pi*50*x))};
+\addplot[red!70!black,thick,dashed,domain=0:0.12] {4.5};
+\node[font=\small,red!70!black,anchor=south west] at (axis cs:0.06,4.65) {$A^{2}/2=4.5$};
+\end{axis}
+\end{tikzpicture}
+\caption{The window average $P(T)$ of $3\cos(2\pi\cdot50t)$ against the window size, \cref{eq:ep-window}. It oscillates around $4.5$ with shrinking swings, and tends to $A^{2}/2$.}
+\label{fig:ep-running}
+\end{figure}
+
+\paragraph{Complex exponential and constant.} For $x=Ae^{j\omega t}$, $|x|=A$ for every $t$, so $\Px{}=A^{2}$ (lab: $4.0000$ for $A=2$). A constant $A$ also has $\Px{}=A^{2}$. The complex exponential carries twice the power of its real part $A\cos\omega t$, whose power is $A^{2}/2$; the imaginary part $A\sin\omega t$ carries the other half.
+
+\paragraph{A discrete-time power signal.} The unit step $u[n]$ equals $1$ for $n\ge0$ and $0$ for $n<0$ (Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}). In the window $-N\ldots N$ it has $N+1$ ones, so
+\[
+  P(N)=\frac{N+1}{2N+1}\ \xrightarrow{N\to\infty}\ \frac12.
+\]
+The lab gives $0.52381$, $0.50249$ and $0.50025$ for $N=10,100,1000$.
+
+\paragraph{A pulse train.} Rectangular pulses of height $A$ and width $\tau$, repeated every $T_0$, have by \cref{eq:ep-periodic}
+\begin{equation}
+  \Px{}=\frac{1}{T_0}\int_{0}^{\tau}A^{2}dt=\frac{A^{2}\tau}{T_0}=A^{2}\cdot\frac{\tau}{T_0}.
+  \label{eq:ep-duty}
+\end{equation}
+The ratio $\tau/T_0$ is the \emph{duty cycle}. For $A=2$ V, $\tau=0.1$ ms, $T_0=1$ ms: $\Px{}=4\times0.1=0.4$ V$^{2}$ (lab). In general, a periodic signal's power equals the energy of one period divided by $T_0$.
+
+\paragraph{Neither kind.} The ramp $x(t)=t$ has window energy $E(T)=\int_{-T}^{T}t^{2}dt=\tfrac23T^{3}$ and window power $P(T)=T^{2}/3$, and both grow without limit. The lab: $E(100)=666{,}666.67$ and $P(100)=3333.33$. So the ramp is neither an energy nor a power signal.
+
+\begin{sanitycheck}
+A second way to get $P=A^{2}/2$ for a sinusoid: RMS of $A\cos\omega t$ is $A/\sqrt2=0.7071A$, and its square is $A^{2}/2$. For $A=3$ this gives $4.5$, the limit in the table. \emph{Agreed.}
+\end{sanitycheck}
+
+\begin{chemlens}
+Think of energy as the \emph{total material} that passes through a pipe during an experiment (kilograms) and of power as the \emph{flow rate} (kilograms per second). A short burst has a total but no steady rate; a continuing stream has a rate but, over all time, an infinite total. \emph{Where the analogy fails:} the energy of a signal is the integral of its \emph{square}, so positive and negative parts never cancel, whereas material flows in opposite directions do cancel in a net balance.
+\end{chemlens}
+
+\section{Powers of Sums of Sinusoids}
+\label{sec:ep-sum}
+
+\paragraph{The problem it solves.} A received signal is usually a sum, for example signal plus interference. When can we add the powers of the parts?
+
+\paragraph{Derivation.} Let $x=x_1+x_2$. Squaring, $x^{2}=x_1^{2}+2x_1x_2+x_2^{2}$, so
+\[
+  \Px{}=P_{x_1}+P_{x_2}+2\,\overline{x_1x_2},
+\]
+where the bar is the long-window average. Take $x_1=A_1\cos(\omega_1t+\varphi_1)$ and $x_2=A_2\cos(\omega_2t+\varphi_2)$. By the product identity of Chapter~\ref{ch:trigonometry-angles} of Volume~2,
+\[
+  x_1x_2=\frac{A_1A_2}{2}\Bigl[\cos\bigl((\omega_1-\omega_2)t+\varphi_1-\varphi_2\bigr)+\cos\bigl((\omega_1+\omega_2)t+\varphi_1+\varphi_2\bigr)\Bigr].
+\]
+A cosine of non-zero frequency has window average tending to zero (its integral over any window is bounded by $2/|\omega|$, while the window length grows). Hence:
+\begin{itemize}
+    \item If $\omega_1\ne\omega_2$, both terms average to zero, so $\overline{x_1x_2}=0$ and
+    \begin{equation}
+      \Px{}=\frac{A_1^{2}}{2}+\frac{A_2^{2}}{2}.
+      \label{eq:ep-sumdiff}
+    \end{equation}
+    \item If $\omega_1=\omega_2$, the first term is the constant $\tfrac{A_1A_2}{2}\cos(\varphi_1-\varphi_2)$, so
+    \begin{equation}
+      \Px{}=\frac{A_1^{2}+A_2^{2}+2A_1A_2\cos(\varphi_1-\varphi_2)}{2}=\frac{\bigl|A_1e^{j\varphi_1}+A_2e^{j\varphi_2}\bigr|^{2}}{2}.
+      \label{eq:ep-samefreq}
+    \end{equation}
+\end{itemize}
+The last form uses the sum $z=A_1e^{j\varphi_1}+A_2e^{j\varphi_2}$ of the two phasors (Chapter~\ref{ch:euler-phasors} of Volume~2): the power is $|z|^{2}/2$.
+
+\paragraph{Numerical check.} For $3\cos(2\pi\cdot50t)+4\cos(2\pi\cdot70t+\varphi)$ over one second (which holds whole numbers of both periods), the lab gives $P=12.5000$ for $\varphi=0^{\circ},90^{\circ},180^{\circ}$, equal to $(9+16)/2$ by \cref{eq:ep-sumdiff}. With the \emph{same} $50$ Hz for both, the lab gives
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+phase difference $\varphi$ & $0^{\circ}$ & $90^{\circ}$ & $180^{\circ}$\\
+\midrule
+$P$ from the lab & $24.5000$ & $12.5000$ & $0.5000$\\
+$|3+4e^{j\varphi}|^{2}/2$ & $24.5000$ & $12.5000$ & $0.5000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} The extremes are $(3+4)^{2}/2$ and $(4-3)^{2}/2$: waves in phase reinforce, waves in opposite phase partly cancel (the multipath result of Chapter~\ref{ch:euler-phasors} of Volume~2).
+
+\begin{keyresult}
+\textbf{Powers add} for sinusoids of \emph{different} frequencies, $P=(A_1^{2}+A_2^{2})/2$. For the \emph{same} frequency, the phases matter: $P=|z_1+z_2|^{2}/2$ with phasors $z_i=A_ie^{j\varphi_i}$.
+\end{keyresult}
+
+\section{Communication Use: Energy per Bit and Transmit Power}
+\label{sec:ep-comm}
+
+\paragraph{Energy per bit.} Suppose each bit is a rectangular pulse of height $A$ and duration $T_{\mathrm b}$ (non-return-to-zero, NRZ). Its energy is the energy of the pulse, $\Eb{}=A^{2}T_{\mathrm b}$. The average power of a stream of such bits is the energy per bit divided by the time per bit:
+\begin{equation}
+  P=\frac{\Eb{}}{T_{\mathrm b}}=\Eb{}R_{\mathrm b}.
+  \label{eq:ep-eb}
+\end{equation}
+For $A=1$ V and $R_{\mathrm b}=1$ kbit/s, $T_{\mathrm b}=1$ ms, so $\Eb{}=10^{-3}$ V$^{2}$s and $P=1$ V$^{2}$ (lab). Across a $50\ \Omega$ load these become a power of $1/50=20$ mW and an energy per bit of $20\ \mu\mathrm J$ (lab). For the four-level waveform of Chapter~\ref{ch:analog-and-digital-waveforms} with unit-height pulses, the mean square of the levels is $5$, so the average power is $5$ V$^{2}$ when each pulse fills its symbol interval.
+
+\paragraph{Why this matters.} For a given noise, the chance of a wrong decision depends on the energy of each bit compared with the strength of the noise, not on the peak voltage alone. Doubling the bit rate at the same transmit power halves the energy per bit by \cref{eq:ep-eb}. That trade-off, between rate and reliability, runs through the rest of the series.
+
+\paragraph{Power ratios in decibels.} Signal-to-noise ratio is a power ratio expressed in decibels (Chapter~\ref{ch:logarithms-decibels} of Volume~2). A $3\cos(2\pi\cdot50t)$ signal ($P=4.5$) in noise of power $0.045$ has $\mathrm{SNR}=10\log_{10}(4.5/0.045)=20.0$ dB (lab). Doubling the amplitude multiplies the power by $4$, or $+6.02$ dB (Chapter~\ref{ch:what-is-a-signal-mathematically}).
+
+\begin{commonmistake}
+Equating ``power signal'' with ``strong signal''. A power signal may have a tiny amplitude; the word only says that the average power over all time is finite and non-zero. Another error: calling the sum of two power signals' powers the power of the sum. It holds only for different frequencies, or more generally uncorrelated signals (Chapter~29), not for the same frequency, where phase matters.
+\end{commonmistake}
+
+\section{A Short Computer Lab}
+\label{sec:ep-lab}
+
+\lstinputlisting[caption={Energy, power and sums of sinusoids.},label={lst:ep-energy}]{code/ch06_energy_power.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+rectangular pulse A = 3 V, width 2 ms: E = 0.01800 V^2 s  (A^2 tau = 0.01800)
+e^(-2t) u(t): E = 0.25000   (1/(2a) = 0.25000)
+triangle 1 - |t| on [-1, 1]: E = 0.666667   (2/3 = 0.666667)
+
+P(T) = (1/2T) int_-T^T x^2 dt for x = 3 cos(2 pi 50 t):
+  T =   0.0137 s: P(T) = 4.88108   formula 4.88108   A^2/2 = 4.5
+  T =   0.1037 s: P(T) = 4.55035   formula 4.55035   A^2/2 = 4.5
+  T =   1.0037 s: P(T) = 4.50520   formula 4.50520   A^2/2 = 4.5
+  T =  10.0037 s: P(T) = 4.50052   formula 4.50052   A^2/2 = 4.5
+
+2 e^(j7t): |z|^2 = 4 for all t, power 4.0000
+
+0.8^n u[n]: E = 2.777778   (1/(1 - 0.64) = 2.777778)
+unit step u[n]: P(N) = (N + 1)/(2N + 1):
+  N =   10: 0.52381
+  N =  100: 0.50249
+  N = 1000: 0.50025
+
+ramp x(t) = t: E(T) and P(T) over [-T, T]:
+  T =   1: E(T) =         0.67, P(T) =     0.3333  (T^2/3 = 0.3333)
+  T =  10: E(T) =       666.67, P(T) =    33.3333  (T^2/3 = 33.3333)
+  T = 100: E(T) =    666666.67, P(T) =  3333.3334  (T^2/3 = 3333.3333)
+
+e^(-2t) u(t): P(T) = E/(2T) -> 0:
+  T =   10: P(T) = 0.01250
+  T =  100: P(T) = 0.00125
+  T = 1000: P(T) = 0.00013
+
+power of 3 cos(2 pi 50 t) + 4 cos(2 pi 70 t + phi) over one second:
+  different frequencies, phi =   0: P = 12.5000   (9+16)/2 = 12.5
+  different frequencies, phi =  90: P = 12.5000   (9+16)/2 = 12.5
+  different frequencies, phi = 180: P = 12.5000   (9+16)/2 = 12.5
+  same frequency,       phi =   0: P = 24.5000   |3 + 4 e^(j phi)|^2/2 = 24.5000
+  same frequency,       phi =  90: P = 12.5000   |3 + 4 e^(j phi)|^2/2 = 12.5000
+  same frequency,       phi = 180: P = 0.5000   |3 + 4 e^(j phi)|^2/2 = 0.5000
+
+rectangular pulses A = 2, tau = 0.1 ms, T0 = 1 ms: P = 0.4000  (A^2 tau/T0 = 0.4000)
+
+NRZ bit, A = 1 V, Rb = 1 kbit/s: Eb = 1.000e-03 V^2 s, P = Eb/Tb = 1.000 V^2
+  across 50 ohm: power 20.0 mW, energy per bit 20.0 uJ
+
+power ratio 4.5 / 0.045 = 20.0 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $\Ex{}=\int|x|^{2}dt$ (or $\sum|x[n]|^{2}$) and $\Px{}=\lim\frac{1}{2T}\int_{-T}^{T}|x|^{2}dt$; both are normalised to $1\ \Omega$.
+    \item Energy signal: $0<E<\infty$ and $P=0$. Power signal: $0<P<\infty$ and $E=\infty$. Some signals (a ramp) are neither.
+    \item Periodic signals: $P=\frac{1}{T_0}\int_{0}^{T_0}|x|^{2}dt$; a sinusoid has $P=A^{2}/2$, a complex exponential $A^{2}$, a pulse train $A^{2}\tau/T_0$.
+    \item Powers of sinusoids add for different frequencies; for the same frequency use $|z_1+z_2|^{2}/2$ with the phasors $z_i$.
+    \item $\Eb{}=PT_{\mathrm b}=P/R_{\mathrm b}$; power ratios are expressed in dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the energy of a rectangular pulse of height $5$ V and width $4$ ms.
+
+\exercise[Warm-up] Classify as energy, power or neither: the constant $3$; $e^{-3t}u(t)$; $t\,u(t)$; $\cos(2\pi\cdot10t)$.
+
+\exercise[Concept] Why can no signal be both an energy signal and a power signal?
+
+\exercise[Calculation] Find the energy of $x(t)=e^{-3t}u(t)$.
+
+\exercise[Calculation] Find the energy of the sequence $x[n]=0.5^{n}u[n]$.
+
+\exercise[Calculation] Find the power and the RMS value of $4\cos(2\pi\cdot10t)+3\cos(2\pi\cdot25t)$.
+
+\exercise[Calculation] Rectangular pulses of height $5$ V and width $20\ \mu$s repeat every $100\ \mu$s. Find the average power and, across $50\ \Omega$, the physical power.
+
+\exercise[Calculation] An NRZ stream has amplitude $2$ V and bit rate $2$ kbit/s. Find $\Eb{}$ and the average power.
+
+\exercise[Concept] Find the power of $\cos\omega t+\sin\omega t$ using \cref{eq:ep-samefreq}.
+
+\exercise[Lab] Evaluate \cref{eq:ep-window} for $A=3$ and $f=50$ Hz at $T=5.0037$ s, and compare with the bound $A^{2}/(4\omega T)$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{6.1:} $E=A^{2}\tau=25\times0.004=0.1$ V$^{2}$s.
+
+\textbf{6.2:} power; energy; neither; power.
+
+\textbf{6.3:} Finite energy makes the window average at most $E/(2T)\to0$, so the power is $0$. A power signal has window energy $2TP\to\infty$, so its energy is infinite.
+
+\textbf{6.4:} $E=\int_{0}^{\infty}e^{-6t}dt=1/6=0.16667$.
+
+\textbf{6.5:} $r=0.25$, so $E=1/(1-0.25)=1.3333$.
+
+\textbf{6.6:} The frequencies differ, so $P=(16+9)/2=12.5$ V$^{2}$; RMS $=\sqrt{12.5}=3.5355$ V.
+
+\textbf{6.7:} Duty cycle $0.2$, so $P=25\times0.2=5$ V$^{2}$; across $50\ \Omega$ that is $5/50=0.1$ W.
+
+\textbf{6.8:} $T_{\mathrm b}=0.5$ ms, so $\Eb{}=4\times0.0005=2\times10^{-3}$ V$^{2}$s and $P=\Eb{}R_{\mathrm b}=4$ V$^{2}$ (also $A^{2}$).
+
+\textbf{6.9:} $A_1=A_2=1$ and a phase difference of $90^{\circ}$ (since $\sin\omega t=\cos(\omega t-90^{\circ})$), so $P=(1+1+0)/2=1$.
+
+\textbf{6.10:} $P(5.0037)=4.50104$; the departure from $4.5$ is $0.00104$, below the bound $0.00143$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Energy and power signals are defined in the same way in \citet{oppenheim1997}, \citet{lathi2018} and, for communication, \citet{haykin2001} and \citet{proakis2007}. Chapters~29 and~30 of this volume return to energy and power through correlation and spectral densities.

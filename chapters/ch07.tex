@@ -1,0 +1,374 @@
+\chapter{Unit Impulse, Unit Step and Other Elementary Signals}
+\label{ch:unit-impulse-unit-step-and-other-elementary-signals}
+
+\begin{prerequisites}
+Chapters~\ref{ch:continuous-time-and-discrete-time-signals}, \ref{ch:even-and-odd-signals} and~\ref{ch:energy-and-power-signals}; from Volume~2, Chapter~\ref{ch:intro-calculus} (limits, including $\sin x/x$ in Section~\ref{sec:ic-sinc}), Chapter~\ref{ch:integration} (integrals and substitution) and Chapter~\ref{ch:differential-equations} (the time constant of an exponential).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the unit step, the discrete and continuous unit impulses, the ramp, the rectangular and triangular pulses and the sinc function.
+    \item Write a switched-on or windowed signal using steps.
+    \item State and derive the sifting property of the impulse, in discrete and continuous time.
+    \item Write any sequence as a sum of scaled, shifted impulses.
+    \item Show that a sinc pulse causes no interference at the other symbol instants.
+    \item Describe the real and complex exponentials, and find the geometric sequence obtained by sampling a decaying exponential.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: A Small Kit of Building Blocks}
+\label{sec:el-why}
+
+Chapter~\ref{ch:what-is-a-signal-mathematically} noted that complicated signals can be built from simple ones. This chapter supplies the simple ones: a switch (the step), a spike (the impulse), a window (the pulse), the shape that has no interference with its neighbours (the sinc), and the exponentials that describe growth, decay and oscillation. Two of these have special jobs later: the impulse will be used to probe systems (Chapter~15) and the exponentials are the signals that pass through linear systems unchanged in shape (Chapter~17).
+
+\section{The Unit Step, the Gate and the Ramp}
+\label{sec:el-step}
+
+\begin{definition}[Unit step]
+The \emph{unit step} is $u(t)=1$ for $t>0$ and $u(t)=0$ for $t<0$ (continuous time), and $u[n]=1$ for $n\ge0$ and $u[n]=0$ for $n<0$ (discrete time).
+\end{definition}
+
+In continuous time the value at the jump $t=0$ is left unspecified, because a single point does not change any integral. A step is a switch: multiplying a signal by $u(t)$ switches it on at $t=0$ and removes everything before.
+
+\paragraph{One fact about delays, used here.} Chapter~9 studies shifting properly. For now we need only that replacing $t$ by $t-t_0$ moves the whole graph to the right by $t_0$. So $u(t-t_0)$ switches on at $t=t_0$.
+
+\paragraph{The gate.} A step switched on at $0$ and a step switched on at $T$, subtracted, give a window of width $T$: $u(t)-u(t-T)$ equals $1$ for $0<t<T$ and $0$ otherwise. For example, $x(t)=5\,[u(t)-u(t-0.002)]$ is a $5$ V pulse lasting $2$ ms. The lab gives $x(-1\ \mathrm{ms})=0$, $x(1\ \mathrm{ms})=5$, $x(3\ \mathrm{ms})=0$, and an energy of $25\times0.002=0.05$ V$^{2}$s (numerically $0.0500$).
+
+\paragraph{The ramp.} Accumulating a step gives the \emph{ramp}: $\ramp(t)=\int_{-\infty}^{t}u(s)\,ds=t\,u(t)$, which is $0$ before $t=0$ and equals $t$ afterwards. \emph{Check:} the lab integrates $u$ from $-1$ to $2$ and gets $2.0000$, which equals $\ramp(2)=2$.
+
+\section{The Discrete-Time Impulse}
+\label{sec:el-dimpulse}
+
+\begin{definition}[Unit impulse, discrete time]
+The \emph{unit impulse} (or unit sample) is $\delta[n]=1$ for $n=0$ and $\delta[n]=0$ for $n\ne0$.
+\end{definition}
+
+It is the simplest sequence there is: a single $1$ at $n=0$ (\cref{fig:el-discrete}). It is related to the step by a difference and by a running sum:
+\begin{equation}
+  \delta[n]=u[n]-u[n-1],\qquad u[n]=\sum_{k=-\infty}^{n}\delta[k].
+  \label{eq:el-ddiff}
+\end{equation}
+The lab prints, for $n=-3,\ldots,5$: $\delta=(0,0,0,1,0,0,0,0,0)$, $u=(0,0,0,1,1,1,1,1,1)$, and $u[n]-u[n-1]$ equal to $\delta$, while the running sum of $\delta$ equals $u$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,at={(0cm,0cm)},anchor=north west,width=6.2cm,height=3.6cm,title={\small $\delta[n]$},xmin=-3.6,xmax=5.6,ymin=0,ymax=1.35,
+  xtick={-3,-2,-1,0,1,2,3,4,5},ytick={0,1},xticklabel style={font=\scriptsize},grid=both]
+\addplot[ycomb,blue!70!black,very thick,mark=*,mark options={fill=blue!70!black,scale=0.8},domain=-3:5,samples=9] {(x==0)};
+\end{axis}
+\begin{axis}[name=b,at={(7.4cm,0cm)},anchor=north west,width=6.2cm,height=3.6cm,title={\small $u[n]$},xmin=-3.6,xmax=5.6,ymin=0,ymax=1.35,
+  xtick={-3,-2,-1,0,1,2,3,4,5},ytick={0,1},xticklabel style={font=\scriptsize},grid=both]
+\addplot[ycomb,red!70!black,very thick,mark=*,mark options={fill=red!70!black,scale=0.8},domain=-3:5,samples=9] {(x>=0)};
+\end{axis}
+\end{tikzpicture}
+\caption{The discrete-time unit impulse $\delta[n]$ (left) and unit step $u[n]$ (right).}
+\label{fig:el-discrete}
+\end{figure}
+
+\paragraph{The problem it solves: any sequence from impulses.} Chapter~16 will compute the output of a system for \emph{any} input once we know its output for $\delta[n]$. This works because every sequence is a sum of shifted, scaled impulses.
+
+\paragraph{Derivation.} The shifted impulse $\delta[n-k]$ is $1$ at $n=k$ and $0$ elsewhere. So $x[k]\,\delta[n-k]$ is the single value $x[k]$ placed at position $k$. For a fixed $n$, in the sum $\sum_kx[k]\,\delta[n-k]$ every term is zero except the one with $k=n$, which equals $x[n]$. Therefore
+\begin{equation}
+  x[n]=\sum_{k=-\infty}^{\infty}x[k]\,\delta[n-k].
+  \label{eq:el-dsift}
+\end{equation}
+\emph{Example (lab):} the sequence $x=(2,-1,3,0,1)$ for $n=0,\ldots,4$ is $2\delta[n]-\delta[n-1]+3\delta[n-2]+0\cdot\delta[n-3]+\delta[n-4]$; rebuilding it from the sum gives $(2,-1,3,0,1)$ again.
+
+\begin{keyresult}
+\textbf{Discrete impulse.} $\delta[n]$ is $1$ at $n=0$ and $0$ elsewhere; $\delta[n]=u[n]-u[n-1]$; and every sequence satisfies $x[n]=\sum_kx[k]\delta[n-k]$.
+\end{keyresult}
+
+\section{The Continuous-Time Impulse}
+\label{sec:el-cimpulse}
+
+\paragraph{The problem it solves.} Some events are so short that their duration does not matter, only their total effect: a hammer blow, a lightning strike, a very brief pulse of current. We want one idealised object for ``all effect, no duration''.
+
+\paragraph{Construction.} Start with a real pulse $p_\varepsilon(t)$ of width $\varepsilon$ and height $1/\varepsilon$, centred at $0$:
+\[
+  p_\varepsilon(t)=\begin{cases}1/\varepsilon,&|t|<\varepsilon/2,\\0,&\text{otherwise.}\end{cases}
+\]
+Its area is $\varepsilon\cdot\tfrac1\varepsilon=1$ for \emph{every} $\varepsilon$. As $\varepsilon$ shrinks, the pulse gets narrower and taller but keeps unit area (\cref{fig:el-pulses}). The lab confirms the area is $1.0000$ and the heights are $1,10,100,1000$ for $\varepsilon=1,0.1,0.01,0.001$. The \emph{unit impulse} or \emph{Dirac delta} $\delta(t)$ is the idealisation of this limit: zero everywhere except at $t=0$, with unit area. It is drawn as an arrow of height $1$ (the area, not a value).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.8\textwidth,height=5.2cm,xlabel={$t$},xmin=-1,xmax=1,ymin=0,ymax=5.2,xtick={-1,-0.5,0,0.5,1},ytick={1,2,4},grid=both]
+\addplot[blue!50,very thick] coordinates {(-1,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (1,0)};
+\addplot[blue!70,very thick] coordinates {(-1,0) (-0.25,0) (-0.25,2) (0.25,2) (0.25,0) (1,0)};
+\addplot[blue!90!black,very thick] coordinates {(-1,0) (-0.125,0) (-0.125,4) (0.125,4) (0.125,0) (1,0)};
+\draw[->,very thick,red!70!black] (axis cs:0,0) -- (axis cs:0,5.0);
+\node[font=\small,red!70!black,anchor=west] at (axis cs:0.05,4.8) {$\delta(t)$ (area $1$)};
+\node[font=\small,anchor=west] at (axis cs:0.55,1.2) {$\varepsilon=1$};
+\node[font=\small,anchor=west] at (axis cs:0.3,2.2) {$\varepsilon=0.5$};
+\node[font=\small,anchor=west] at (axis cs:0.17,3.7) {$\varepsilon=0.25$};
+\end{axis}
+\end{tikzpicture}
+\caption{Pulses $p_\varepsilon(t)$ of unit area and shrinking width. The arrow is the limit, the unit impulse.}
+\label{fig:el-pulses}
+\end{figure}
+
+\paragraph{Derivation: the sifting property.} Because $\delta(t)$ is not an ordinary function, we define what it does inside an integral by what the narrow pulses do. Let $x(t)$ be continuous at $t_0$. Then
+\begin{align*}
+  \int_{-\infty}^{\infty}x(t)\,p_\varepsilon(t-t_0)\,dt&=\frac1\varepsilon\int_{t_0-\varepsilon/2}^{t_0+\varepsilon/2}x(t)\,dt &&\text{(pulse is zero elsewhere)}\\
+  &=\text{average of }x\text{ over a tiny interval at }t_0 &&\text{(integral over width)}\\
+  &\longrightarrow x(t_0)\quad(\varepsilon\to0) &&\text{(continuity of }x\text{ at }t_0).
+\end{align*}
+Hence
+\begin{equation}
+  \int_{-\infty}^{\infty}x(t)\,\delta(t-t_0)\,dt=x(t_0).
+  \label{eq:el-sift}
+\end{equation}
+The impulse \emph{sifts out} the value of $x$ at the instant of the impulse.
+
+\paragraph{Numerical check.} Take $x(t)=\cos t$ and $t_0=0.3$, so the target is $\cos0.3=0.955336$. The lab integrates $\cos t\cdot p_\varepsilon(t-0.3)$:
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$\varepsilon$ & $1$ & $0.1$ & $0.01$ & $0.001$\\
+\midrule
+integral & $0.916025$ & $0.954938$ & $0.955333$ & $0.955336$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Second method:} the average of $\cos t$ over $[t_0-\varepsilon/2,t_0+\varepsilon/2]$ is $\bigl[\sin(t_0+\tfrac\varepsilon2)-\sin(t_0-\tfrac\varepsilon2)\bigr]/\varepsilon=\cos t_0\cdot\dfrac{\sin(\varepsilon/2)}{\varepsilon/2}$ (angle-subtraction identity of Volume~2). The factor $\sin(\varepsilon/2)/(\varepsilon/2)$ tends to $1$ (the limit of Chapter~\ref{ch:intro-calculus} of Volume~2), and for $\varepsilon=1$ equals $0.958851$, giving $0.955336\times0.958851=0.916025$. \emph{Agreed with the lab.}
+
+\paragraph{Other properties.} Each follows from the narrow-pulse picture:
+\begin{itemize}
+    \item $\int_{-\infty}^{\infty}\delta(t)\,dt=1$ (set $x=1$ in \cref{eq:el-sift}); and $\delta(t)=0$ for $t\ne0$.
+    \item \emph{Even:} $p_\varepsilon(-t)=p_\varepsilon(t)$, so $\delta(-t)=\delta(t)$ (Chapter~\ref{ch:even-and-odd-signals}).
+    \item \emph{Step relation:} $\int_{-\infty}^{t}\delta(s)\,ds=u(t)$, because the area up to $t$ is $0$ for $t<0$ and $1$ for $t>0$; equivalently $\delta(t)$ is the derivative of $u(t)$, the slope of a jump being a spike. This is the continuous counterpart of \cref{eq:el-ddiff}.
+    \item \emph{Scaling:} for $a\ne0$, $\delta(at)=\delta(t)/|a|$. \emph{Derivation:} substitute $s=at$ in $\int\delta(at)\,dt$; the area becomes $\frac{1}{|a|}\int\delta(s)\,ds=\frac1{|a|}$ (the absolute value because for $a<0$ the limits swap). The lab: the pulse $p_{0.01}(t)$ has area $1.0000$ and $p_{0.01}(2t)$ has area $0.5000$.
+    \item \emph{Units:} since $\int\delta\,dt$ is a pure number, $\delta(t)$ has units of $1/\text{second}$.
+\end{itemize}
+
+\begin{keyresult}
+\textbf{Continuous impulse.} $\delta(t)$ is the idealised limit of unit-area pulses of vanishing width. Sifting: $\int x(t)\delta(t-t_0)\,dt=x(t_0)$. Also $\delta(-t)=\delta(t)$, $\delta(at)=\delta(t)/|a|$, and $\delta=du/dt$.
+\end{keyresult}
+
+\begin{commonmistake}
+Writing $\delta(0)=1$. That holds for the \emph{discrete} impulse $\delta[0]=1$, an ordinary value. The continuous impulse has no finite value at $0$: its height is infinite and only its area is $1$. Also, $\delta(t)$ is an idealisation (introduced by Dirac for physics \citep{dirac1930}); we use only properties that follow from the narrow-pulse picture.
+\end{commonmistake}
+
+\begin{chemlens}
+A sharp injection of tracer into a flowing stream, much shorter than any other time in the process, is modelled by an impulse: only the \emph{amount} injected matters. The response downstream then tells you about the pipe, which is exactly how an impulse will be used on systems in Chapter~15. \emph{Where the analogy fails:} no real injection is instantaneous; the impulse is a good model only when the injection is short compared with the response time of the system observed.
+\end{chemlens}
+
+\section{Pulses and the Sinc Function}
+\label{sec:el-pulses}
+
+\paragraph{Definitions.} The \emph{rectangular pulse} (gate) of width $\tau$ centred at the origin is $\rect(t/\tau)=1$ for $|t|<\tau/2$ and $0$ elsewhere (the gate of Section~\ref{sec:el-step}, centred). The \emph{triangular pulse} is $\tri(t)=1-|t|$ for $|t|\le1$ and $0$ elsewhere. The \emph{normalised sinc function} is
+\begin{equation}
+  \sinc(x)=\frac{\sin(\pi x)}{\pi x},\qquad\sinc(0)=1.
+  \label{eq:el-sinc}
+\end{equation}
+The value at $0$ is the limit $\sin(\pi x)/(\pi x)\to1$ as $x\to0$ (Chapter~\ref{ch:intro-calculus} of Volume~2). Two features follow at once. \emph{Zeros:} $\sin(\pi x)=0$ exactly when $\pi x$ is a multiple of $\pi$, so $\sinc(x)=0$ at every non-zero integer $x=\pm1,\pm2,\ldots$. \emph{Decay:} since $|\sin|\le1$, the size is bounded by the envelope $1/(\pi|x|)$. The lab: $\sinc(0.5)=0.636620=2/\pi$, $\sinc(1.5)=-0.212207=-2/(3\pi)$, and $\sinc(1)=\sinc(2)=\sinc(3)=0$.
+
+\paragraph{Energy of the sinc (quoted without proof).} The energy $\int_{-\infty}^{\infty}\sinc^{2}(x)\,dx$ equals $1$. This is proved in Chapter~20; here we only test it. The lab integrates over $[-L,L]$ and gets $0.98987$, $0.99797$, $0.99949$ for $L=10,50,200$, creeping up towards $1$ as the tails (which fall only like $1/x^{2}$ in the squared signal) are included.
+
+\section{Why the Sinc Matters: Pulses with No Interference}
+\label{sec:el-isi}
+
+\paragraph{The problem it solves.} A transmitter sends symbols $a_k$ one per $T$ seconds as the waveform $s(t)=\sum_ka_k\,p(t-kT)$ (Chapter~\ref{ch:analog-and-digital-waveforms}). If the pulses overlap, then when the receiver reads the waveform at the instant $mT$ it gets $a_m$ \emph{plus leaks} from its neighbours (\emph{intersymbol interference}). Can the pulse be chosen so that the leaks vanish at every reading instant?
+
+\paragraph{Derivation.} Choose $p(t)=\sinc(t/T)$, so $s(t)=\sum_ka_k\sinc\bigl(t/T-k\bigr)$. At the reading instant $t=mT$,
+\[
+  s(mT)=\sum_ka_k\sinc(m-k).
+\]
+Now $m-k$ is an integer. By the zeros of the sinc, $\sinc(m-k)=0$ unless $m=k$, where it is $\sinc(0)=1$. Only one term survives:
+\begin{equation}
+  s(mT)=a_m.
+  \label{eq:el-isi}
+\end{equation}
+Every other pulse passes through zero exactly when pulse $m$ is at its peak, so there is no interference at the reading instants, even though the pulses overlap heavily in between. \Cref{fig:el-isi} shows three pulses carrying $+1,-1,+1$ and their sum, which passes through $+1,-1,+1$ at $t=0,1,2$ (in units of $T$).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\pgfmathdeclarefunction{sincf}{1}{\pgfmathparse{sin(deg(pi*#1))/(pi*#1)}}
+\begin{axis}[width=0.95\textwidth,height=5.6cm,xlabel={$t/T$},xmin=-3,xmax=5,ymin=-1.5,ymax=1.5,xtick={-3,-2,-1,0,1,2,3,4,5},ytick={-1,0,1},grid=both]
+\addplot[blue!40,thin,domain=-2.995:4.995,samples=800] {sincf(x)};
+\addplot[red!40,thin,domain=-2.995:4.995,samples=800] {-sincf(x-1)};
+\addplot[green!50!black,thin,domain=-2.995:4.995,samples=800] {sincf(x-2)};
+\addplot[black,very thick,domain=-2.995:4.995,samples=800] {sincf(x)-sincf(x-1)+sincf(x-2)};
+\addplot[only marks,mark=*,mark size=2.4pt,black] coordinates {(0,1) (1,-1) (2,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{Three sinc pulses (thin lines) carrying $+1,-1,+1$ and their sum (thick line). At $t/T=0,1,2$ the sum equals the symbol, because the other two pulses are exactly zero there.}
+\label{fig:el-isi}
+\end{figure}
+
+\paragraph{Numerical check.} With symbols $(1,-1,1,1,-1)$ and $T=1$ ms, the lab gives the readings at $t=mT$: $(1,-1,1,1,-1)$ exactly. At the mid-instants $t=(m+\tfrac12)T$ the readings are $0.0061,-0.5517,1.825,-0.4305$: between the reading instants the waveform is \emph{not} the symbol, which is no harm because the receiver reads only at $mT$. \emph{Agreed with \cref{eq:el-isi}.}
+
+\begin{sanitycheck}
+A pulse with this property must equal $1$ at $t=0$ and $0$ at $t=\pm T,\pm2T,\ldots$; $\sinc(t/T)$ does. A rectangular pulse of width $T$ also causes no overlap; the sinc is a different solution with a smooth shape, and Chapters~22 to~24 show why it is important. \emph{Caveat:} the sinc extends over all time, it is not realisable in a causal system, and its tails decay only like $1/t$, so real systems use smoother-tailed pulses with the same zero-crossing property (later volumes). Nyquist studied the conditions on a pulse for this to work \citep{nyquist1928}.
+\end{sanitycheck}
+
+\begin{keyresult}
+\textbf{Zero-interference pulse.} $\sinc(x)=\sin(\pi x)/(\pi x)$ equals $1$ at $0$ and $0$ at all other integers, so $s(t)=\sum_ka_k\sinc(t/T-k)$ satisfies $s(mT)=a_m$.
+\end{keyresult}
+
+\section{Exponentials and Sinusoids}
+\label{sec:el-exp}
+
+\paragraph{Continuous time.} The \emph{real exponential} $x(t)=Ae^{at}$ decays when $a<0$, with \emph{time constant} $\tau=-1/a$ (the time to fall by the factor $e^{-1}$, Chapter~\ref{ch:differential-equations} of Volume~2), and grows when $a>0$. The sinusoid $A\cos(\omega t+\varphi)$ and the complex exponential $e^{j\omega t}=\cos\omega t+j\sin\omega t$ (Chapter~\ref{ch:euler-phasors} of Volume~2) are the oscillating members; the \emph{damped sinusoid} $e^{-\alpha t}\cos(\omega t)\,u(t)$, a decaying oscillation, is the ringing of a tuned circuit (Chapter~\ref{ch:differential-equations} of Volume~2).
+
+\paragraph{Discrete time.} The counterpart is the \emph{geometric sequence} $x[n]=a^{n}u[n]$, with the behaviour set by the ratio $a$ (lab, $n=0,\ldots,4$):
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$a$ & values & behaviour\\
+\midrule
+$0.5$ & $1,\ 0.5,\ 0.25,\ 0.125,\ 0.0625$ & decays\\
+$-0.5$ & $1,\ -0.5,\ 0.25,\ -0.125,\ 0.0625$ & decays, alternating sign\\
+$1.2$ & $1,\ 1.2,\ 1.44,\ 1.728,\ 2.0736$ & grows\\
+\bottomrule
+\end{tabular}
+\end{center}
+And $e^{j\Omega n}$ is the discrete complex exponential of Chapter~\ref{ch:periodic-and-aperiodic-signals}.
+
+\paragraph{Derivation: sampling a decaying exponential.} Let $x(t)=e^{-t/\tau}$ for $t\ge0$ and sample at $t=n\Ts{}$:
+\[
+  x[n]=e^{-n\Ts{}/\tau}=\bigl(e^{-\Ts{}/\tau}\bigr)^{n}=a^{n},\qquad a=e^{-\Ts{}/\tau}.
+\]
+So sampling a decaying exponential gives a geometric sequence whose ratio depends only on the ratio of sampling interval to time constant. \emph{Example (lab):} $\tau=1$ ms and $\Ts{}=0.2$ ms give $a=e^{-0.2}=0.818731$, and both $x(n\Ts{})$ and $a^{n}$ equal $(1,\allowbreak0.818731,\allowbreak0.67032,\allowbreak0.548812,\allowbreak0.449329,\allowbreak0.367879)$ for $n=0,\ldots,5$. \emph{Check:} five samples span $1$ ms, one time constant, so $x[5]=e^{-1}=0.367879$. \emph{Agreed.}
+
+\paragraph{Summary of the kit.}
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
+\toprule
+Signal & Continuous time & Discrete time\\
+\midrule
+Step & $u(t)$ & $u[n]$\\
+Impulse & $\delta(t)$: unit area, no width & $\delta[n]$: a single $1$\\
+Ramp & $\ramp(t)=t\,u(t)$ & $\ramp[n]=n\,u[n]$\\
+Pulse & $\rect(t/\tau)$, $\tri(t)$, $\sinc(t)$ & the same samples\\
+Exponential & $Ae^{at}$, $e^{j\omega t}$ & $a^{n}u[n]$, $e^{j\Omega n}$\\
+Sinusoid & $A\cos(\omega t+\varphi)$ & $A\cos(\Omega n+\varphi)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Communication Use}
+\label{sec:el-comm}
+
+\paragraph{Switching a carrier on and off.} A gated carrier $x(t)=A\cos(2\pi f_ct)\,[u(t)-u(t-T)]$ is the simplest way to send a bit $1$ by on--off keying: a burst of carrier lasting $T$. For $f_c=10$ kHz and $T=1$ ms it contains $f_cT=10$ whole cycles, and (lab) for $A=1$ its energy is $0.00050$ V$^{2}$s, equal to $A^{2}T/2$: half of the gate's energy $A^{2}T$, since the cosine squared averages to $\tfrac12$ (Chapter~\ref{ch:energy-and-power-signals}).
+
+\paragraph{Pulse trains.} The waveform $\sum_ka_kp(t-kT)$ of Chapter~\ref{ch:analog-and-digital-waveforms} is a sum of delayed, scaled copies of one pulse, exactly in the spirit of \cref{eq:el-dsift}. Chapter~16 shows it is the output of a system whose impulse response is $p(t)$ when the input is the train of impulses $\sum_ka_k\delta(t-kT)$.
+
+\paragraph{Probing a system.} Section~\ref{sec:el-cimpulse} describes the impulse as a probe. Hitting a system with $\delta(t)$ and recording the response will reveal everything about a linear time-invariant system (Chapters~14 and~15), exactly as the tracer injection does for a pipe.
+
+\section{A Short Computer Lab}
+\label{sec:el-lab}
+
+\lstinputlisting[caption={Step, impulse, sifting, sinc and exponentials.},label={lst:el-elementary}]{code/ch07_elementary.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+n         : [-3, -2, -1, 0, 1, 2, 3, 4, 5]
+delta[n]  : [0, 0, 0, 1, 0, 0, 0, 0, 0]
+u[n]      : [0, 0, 0, 1, 1, 1, 1, 1, 1]
+u[n]-u[n-1]: [0, 0, 0, 1, 0, 0, 0, 0, 0]
+running sum of delta: [0, 0, 0, 1, 1, 1, 1, 1, 1]
+
+x[n] = 2, -1, 3, 0, 1 rebuilt as sum x[k] delta[n-k]: [2, -1, 3, 0, 1]
+
+sifting: x(t) = cos t, t0 = 0.3, target cos(t0) = 0.955336
+  width  1.000, height      1.0, area 1.0000: integral = 0.916025
+  width  0.100, height     10.0, area 1.0000: integral = 0.954938
+  width  0.010, height    100.0, area 1.0000: integral = 0.955333
+  width  0.001, height   1000.0, area 1.0000: integral = 0.955336
+
+area of the pulse p(t): 1.0000 ; area of p(2t): 0.5000 (half)
+
+gate 5[u(t) - u(t - 2 ms)]: values at -1, 1, 3 ms: [0.0, 5.0, 0.0] ; energy 0.0500
+
+sinc(x) = sin(pi x)/(pi x):
+  sinc(0) =  1.000000
+  sinc(0.5) =  0.636620
+  sinc(1) =  0.000000
+  sinc(1.5) = -0.212207
+  sinc(2) =  0.000000
+  sinc(3) =  0.000000
+energy of sinc over [-L, L]  (quoted without proof: tends to 1):
+  L =  10: 0.98987
+  L =  50: 0.99797
+  L = 200: 0.99949
+
+sum a_k sinc(t/T - k), symbols [1, -1, 1, 1, -1]
+  at t = m T       : [1.0, -1.0, 1.0, 1.0, -1.0]
+  at t = (m+0.5) T : [0.0061, -0.5517, 1.825, -0.4305]
+
+e^(-t/tau), tau = 1 ms, Ts = 0.2 ms: a = e^(-Ts/tau) = 0.818731
+  x(n Ts): [1.0, 0.818731, 0.67032, 0.548812, 0.449329, 0.367879]
+  a^n    : [1.0, 0.818731, 0.67032, 0.548812, 0.449329, 0.367879]
+a =  0.5:  [1.0, 0.5, 0.25, 0.125, 0.0625]
+a = -0.5:  [1.0, -0.5, 0.25, -0.125, 0.0625]
+a =  1.2:  [1.0, 1.2, 1.44, 1.728, 2.0736]
+
+int_-1^2 u(t) dt = 2.0000  (ramp(2) = 2)
+
+gated carrier, fc = 10 kHz, 1 ms: 10 cycles, energy = 0.00050  (A^2 T/2 = 0.00050)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Step $u(t)$ or $u[n]$ switches a signal on; $u(t)-u(t-T)$ is a gate; $\ramp(t)=t\,u(t)$ is the integral of the step.
+    \item $\delta[n]$ is $1$ at $0$; $\delta[n]=u[n]-u[n-1]$; every sequence is $x[n]=\sum_kx[k]\delta[n-k]$.
+    \item $\delta(t)$ is the limit of unit-area pulses; $\int x(t)\delta(t-t_0)\,dt=x(t_0)$; $\delta(at)=\delta(t)/|a|$; $\delta=du/dt$.
+    \item $\sinc(x)=\sin(\pi x)/(\pi x)$ has zeros at the non-zero integers, so $\sum_ka_k\sinc(t/T-k)$ equals $a_m$ at $t=mT$.
+    \item Sampling $e^{-t/\tau}$ gives $a^{n}$ with $a=e^{-\Ts{}/\tau}$.
+    \item Gated carriers, pulse trains and probing systems all use this kit.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Evaluate $u(-2)$, $u(3)$, $\delta[0]$ and $\delta[2]$.
+
+\exercise[Warm-up] Write, using steps, a signal that is $4$ V from $t=1$ ms to $t=3$ ms and zero otherwise.
+
+\exercise[Concept] Why is $\delta(t)$ not an ordinary function, and what is $\int_{-\infty}^{\infty}\delta(t)\,dt$?
+
+\exercise[Calculation] Evaluate $\int\cos t\,\delta(t-\pi/3)\,dt$, $\int(t^{2}+1)\delta(t-2)\,dt$ and $\int e^{-t}\delta(t)\,dt$.
+
+\exercise[Calculation] Write $x[n]=(3,1,-2)$ for $n=0,1,2$ as a sum of shifted impulses.
+
+\exercise[Calculation] Evaluate $\int(t+5)\,\delta(3t)\,dt$.
+
+\exercise[Calculation] Find $\sinc(2.5)$ and $\sinc(0.25)$.
+
+\exercise[Calculation] A decaying exponential with $\tau=2$ ms is sampled at $\Ts{}=0.5$ ms. Find the ratio $a$ and the first sample index at which $x[n]\le0.01$.
+
+\exercise[Concept] Show that $\delta(t)$ is even and that $\int_{-\infty}^{t}\delta(s)\,ds=u(t)$.
+
+\exercise[Lab] Change $\varepsilon$ in the lab's sifting test to $0.01$ and $t_0=1$ with $x=\cos t$. Compare with $\cos1$ and with $\cos1\cdot\sin(\varepsilon/2)/(\varepsilon/2)$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{7.1:} $u(-2)=0$, $u(3)=1$, $\delta[0]=1$, $\delta[2]=0$.
+
+\textbf{7.2:} $x(t)=4\,[u(t-0.001)-u(t-0.003)]$ (times in seconds).
+
+\textbf{7.3:} It would need to be zero except at one point yet have area $1$, which no ordinary function can do. It is the limit of unit-area pulses; $\int\delta\,dt=1$.
+
+\textbf{7.4:} $\cos(\pi/3)=0.5$; $2^{2}+1=5$; $e^{0}=1$.
+
+\textbf{7.5:} $x[n]=3\delta[n]+\delta[n-1]-2\delta[n-2]$.
+
+\textbf{7.6:} $\delta(3t)=\delta(t)/3$, so the integral is $5/3=1.6667$.
+
+\textbf{7.7:} $\sinc(2.5)=\sin(2.5\pi)/(2.5\pi)=1/(2.5\pi)=0.127324$; $\sinc(0.25)=\sin(\pi/4)/(\pi/4)=0.900316$.
+
+\textbf{7.8:} $a=e^{-0.5/2}=e^{-0.25}=0.778801$. We need $e^{-0.25n}\le0.01$, i.e. $n\ge\ln100/0.25=18.42$, so $n=19$ (check: $e^{-4.5}=0.0111$ at $n=18$, $e^{-4.75}=0.00865$ at $n=19$).
+
+\textbf{7.9:} $p_\varepsilon(-t)=p_\varepsilon(t)$, so the limit is even. The area of $p_\varepsilon$ up to $t$ is $0$ for $t<-\varepsilon/2$ and $1$ for $t>\varepsilon/2$, and tends to $u(t)$.
+
+\textbf{7.10:} The average over the interval is $\cos1\cdot\sin(0.005)/0.005=0.540300$, against $\cos1=0.540302$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The impulse and step are introduced in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The delta function originates with \citet{dirac1930}; the condition for pulses without intersymbol interference goes back to \citet{nyquist1928}. Chapter~20 proves the energy of the sinc, and Chapters~22 to~24 use it to rebuild a signal from its samples.

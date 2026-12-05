@@ -1,0 +1,335 @@
+\chapter{Analog and Digital Waveforms}
+\label{ch:analog-and-digital-waveforms}
+
+\begin{prerequisites}
+Chapters~\ref{ch:what-is-a-signal-mathematically} and~\ref{ch:continuous-time-and-discrete-time-signals} (signals, CT and DT, sampling); from Volume~2, Chapters~\ref{ch:logarithms-decibels} (powers of two, decibels) and~\ref{ch:gaussian-distributions} (the Gaussian and the $Q$ function).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Classify a signal by its time axis and its amplitude axis, and name the four resulting kinds.
+    \item Quantise a value with a uniform quantiser, and bound the error by $\Delta/2$.
+    \item Compute the error probability $Q(A/\sigma)$ of a binary decision in Gaussian noise.
+    \item Explain, with numbers, why a digital signal can be regenerated but an analog one cannot.
+    \item Compute symbol rate and bit rate of a multi-level waveform, $R_{\mathrm b}=R_{\mathrm s}\log_2M$.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Two Different Questions About a Signal}
+\label{sec:aw-why}
+
+Chapter~\ref{ch:continuous-time-and-discrete-time-signals} asked \emph{when} a signal exists: at every instant or only at integers. There is a second, separate question: \emph{what values} the amplitude may take. A thermometer needle can point anywhere; a light switch has two positions. The words ``analog'' and ``digital'' answer this second question, and mixing them up with ``continuous'' and ``discrete'' time is a common source of confusion. This chapter separates the two questions, explains why digital signals dominate communication (they can be cleaned up; analog ones cannot), and shows how a digital message becomes a waveform.
+
+\section{Two Axes, Four Kinds}
+\label{sec:aw-axes}
+
+A signal has a \emph{time axis} (CT or DT, Chapter~\ref{ch:continuous-time-and-discrete-time-signals}) and an \emph{amplitude axis}: the amplitude may take \emph{any} value in a range (continuous amplitude), or only values from a \emph{finite set} (discrete amplitude). Combining the two gives four kinds:
+
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Amplitude: any value & Amplitude: finite set\\
+\midrule
+Time: continuous & \textbf{analog} signal & quantised continuous-time signal\\
+Time: discrete & sampled (discrete-time) signal & \textbf{digital} signal\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{definition}[Analog and digital signals]
+An \emph{analog} signal is continuous in time \emph{and} may take any amplitude in a range. A \emph{digital} signal is discrete in time \emph{and} takes amplitudes only from a finite set, so that each sample can be written as a finite number of bits.
+\end{definition}
+
+\Cref{fig:aw-four} shows the same signal in the four forms. The values come from the signal $0.9\cos(2\pi t)$ with $t$ in seconds, a quantiser step of $0.5$ and samples every $0.1$ s. The lab lists the ten samples as $0.9,\,0.7281,\,0.2781,\,-0.2781,\,-0.7281,\,-0.9,\,-0.7281,\,-0.2781,\,0.2781,\,0.7281$ and their quantised values as $0.75,\,0.75,\,0.25,\,-0.25,\,-0.75,\,-0.75,\,-0.75,\,-0.25,\,0.25,\,0.75$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,at={(0cm,0cm)},anchor=north west,width=6.0cm,height=3.2cm,title={\small (a) analog},xmin=0,xmax=1,ymin=-1.1,ymax=1.1,
+  xtick={0,0.5,1},ytick={-0.75,-0.25,0.25,0.75},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[blue!70!black,very thick,domain=0:1,samples=200] {0.9*cos(360*x)};
+\end{axis}
+\begin{axis}[name=b,at={(7.3cm,0cm)},anchor=north west,width=6.0cm,height=3.2cm,title={\small (b) sampled: discrete time},xmin=0,xmax=1,ymin=-1.1,ymax=1.1,
+  xtick={0,0.5,1},ytick={-0.75,-0.25,0.25,0.75},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[ycomb,blue!70!black,very thick,mark=*,mark options={fill=blue!70!black,scale=0.7}] coordinates
+  {(0,0.9) (0.1,0.7281) (0.2,0.2781) (0.3,-0.2781) (0.4,-0.7281) (0.5,-0.9) (0.6,-0.7281) (0.7,-0.2781) (0.8,0.2781) (0.9,0.7281)};
+\end{axis}
+\begin{axis}[name=c,at={(0cm,-4.9cm)},anchor=north west,width=6.0cm,height=3.2cm,title={\small (c) quantised: discrete amplitude},xmin=0,xmax=1,ymin=-1.1,ymax=1.1,
+  xtick={0,0.5,1},ytick={-0.75,-0.25,0.25,0.75},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[red!70!black,very thick,domain=0:1,samples=401] {0.5*(floor(0.9*cos(360*x)/0.5)+0.5)};
+\end{axis}
+\begin{axis}[name=d,at={(7.3cm,-4.9cm)},anchor=north west,width=6.0cm,height=3.2cm,title={\small (d) digital: both discrete},xmin=0,xmax=1,ymin=-1.1,ymax=1.1,
+  xtick={0,0.5,1},ytick={-0.75,-0.25,0.25,0.75},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[ycomb,red!70!black,very thick,mark=*,mark options={fill=red!70!black,scale=0.7}] coordinates
+  {(0,0.75) (0.1,0.75) (0.2,0.25) (0.3,-0.25) (0.4,-0.75) (0.5,-0.75) (0.6,-0.75) (0.7,-0.25) (0.8,0.25) (0.9,0.75)};
+\end{axis}
+\end{tikzpicture}
+\caption{The same signal in four forms. (a) Continuous time, any amplitude. (b) Sampled every $0.1$ s, amplitudes unchanged. (c) Continuous time, but amplitudes rounded to four levels. (d) Sampled \emph{and} rounded: a digital signal.}
+\label{fig:aw-four}
+\end{figure}
+
+\section{Quantising the Amplitude}
+\label{sec:aw-quant}
+
+\paragraph{The problem it solves.} A computer stores each sample in a fixed number of bits, so only a finite set of amplitudes can be represented. \emph{Quantising} replaces each amplitude by the nearest member of that set.
+
+\paragraph{Definitions.} A \emph{uniform quantiser} with $b$ bits has $L=2^{b}$ \emph{levels}. For signals in the range $-x_{\max}\le x<x_{\max}$ the range is cut into $L$ equal \emph{cells} of width, the \emph{step size},
+\begin{equation}
+  \Delta=\frac{2x_{\max}}{L}=\frac{2x_{\max}}{2^{b}}.
+  \label{eq:aw-step}
+\end{equation}
+Cell $m$ is the interval $[m\Delta,(m+1)\Delta)$, for $m=-L/2,\ldots,L/2-1$. The quantiser outputs the midpoint of the cell that contains $x$:
+\begin{equation}
+  \hat{x}=\Delta\Bigl(\Bigl\lfloor\frac{x}{\Delta}\Bigr\rfloor+\frac12\Bigr),
+  \label{eq:aw-quant}
+\end{equation}
+where $\lfloor\cdot\rfloor$ rounds \emph{down} to an integer. The cell number $m+L/2$ (from $0$ to $L-1$), written in $b$ bits, is the \emph{codeword}. The output $\hat{x}$ is the \emph{quantised value}, and the \emph{quantisation error} is $e=\hat{x}-x$.
+
+\paragraph{Derivation: the error is at most $\Delta/2$.} If $x$ is in cell $m$, then $m\Delta\le x<(m+1)\Delta$, and \cref{eq:aw-quant} gives $\hat{x}=(m+\tfrac12)\Delta$, the cell's midpoint. Subtract $x$ from the inequality's three parts:
+\[
+  \bigl(m+\tfrac12\bigr)\Delta-(m+1)\Delta<\hat{x}-x\le\bigl(m+\tfrac12\bigr)\Delta-m\Delta
+  \ \Longrightarrow\ -\frac{\Delta}{2}<e\le\frac{\Delta}{2}.
+\]
+Hence
+\begin{equation}
+  |e|\le\frac{\Delta}{2}.
+  \label{eq:aw-errbound}
+\end{equation}
+
+\paragraph{A tiny numerical example.} With $x_{\max}=1$ and $b=3$ bits we get $L=8$ levels and $\Delta=2/8=0.25$. The levels (lab) are $\pm0.125,\pm0.375,\pm0.625,\pm0.875$. Three inputs:
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$x$ & cell & $\hat{x}$ & codeword & error $e$ & $|e|\le0.125$?\\
+\midrule
+$0.30$ & $1$ & $0.375$ & $101$ & $+0.075$ & yes\\
+$-0.70$ & $-3$ & $-0.625$ & $001$ & $+0.075$ & yes\\
+$0.99$ & $3$ & $0.875$ & $111$ & $-0.115$ & yes\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The size of the error.} If the error is spread evenly over $(-\Delta/2,\Delta/2]$, its mean square is the average of $e^{2}$ over that interval:
+\[
+  \frac1\Delta\int_{-\Delta/2}^{\Delta/2}e^{2}\,de=\frac1\Delta\cdot\frac{2}{3}\Bigl(\frac\Delta2\Bigr)^{3}=\frac{\Delta^{2}}{12}.
+\]
+This rests on the assumption of an even spread, which Volume~4 examines; the lab tests it on the quantised sine $0.99\sin(2\pi t)$ over $20{,}000$ points:
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+bits $b$ & largest $|e|$ & $\Delta/2$ & mean square $e^{2}$ against $\Delta^{2}/12$\\
+\midrule
+$3$ & $0.12500$ & $0.12500$ & $5.73\times10^{-3}$ against $5.21\times10^{-3}$\\
+$4$ & $0.06250$ & $0.06250$ & $1.33\times10^{-3}$ against $1.30\times10^{-3}$\\
+$8$ & $0.00391$ & $0.00391$ & $4.94\times10^{-6}$ against $5.09\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The largest error equals the bound $\Delta/2$ exactly, as \cref{eq:aw-errbound} says, and the mean square is close to $\Delta^{2}/12$ but not identical. \emph{Agreed within the assumption.} Each extra bit halves $\Delta$ by \cref{eq:aw-step}, so the error bound halves, a drop of $20\log_{10}2=6.02$ dB in error amplitude per bit.
+
+\begin{sanitycheck}
+Limiting case: with more and more bits, $\Delta\to0$ and $\hat{x}\to x$, so the quantised signal approaches the analog one. The table shows the error shrinking from $0.125$ ($3$ bits) to $0.0039$ ($8$ bits). \emph{Agreed.}
+\end{sanitycheck}
+
+\begin{keyresult}
+\textbf{Uniform quantiser.} $L=2^{b}$ levels, step $\Delta=2x_{\max}/2^{b}$, output the midpoint of the cell, error $|e|\le\Delta/2$; with an even spread the mean-square error is $\Delta^{2}/12$. Each extra bit halves the error.
+\end{keyresult}
+
+\begin{chemlens}
+A process transmitter sends a $4$--$20$ mA current for $0$--$100\,\%$ of a measuring range, an \emph{analog} signal: $37.5\,\%$ is $4+16\times0.375=10.00$ mA (lab). A controller's input card converts that current to a number. With a $10$-bit converter the current step is $16/2^{10}=0.015625$ mA (lab), with $12$ bits $0.003906$ mA. \emph{Where the analogy fails:} the real current always contains some noise, so extra bits beyond the noise level resolve nothing; the quantiser's step is only one limit on accuracy.
+\end{chemlens}
+
+\begin{commonmistake}
+Treating ``sampled'' and ``digital'' as the same thing. Panel (b) of \cref{fig:aw-four} is sampled but its amplitudes can still be any real number; it is not digital until the amplitudes are also rounded as in panel (d). Likewise, panel (c) has discrete amplitudes but is not digital because time is still continuous.
+\end{commonmistake}
+
+\section{Why Digital? Noise Can Be Removed}
+\label{sec:aw-noise}
+
+\paragraph{The problem it solves.} Signals travelling far are repeatedly corrupted by noise. We want to know whether the message can be restored along the way.
+
+\paragraph{Derivation: error probability of a binary decision.} Send $+A$ for a bit $1$ and $-A$ for a bit $0$. The receiver sees $r=\pm A+n$, where the noise $n$ is a Gaussian random variable of mean $0$ and variance $\sigma^{2}$ (Chapter~\ref{ch:gaussian-distributions} of Volume~2). The receiver decides $1$ if $r>0$ and $0$ if $r<0$. Suppose $+A$ was sent. A decision error means $r<0$:
+\begin{align*}
+  \Prob(\text{error}\mid+A)&=\Prob(A+n<0) &&\text{(decision rule)}\\
+  &=\Prob(n<-A)=\Prob(n>A) &&\text{(the Gaussian density is symmetric about $0$)}\\
+  &=\Prob\Bigl(\frac n\sigma>\frac A\sigma\Bigr) &&\text{(divide by $\sigma>0$)}\\
+  &=Q\Bigl(\frac A\sigma\Bigr), &&\text{($n/\sigma$ is standard Gaussian; definition of $Q$)}
+\end{align*}
+and by the same argument the error probability given $-A$ is the same. Therefore
+\begin{equation}
+  P_{\mathrm e}=Q\!\Bigl(\frac{A}{\sigma}\Bigr).
+  \label{eq:aw-pe}
+\end{equation}
+For $A=1$ the lab gives $Q(4)=3.167\times10^{-5}$ when $\sigma=0.25$ and $Q(2)=2.275\times10^{-2}$ when $\sigma=0.5$.
+
+\paragraph{Check by simulation.} The lab sends $200{,}000$ random bits through noise with $\sigma=0.5$ and finds $4622$ errors, a rate of $0.0231$. The formula predicts $0.02275$. The difference, $0.00036$, is about one standard error ($\sqrt{p(1-p)/N}=0.00033$), so the simulation \emph{agrees}.
+
+\paragraph{Many hops.} A long link is built from $K$ hops, with a repeater at the end of each. If the repeater simply amplifies (analog), the noise of every hop is passed on and added. Independent noises add in variance (Chapter~\ref{ch:expectation-variance} of Volume~2), so after $K$ hops the noise power is $K\sigma^{2}$ and, for a signal of power $A^{2}=1$,
+\[
+  \mathrm{SNR}=10\log_{10}\frac{1}{K\sigma^{2}}\ \mathrm{dB}.
+\]
+With $\sigma=0.25$ the lab gives $12.04$ dB for $K=1$, $5.05$ dB for $K=5$ and $2.04$ dB for $K=10$: ten hops cost exactly $10\log_{10}10=10$ dB. If instead each repeater \emph{decides} the bit and sends a clean new $\pm A$ (digital regeneration), the noise of earlier hops is discarded. A bit is wrong at the end only if at least one hop made an error, so by the union rule $\Prob(A\cup B)\le\Prob(A)+\Prob(B)$ (Chapter~\ref{ch:probability-intro} of Volume~2, since the overlap term cannot be negative),
+\[
+  P_{\mathrm e}^{(K)}\le K\,Q(A/\sigma).
+\]
+The lab gives $1.58\times10^{-4}$ for $K=5$ and $3.17\times10^{-4}$ for $K=10$, about three bit errors in ten thousand after ten hops. The analog link at $2.04$ dB would be unusable; the digital link is not. \emph{Both methods agree where they should:} for $K=1$ the digital bound equals $Q(4)=3.167\times10^{-5}$, the single-hop result above.
+
+\begin{keyresult}
+\textbf{Why digital.} A binary decision in Gaussian noise errs with probability $P_{\mathrm e}=Q(A/\sigma)$, which falls steeply as $A/\sigma$ grows. Because a repeater can decide and re-send, errors add only as $K\,P_{\mathrm e}$, while analog noise accumulates as $K\sigma^{2}$ with no way to remove it.
+\end{keyresult}
+
+\begin{intuition}
+Photocopying a photocopy loses quality every time, because the copier cannot tell the picture from the dirt. Copying a page of typed text can be exact if each copy is retyped letter by letter, because every letter is one of a few possibilities and mistakes can be recognised. Digital signals are the second kind.
+\end{intuition}
+
+\section{Digital Waveforms in Communication}
+\label{sec:aw-pam}
+
+\paragraph{Two meanings of ``digital''.} In signal processing, a digital signal is the DT, finite-valued signal defined above. In communication, a \emph{digital waveform} is a CT voltage or field that carries a digital message: it is built from a list of symbols, and its value in each symbol interval depends on one symbol. Both are digital in the sense that the \emph{information} comes from a finite set.
+
+\paragraph{Definitions.} A transmitter takes symbols $a_{k}$ from a finite \emph{alphabet} of $M$ \emph{levels} and sends one every $T$ seconds. The \emph{symbol rate} is $R_{\mathrm s}=1/T$ (symbols per second, baud). Each symbol carries $\log_2M$ bits, because $M$ different symbols need $\log_2M$ bits to tell apart (Chapter~\ref{ch:logarithms-decibels} of Volume~2). Therefore
+\begin{equation}
+  R_{\mathrm b}=R_{\mathrm s}\log_2M\quad\text{bit/s}.
+  \label{eq:aw-rate}
+\end{equation}
+The waveform of a \emph{pulse-amplitude} scheme is $s(t)=\sum_ka_kp(t-kT)$: the pulse shape $p(t)$ repeated once per interval, each copy scaled by its symbol and delayed by $kT$ (delays are treated in Chapter~9).
+
+\paragraph{Example: four levels.} Take $M=4$ with levels $-3,\allowbreak-1,\allowbreak+1,\allowbreak+3$ for the bit pairs $00,\allowbreak01,\allowbreak10,\allowbreak11$. The bit stream $1\,0\,0\,1\,1\,1\,0\,0$ splits into pairs $10,\allowbreak01,\allowbreak11,\allowbreak00$ and becomes the symbols $+1,\allowbreak-1,\allowbreak+3,\allowbreak-3$ (lab, \cref{fig:aw-pam}). With $T=1$ ms, $R_{\mathrm s}=1000$ baud and $R_{\mathrm b}=1000\log_24=2000$ bit/s (lab). The mean square of the four levels is $(9+1+1+9)/4=5$ (lab), which Chapter~\ref{ch:energy-and-power-signals} uses as the average power of such a waveform.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\textwidth,height=4.4cm,xlabel={$t/T$},ylabel={$s(t)$},xmin=0,xmax=4,ymin=-4,ymax=4.8,
+  xtick={0,1,2,3,4},ytick={-3,-1,1,3},grid=both]
+\addplot[blue!70!black,very thick,const plot] coordinates {(0,1) (1,-1) (2,3) (3,-3) (4,-3)};
+\node[font=\small] at (axis cs:0.5,2.1) {$10$};
+\node[font=\small] at (axis cs:1.5,0.2) {$01$};
+\node[font=\small] at (axis cs:2.5,3.7) {$11$};
+\node[font=\small] at (axis cs:3.5,-2.1) {$00$};
+\end{axis}
+\end{tikzpicture}
+\caption{Four-level pulse-amplitude waveform for the bits $1\,0\,0\,1\,1\,1\,0\,0$. Each symbol interval carries two bits.}
+\label{fig:aw-pam}
+\end{figure}
+
+\begin{sanitycheck}
+With $M=2$ the formula gives $R_{\mathrm b}=R_{\mathrm s}\log_22=R_{\mathrm s}$: one bit per symbol, as in \cref{fig:sg-bits}. With the same $R_{\mathrm s}=1000$ baud the four-level waveform doubles the bit rate to $2000$ bit/s. \emph{Agreed.} The price is that the levels are closer together relative to the noise, so more errors occur (Chapters~32 and~33 and later volumes).
+\end{sanitycheck}
+
+\section{Summary: Analog and Digital Compared}
+\label{sec:aw-compare}
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\toprule
+ & Analog & Digital\\
+\midrule
+Amplitudes & any value in a range & finite set (bits)\\
+Noise & adds up along the path, cannot be removed & can be removed by a decision, up to a point\\
+Resolution set by & noise in the signal & number of bits, $\Delta=2x_{\max}/2^{b}$\\
+Processing & circuits & computers\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{A Short Computer Lab}
+\label{sec:aw-lab}
+
+\lstinputlisting[caption={Quantiser, noise immunity, repeater chain and four-level waveform.},label={lst:aw-analogdigital}]{code/ch03_analog_digital.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+b = 3 bits, L = 8 levels, step D = 0.25
+levels: [-0.875, -0.625, -0.375, -0.125, 0.125, 0.375, 0.625, 0.875]
+  x =  0.30 -> xhat =  0.375  index 5 = 101  error +0.075
+  x = -0.70 -> xhat = -0.625  index 1 = 001  error +0.075
+  x =  0.99 -> xhat =  0.875  index 7 = 111  error -0.115
+  error bound D/2 = 0.125
+
+quantising 0.99 sin(2 pi t), 20000 points:
+  b = 3: max |e| = 0.12500 (D/2 = 0.12500), mean square e = 5.727e-03, D^2/12 = 5.208e-03
+  b = 4: max |e| = 0.06250 (D/2 = 0.06250), mean square e = 1.328e-03, D^2/12 = 1.302e-03
+  b = 8: max |e| = 0.00391 (D/2 = 0.00391), mean square e = 4.939e-06, D^2/12 = 5.086e-06
+
+binary +-1 decision at 0, Gaussian noise of standard deviation s:
+  s = 0.25: Q(A/s) = Q(4) = 3.1671e-05
+  s = 0.5: Q(A/s) = Q(2) = 2.2750e-02
+  simulation, s = 0.5, 200000 bits: 4622 errors, rate 0.0231
+
+K hops of s = 0.25 (signal power 1):
+  K =  1: analog SNR = 12.04 dB, digital error rate <= K p = 3.167e-05
+  K =  5: analog SNR =  5.05 dB, digital error rate <= K p = 1.584e-04
+  K = 10: analog SNR =  2.04 dB, digital error rate <= K p = 3.167e-04
+
+bits [1, 0, 0, 1, 1, 1, 0, 0] -> pairs [(1, 0), (0, 1), (1, 1), (0, 0)] -> symbols [1, -1, 3, -3]
+  T = 1 ms: Rs = 1000 baud, Rb = Rs log2(M) = 2000 bit/s
+  mean square of the four levels = 5.0
+
+4-20 mA loop: 37.5 % of range = 10.00 mA
+  a 8-bit converter: step = 0.062500 mA
+  a 10-bit converter: step = 0.015625 mA
+  a 12-bit converter: step = 0.003906 mA
+
+0.9 cos(2 pi t) sampled every 0.1 s, then quantised with step 0.5:
+  samples  : [0.9, 0.7281, 0.2781, -0.2781, -0.7281, -0.9, -0.7281, -0.2781, 0.2781, 0.7281]
+  quantised: [0.75, 0.75, 0.25, -0.25, -0.75, -0.75, -0.75, -0.25, 0.25, 0.75]
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Time axis (CT or DT) and amplitude axis (any value or finite set) are independent; they give analog, sampled, quantised and digital signals.
+    \item A $b$-bit uniform quantiser has step $\Delta=2x_{\max}/2^{b}$ and error $|e|\le\Delta/2$; each extra bit halves the error.
+    \item A binary $\pm A$ decision in Gaussian noise of standard deviation $\sigma$ errs with probability $Q(A/\sigma)$.
+    \item Analog noise accumulates over $K$ hops as $K\sigma^{2}$; digital regeneration limits the damage to about $K\,Q(A/\sigma)$.
+    \item $R_{\mathrm b}=R_{\mathrm s}\log_2M$ for an $M$-level waveform.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Classify as analog, sampled, quantised or digital: (a) a vinyl record's groove, (b) a list of readings of an ideal thermometer taken hourly, (c) a stair-case voltage that jumps between $0$ V and $5$ V at any time, (d) an audio file of $16$-bit samples.
+
+\exercise[Warm-up] How many levels has a $10$-bit quantiser?
+
+\exercise[Calculation] A $4$-bit quantiser covers $-2\le x<2$. Find $\Delta$, the maximum error and the quantised value of $0.7$.
+
+\exercise[Calculation] By how many decibels does the error bound fall when a quantiser goes from $8$ to $12$ bits?
+
+\exercise[Calculation] Using \cref{eq:aw-pe}, find $P_{\mathrm e}$ for $A/\sigma=3$. (Use $Q(3)=1.35\times10^{-3}$.)
+
+\exercise[Calculation] A signal of power $1$ crosses $20$ analog hops, each adding noise of power $0.01$. Find the final SNR in dB.
+
+\exercise[Calculation] A waveform with $M=8$ levels has $T=0.5$ ms. Find $R_{\mathrm s}$ and $R_{\mathrm b}$.
+
+\exercise[Concept] Why can a repeater remove noise from a digital signal but not from an analog one? What must be true for the removal to work?
+
+\exercise[Concept] Why does a larger $M$ give a higher bit rate for the same symbol rate, and what does it cost?
+
+\exercise[Lab] Change $b$ in the lab to $2$ and report $\Delta$, the levels and the largest quantisation error of the sine.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{3.1:} (a) analog; (b) sampled (continuous amplitudes, discrete times); (c) quantised continuous-time (two levels, any switching time); (d) digital.
+
+\textbf{3.2:} $2^{10}=1024$ levels.
+
+\textbf{3.3:} $\Delta=4/16=0.25$; maximum error $0.125$; $0.7$ lies in the cell $[0.5,0.75)$, so the quantised value is $0.625$.
+
+\textbf{3.4:} The bound falls by a factor $2^{4}=16$, that is $20\log_{10}16=24.08$ dB.
+
+\textbf{3.5:} $P_{\mathrm e}=Q(3)=1.35\times10^{-3}$.
+
+\textbf{3.6:} Noise power $20\times0.01=0.2$, so $\mathrm{SNR}=10\log_{10}(1/0.2)=6.99$ dB.
+
+\textbf{3.7:} $R_{\mathrm s}=1/0.0005=2000$ baud; $R_{\mathrm b}=2000\log_28=6000$ bit/s.
+
+\textbf{3.8:} The repeater makes a decision, mapping a noisy value back to one of a finite set of clean values. This removes the noise only if it is smaller than half the spacing between levels; with analog signals no value is ``wrong'', so nothing can be corrected.
+
+\textbf{3.9:} Each symbol carries $\log_2M$ bits, so the bit rate scales with $\log_2M$. The levels are packed closer together for a fixed peak amplitude, so a given noise causes more decision errors.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Analog and digital waveforms and the repeater argument appear in \citet{haykin2001} and \citet{proakis2007}. The sampling theorem and the history of pulse-code ideas begin with \citet{nyquist1928} and \citet{shannon1949}; quantisation is treated in Volume~4. For practice with sampled signals see \citet{smith1997}.

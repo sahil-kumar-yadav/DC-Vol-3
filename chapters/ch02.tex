@@ -1,0 +1,274 @@
+\chapter{Continuous-Time and Discrete-Time Signals}
+\label{ch:continuous-time-and-discrete-time-signals}
+
+\begin{prerequisites}
+Chapter~\ref{ch:what-is-a-signal-mathematically} (a signal is a function); from Volume~2, Chapters~\ref{ch:functions-graphs} (functions and graphs) and~\ref{ch:trigonometry-angles} (sinusoids, frequency in hertz, angle in radians).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define continuous-time and discrete-time signals and write each with the correct notation.
+    \item Explain why a signal that jumps is still a continuous-time signal.
+    \item Compute $x[n]=x(n\Ts{})$ for a given sampling rate, and find the discrete-time frequency $\Omega$ of a sampled sinusoid.
+    \item Say why $x[2.5]$ is undefined rather than zero.
+    \item Compute the number of samples and bits produced by telephone and CD audio.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Nature Is Continuous, Computers Are Not}
+\label{sec:ct-why}
+
+A voltage on a wire has a value at every instant, however finely you look. A computer can store only a finite list of numbers. So every digital communication system has a place where a continuous signal is replaced by a list, and another place where a list is turned back into a continuous signal. To understand what is kept and what is lost in that step, we must first state clearly what the two kinds of signal are, and give each its own notation. Without this distinction, formulas that look alike would hide a different meaning.
+
+\section{Continuous-Time Signals}
+\label{sec:ct-ct}
+
+\begin{definition}[Continuous-time signal]
+A \emph{continuous-time (CT) signal} $x(t)$ is defined for every real value of the time $t$ in some interval, possibly all of $\mathbb{R}$. We write its argument in \emph{round} brackets.
+\end{definition}
+
+Examples are the microphone voltage, the sinusoid $3\cos(2\pi\cdot5t)$ of Chapter~\ref{ch:what-is-a-signal-mathematically}, and the bit waveform of \cref{fig:sg-bits}. The word ``continuous'' refers to the \emph{time axis}, not to the \emph{shape} of the graph. The bit waveform jumps from $+1$ to $-1$ at the end of a bit, yet it has a value at every instant, so it is a continuous-time signal. A signal that is a smooth, unbroken curve is a continuous-time signal and also a continuous function; a signal with jumps is only the first.
+
+\begin{commonmistake}
+Believing ``continuous-time'' means ``smooth''. It means only that the independent variable $t$ takes \emph{every} real value. A pulse with sharp edges is a perfectly good continuous-time signal.
+\end{commonmistake}
+
+\section{Discrete-Time Signals}
+\label{sec:ct-dt}
+
+\paragraph{The problem it solves.} A computer, a file or a list of readings holds values only at certain separate instants. We need a definition that says exactly where such a signal exists and where it does not.
+
+\begin{definition}[Discrete-time signal]
+A \emph{discrete-time (DT) signal} $x[n]$ is defined only for integer values $n=\ldots,-2,-1,0,1,2,\ldots$ of the \emph{index} $n$. We write its argument in \emph{square} brackets. It is also called a \emph{sequence}.
+\end{definition}
+
+The index $n$ simply counts the samples; it carries no unit of seconds by itself. A DT signal can be given by a formula or a list. Take
+\begin{equation}
+  x[n]=\begin{cases}0.8^{n},&n\ge0,\\0,&n<0.\end{cases}
+  \label{eq:ct-geom}
+\end{equation}
+The lab gives
+\begin{center}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$n$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$\\
+\midrule
+$x[n]$ & $0$ & $0$ & $1$ & $0.8$ & $0.64$ & $0.512$ & $0.4096$ & $0.3277$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each value is $0.8$ times the previous one (a geometric sequence). The usual picture is a \emph{stem plot}, a vertical line with a dot for each sample, \cref{fig:ct-stem}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\textwidth,height=4.6cm,xlabel={$n$},ylabel={$x[n]$},xmin=-2.6,xmax=7.6,ymin=0,ymax=1.2,
+  xtick={-2,-1,0,1,2,3,4,5,6,7},ytick={0,0.5,1},grid=both]
+\addplot[ycomb,blue!70!black,very thick,mark=*,mark options={fill=blue!70!black}] coordinates
+  {(-2,0) (-1,0) (0,1) (1,0.8) (2,0.64) (3,0.512) (4,0.4096) (5,0.3277) (6,0.2621) (7,0.2097)};
+\end{axis}
+\end{tikzpicture}
+\caption{Stem plot of the sequence of \cref{eq:ct-geom}. The signal exists only at the integers; there is nothing between the stems.}
+\label{fig:ct-stem}
+\end{figure}
+
+\paragraph{Undefined is not zero.} The sequence of \cref{eq:ct-geom} has $x[-1]=0$, because the rule says so. But $x[2.5]$ has \emph{no value at all}, since $2.5$ is not an index. The lab returns ``undefined'' for it. A zero is a measured value; an undefined point is the absence of any value. Confusing the two causes errors when a DT signal is plotted or converted back to a CT signal.
+
+\begin{sanitycheck}
+Check the pattern: $0.8^{3}=0.512$ and $0.8^{4}=0.4096$ agree with the table, and the ratio of neighbouring values is $0.512/0.64=0.8$. \emph{Agreed.}
+\end{sanitycheck}
+
+\section{Sampling: Turning a CT Signal into a DT Signal}
+\label{sec:ct-sampling}
+
+\paragraph{The problem it solves.} To process a physical signal on a computer we must read its value at regular instants and store the list. \emph{Sampling} is that reading.
+
+\paragraph{Definitions.} The \emph{sampling interval} $\Ts{}$ is the time between readings, in seconds. The \emph{sampling rate} (or sampling frequency) is $\fs{}=1/\Ts{}$, in hertz (samples per second). The \emph{sampling instants} are $t=n\Ts{}$. The sampled signal is
+\begin{equation}
+  x[n]=x(n\Ts{}),\qquad n=\ldots,-1,0,1,\ldots
+  \label{eq:ct-sampling}
+\end{equation}
+The right side is the CT signal evaluated at the instants $n\Ts{}$; the left side is the resulting DT signal. The brackets announce the change of kind. In this book we call $x(t)$ the \emph{underlying} CT signal.
+
+\paragraph{Derivation for a sinusoid.} Let the CT signal be $x(t)=A\cos(2\pi f_0t+\varphi)$. Put $t=n\Ts{}$:
+\begin{align*}
+  x[n]&=A\cos\bigl(2\pi f_0\,n\Ts{}+\varphi\bigr) &&\text{(by \cref{eq:ct-sampling})}\\
+  &=A\cos\bigl(\Omega\,n+\varphi\bigr), &&\text{with}\ \ \Omega=2\pi f_0\Ts{}=\frac{2\pi f_0}{\fs{}}.
+\end{align*}
+So the sampled sinusoid is again a cosine, but now of the integer $n$, with the \emph{discrete-time angular frequency}
+\begin{equation}
+  \Omega=2\pi\frac{f_0}{\fs{}}=\omega_0\Ts{}\quad\text{radians per sample}.
+  \label{eq:ct-omega}
+\end{equation}
+$\Omega$ is the angle the sinusoid advances \emph{between two successive samples}. Note that $\Omega$ depends only on the ratio $f_0/\fs{}$, so the DT signal does not remember the unit of time; to return to hertz, use $f_0=\Omega \fs{}/(2\pi)$.
+
+\paragraph{A tiny numerical example.} Let $f_0=50$ Hz and $\fs{}=400$ Hz, so $\Ts{}=2.5$ ms. Then $\Omega=2\pi\cdot50/400=\pi/4=0.785398$ rad/sample (lab). The first samples (lab) are
+\begin{center}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$n$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
+\midrule
+$t=n\Ts{}$ (ms) & 0 & 2.5 & 5 & 7.5 & 10 & 12.5 & 15 & 17.5 & 20\\
+$x(n\Ts{})$ & 1 & 0.7071 & 0 & $-0.7071$ & $-1$ & $-0.7071$ & 0 & 0.7071 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+and they equal $\cos(\pi n/4)$ for every $n$; the largest difference over $n=0,\ldots,200$ is $2.8\times10^{-14}$, rounding error only. \Cref{fig:ct-sampling} shows the continuous cosine and its samples. Eight samples cover one period of $20$ ms.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.2cm,xlabel={$t$ (ms)},ylabel={amplitude},xmin=0,xmax=21,ymin=-1.3,ymax=1.3,
+  xtick={0,2.5,5,7.5,10,12.5,15,17.5,20},xticklabels={0,2.5,5,7.5,10,12.5,15,17.5,20},ytick={-1,0,1},grid=both,
+  legend style={font=\small,at={(0.98,0.97)},anchor=north east},x tick label style={font=\footnotesize}]
+\addplot[blue!50,thick,domain=0:21,samples=200] {cos(18*x)};
+\addlegendentry{$x(t)$, continuous time}
+\addplot[ycomb,red!70!black,very thick,mark=*,mark options={fill=red!70!black}] coordinates
+  {(0,1) (2.5,0.7071) (5,0) (7.5,-0.7071) (10,-1) (12.5,-0.7071) (15,0) (17.5,0.7071) (20,1)};
+\addlegendentry{$x[n]=x(n\cdot2.5\ \mathrm{ms})$}
+\end{axis}
+\end{tikzpicture}
+\caption{A $50$ Hz cosine (line) sampled every $2.5$ ms (stems). The samples are the DT signal $\cos(\pi n/4)$.}
+\label{fig:ct-sampling}
+\end{figure}
+
+\begin{sanitycheck}
+Two limiting cases of \cref{eq:ct-omega}. If $\fs{}$ is made very large, $\Omega\to0$: successive samples are almost equal, which is right because a slowly varying curve barely changes between close readings. If $f_0=\fs{}/2$, then $\Omega=\pi$ and $x[n]=A\cos(\pi n)=A(-1)^{n}$, which flips sign at every sample: two samples per cycle, the quickest change a sequence can show. Both limits match the picture. \emph{Agreed.} How large $\fs{}$ must be to keep the information in the underlying signal is the subject of Chapter~22; here we only note that $\fs{}$ is a choice with consequences.
+\end{sanitycheck}
+
+\begin{keyresult}
+\textbf{Sampling.} $x[n]=x(n\Ts{})$ with $\Ts{}=1/\fs{}$. A sampled sinusoid $A\cos(2\pi f_0t+\varphi)$ becomes $A\cos(\Omega n+\varphi)$ with $\Omega=2\pi f_0/\fs{}$ rad/sample.
+\end{keyresult}
+
+\begin{chemlens}
+A distributed control system logs the temperature of a reactor every $10$ s. The logged list is $T[n]=T(n\cdot10\ \mathrm{s})$, a DT signal made from a CT process. \emph{Where the analogy fails:} the reactor keeps changing between the log points, and the list does not contain that information; the stem plot shows no values between the stems because they were never recorded, not because they are zero.
+\end{chemlens}
+
+\section{Comparing the Two Kinds}
+\label{sec:ct-compare}
+
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}@{}}
+\toprule
+ & Continuous time & Discrete time\\
+\midrule
+Notation & $x(t)$, round brackets & $x[n]$, square brackets\\
+Defined at & every real $t$ & integers $n$ only\\
+Unit of the variable & seconds & none (an index)\\
+Typical picture & curve & stem plot\\
+Total over time & integral $\int x(t)\,dt$ & sum $\sum_nx[n]$\\
+Held by & wires, air, light & computers and files\\
+\bottomrule
+\end{tabular}
+\end{center}
+Wherever an integral appears for a CT signal, a sum appears for the DT signal; the formulas of this volume come in such pairs. Also, a DT signal may exist without any CT signal behind it: the list of symbols $s[k]$ chosen by a transmitter, indexed by the symbol number $k$, is a DT signal from the start (lab: $s=(1,-1,3,1,-3)$).
+
+\begin{commonmistake}
+Joining the dots of a stem plot into a curve and then reading values between the samples. The DT signal has no such values. If a curve is wanted, a separate rule for filling in between samples is needed; that rule is reconstruction (Chapter~24).
+\end{commonmistake}
+
+\section{Communication Use: How Many Numbers per Second?}
+\label{sec:ct-comm}
+
+\paragraph{Telephone audio.} Digital telephony samples speech $8000$ times per second, so $\Ts{}=125\ \mu\mathrm{s}$, and each sample is stored in $8$ bits. The bit rate is $8000\times8=64{,}000$ bit/s (lab), the rate of one telephone channel \citep{itug711}.
+
+\begin{techstatus}
+\textbf{Published standard.} ITU-T Recommendation G.711 specifies pulse code modulation of voice frequencies with $8000$ samples per second and $8$ bits per sample, giving $64$ kbit/s \citep{itug711}. Quantisation, the step that turns each sample into $8$ bits, is the subject of Volume~4.
+\end{techstatus}
+
+\paragraph{CD audio.} A compact disc stores $44{,}100$ samples per second per channel, each in $16$ bits, for two (stereo) channels. One minute therefore holds $44100\times60\times2=5{,}292{,}000$ samples, which is $84{,}672{,}000$ bits or $10.584$ MB (lab; $1\ \mathrm{MB}=8\times10^{6}$ bits). The value $44{,}100$ Hz is a little more than twice the upper limit of human hearing, about $20$ kHz; Chapter~22 shows why ``twice'' is the number that matters.
+
+\paragraph{Symbols.} A transmitter produces one symbol every $T$ seconds, so its symbol list is a DT signal indexed by the symbol number. Chapter~\ref{ch:what-is-a-signal-mathematically} showed how such a list becomes a CT waveform; the reverse step, sampling the received waveform once per symbol, is how a receiver recovers the list.
+
+\section{A Short Computer Lab}
+\label{sec:ct-lab}
+
+\lstinputlisting[caption={Sampling a cosine, a discrete-time sequence and sample counts.},label={lst:ct-ctdt}]{code/ch02_ct_dt.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+f0 = 50 Hz, fs = 400 Hz, Ts = 2.50 ms
+Omega = 2 pi f0/fs = 0.785398 rad/sample  (pi/4 = 0.785398)
+  n   t = n Ts (ms)   x(n Ts)    cos(pi n/4)
+  0        0.00    1.000000    1.000000
+  1        2.50    0.707107    0.707107
+  2        5.00    0.000000    0.000000
+  3        7.50   -0.707107   -0.707107
+  4       10.00   -1.000000   -1.000000
+  5       12.50   -0.707107   -0.707107
+  6       15.00    0.000000    0.000000
+  7       17.50    0.707107    0.707107
+  8       20.00    1.000000    1.000000
+largest difference over n = 0..200: 2.8e-14
+
+x[n] = 0.8^n for n >= 0, else 0:
+  n:     [-2, -1, 0, 1, 2, 3, 4, 5]
+  x[n]:  [0.0, 0.0, 1.0, 0.8, 0.64, 0.512, 0.4096, 0.3277]
+  x[2.5] = None (undefined)
+
+telephone: Ts = 125 us, 8000 samples per second
+  8 bits per sample -> 64000 bit/s
+CD audio, one minute, stereo: 5292000 samples, 84672000 bits = 10.584 MB
+
+symbol sequence s[k]: {0: 1, 1: -1, 2: 3, 3: 1, 4: -3}
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A CT signal $x(t)$ exists at every real time; ``continuous-time'' does not mean ``smooth''.
+    \item A DT signal $x[n]$ exists only at integer $n$; between the integers it is undefined, not zero.
+    \item Sampling gives $x[n]=x(n\Ts{})$, $\fs{}=1/\Ts{}$.
+    \item A sampled sinusoid has $\Omega=2\pi f_0/\fs{}$ rad/sample, which depends only on $f_0/\fs{}$.
+    \item Telephone speech: $8000$ samples/s, $64$ kbit/s; CD audio: $44{,}100$ samples/s per channel at $16$ bits.
+    \item Integrals for CT signals become sums for DT signals.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Is a rectangular pulse, equal to $1$ for $0\le t<1$ and $0$ elsewhere, a continuous-time signal? Explain.
+
+\exercise[Warm-up] For the sequence of \cref{eq:ct-geom} find $x[3]$ and $x[-2]$.
+
+\exercise[Warm-up] Find the sampling interval for $\fs{}=48$ kHz.
+
+\exercise[Calculation] A $100$ Hz cosine is sampled at $800$ Hz. Find $\Omega$ and write the sampled signal. Compare with the $50$ Hz, $400$ Hz example of this chapter.
+
+\exercise[Calculation] A $3$ kHz tone is sampled at $8$ kHz. Find $\Omega$ in rad/sample.
+
+\exercise[Calculation] How many samples and how many bits does one hour of $8$ kHz, $8$-bit telephone audio contain?
+
+\exercise[Calculation] A $5$ Hz cosine of unit amplitude is sampled at $20$ Hz. Find $\Omega$ and the samples $x[0],\ldots,x[4]$.
+
+\exercise[Concept] Why is $x[2.5]$ undefined rather than $0$ for a discrete-time signal?
+
+\exercise[Concept] The DT frequency $\Omega$ has no unit of hertz. What is its unit, and how do you get back to hertz?
+
+\exercise[Lab] Change the lab to sample $\cos(2\pi\cdot50t)$ at $\fs{}=200$ Hz. Print $\Omega$ and the first five samples.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{2.1:} Yes. It has a value ($0$ or $1$) at every real $t$; the jumps do not matter.
+
+\textbf{2.2:} $x[3]=0.8^{3}=0.512$ and $x[-2]=0$ (the rule gives $0$ for $n<0$).
+
+\textbf{2.3:} $\Ts{}=1/48000=20.83\ \mu\mathrm{s}$.
+
+\textbf{2.4:} $\Omega=2\pi\cdot100/800=\pi/4$, so $x[n]=\cos(\pi n/4)$: the same sequence as before, because only the ratio $f_0/\fs{}=1/8$ matters.
+
+\textbf{2.5:} $\Omega=2\pi\cdot3000/8000=3\pi/4=2.356$ rad/sample.
+
+\textbf{2.6:} $8000\times3600=28{,}800{,}000$ samples; $\times8=230{,}400{,}000$ bits $=28.8$ MB.
+
+\textbf{2.7:} $\Omega=2\pi\cdot5/20=\pi/2$; $x[n]=\cos(\pi n/2)$ gives $1,0,-1,0,1$.
+
+\textbf{2.8:} The signal exists only at integer indices; a value at $2.5$ would need a reading at a non-existent instant. Zero is a value; ``undefined'' means no value was ever defined.
+
+\textbf{2.9:} Radians per sample. $f=\Omega \fs{}/(2\pi)$; for example $\Omega=\pi/4$ and $\fs{}=400$ Hz give $50$ Hz.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Sampling and the discrete-time view are introduced gently in \citet{mcclellan2003} and in the first chapters of \citet{oppenheim1997}; \citet{smith1997} is freely readable and practical. The telephone rate comes from \citet{itug711}.

@@ -1,0 +1,316 @@
+\chapter{Periodic and Aperiodic Signals}
+\label{ch:periodic-and-aperiodic-signals}
+
+\begin{prerequisites}
+Chapters~\ref{ch:continuous-time-and-discrete-time-signals} (CT and DT signals, $\Omega=2\pi f_0/\fs{}$); from Volume~2, Chapters~\ref{ch:arithmetic-fractions} (fractions in lowest terms) and~\ref{ch:trigonometry-angles} (period and frequency of a sinusoid).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define a periodic signal, its period, fundamental period and fundamental frequency, in continuous and in discrete time.
+    \item Decide whether a sum of two sinusoids is periodic, and find its fundamental period.
+    \item State and prove when $\cos(\Omega n+\varphi)$ is periodic, and find its fundamental period $N_0$.
+    \item Explain why discrete-time frequencies $\Omega$ and $\Omega+2\pi$ are the same.
+    \item Say why a periodic signal carries no new information, and where periodic signals are nevertheless essential.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Repeating and Non-Repeating Signals}
+\label{sec:pa-why}
+
+Carriers, clocks and mains voltage repeat exactly, over and over. Speech, music and data do not. This difference decides which mathematics applies. A repeating signal can be described completely by one short piece (one period), and later chapters will show that it is built from sinusoids at a handful of related frequencies (Chapter~18). A non-repeating signal needs a different tool (Chapter~19). This chapter defines the two classes precisely, in both kinds of time, and finds the surprising rules that tell when a sum of sinusoids repeats.
+
+\section{Periodic Continuous-Time Signals}
+\label{sec:pa-ct}
+
+\begin{definition}[Periodic CT signal]
+A CT signal $x(t)$ is \emph{periodic} with \emph{period} $T>0$ if
+\begin{equation}
+  x(t+T)=x(t)\quad\text{for all }t.
+  \label{eq:pa-period}
+\end{equation}
+The smallest such $T$ is the \emph{fundamental period} $T_0$, and $f_0=1/T_0$ is the \emph{fundamental frequency} in hertz, $\omega_0=2\pi/T_0$ in rad/s. A signal that is not periodic is \emph{aperiodic}.
+\end{definition}
+
+\paragraph{Multiples of a period are periods.} If $T$ is a period, so is $2T$: $x(t+2T)=x((t+T)+T)=x(t+T)=x(t)$. Repeating the argument, every positive multiple $kT$ is a period. This is why we always ask for the \emph{smallest} one. A constant signal $x(t)=7$ satisfies \cref{eq:pa-period} for \emph{every} $T$, so it has no smallest period; it is periodic but has no fundamental period.
+
+\paragraph{Derivation: period of a sinusoid.} For $x(t)=A\cos(\omega t+\varphi)$ we need $\cos(\omega t+\omega T+\varphi)=\cos(\omega t+\varphi)$ for all $t$. The cosine repeats exactly when its argument increases by a multiple of $2\pi$, so $\omega T=2\pi k$ with $k=1,2,\ldots$; the smallest is $k=1$:
+\begin{equation}
+  T_0=\frac{2\pi}{\omega}=\frac1f,\qquad f_0=f.
+  \label{eq:pa-sinus}
+\end{equation}
+For $x(t)=3\cos(2\pi\cdot5t)$, $T_0=1/5=0.2$ s, as in Chapter~\ref{ch:what-is-a-signal-mathematically}.
+
+\paragraph{Another periodic signal.} A square wave that is $+1$ for the first second and $-1$ for the next, repeating (\cref{fig:pa-square}), has $T_0=2$ s and $f_0=0.5$ Hz. The lab confirms $x(0.5)=x(2.5)=x(4.5)=+1$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=4.2cm,xlabel={$t$ (s)},ylabel={$x(t)$},xmin=0,xmax=6,ymin=-1.5,ymax=2.9,
+  xtick={0,1,2,3,4,5,6},ytick={-1,0,1},grid=both]
+\addplot[blue!70!black,very thick,const plot] coordinates {(0,1) (1,-1) (2,1) (3,-1) (4,1) (5,-1) (6,-1)};
+\draw[<->,thick,red!70!black] (axis cs:0,1.6) -- (axis cs:2,1.6) node[midway,above,font=\small]{$T_0=2$ s};
+\end{axis}
+\end{tikzpicture}
+\caption{A periodic square wave. After one fundamental period of $2$ s the pattern repeats exactly.}
+\label{fig:pa-square}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Periodic CT signal.} $x(t+T_0)=x(t)$ for all $t$; $f_0=1/T_0$. A sinusoid $A\cos(2\pi ft+\varphi)$ has $T_0=1/f$.
+\end{keyresult}
+
+\section{When Is a Sum of Periodic Signals Periodic?}
+\label{sec:pa-sum}
+
+\paragraph{The problem it solves.} A real signal is often a sum of several sinusoids. If we know each period, can we find the period of the sum, or tell that there is none?
+
+\paragraph{Derivation.} Let $x_1$ have period $T_1$ and $x_2$ period $T_2$, and let $x=x_1+x_2$. A number $T$ is a period of $x$ if it is a period of \emph{both} parts, that is, if it is a multiple of each: $T=mT_1=nT_2$ for positive integers $m,n$. Such integers exist only if
+\begin{equation}
+  \frac{T_1}{T_2}=\frac nm\quad\text{is a rational number.}
+  \label{eq:pa-ratio}
+\end{equation}
+If $T_1/T_2=p/q$ in lowest terms ($p,q$ with no common factor), then $T=qT_1=pT_2$ is a common period. It is the smallest: any common period needs $mT_1=nT_2$, i.e. $m/n=T_2/T_1=q/p$, so $m$ must be a multiple of $q$, which gives $T\ge qT_1$. Hence $T_0=qT_1=pT_2$.
+
+\paragraph{Example: $3$ Hz plus $5$ Hz.} Take $x(t)=\cos(2\pi\cdot3t)+\cos(2\pi\cdot5t)$, with $T_1=1/3$ and $T_2=1/5$. Then $T_1/T_2=5/3$, so $p=5$ and $q=3$, and $T_0=qT_1=3\cdot\tfrac13=1$ s ($=pT_2=5\cdot\tfrac15=1$). The lab tests five trial periods by computing the largest difference $|x(t+T)-x(t)|$:
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+trial $T$ (s) & $1/3$ & $1/5$ & $0.5$ & $1$ & $2$\\
+\midrule
+largest gap & $1.73$ & $1.90$ & $4.00$ & $4.1\times10^{-14}$ & $4.4\times10^{-14}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Only $T=1$ s and its multiple $2$ s give a gap of zero (up to rounding). \Cref{fig:pa-sum} shows two periods.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=4.6cm,xlabel={$t$ (s)},ylabel={$x(t)$},xmin=0,xmax=2,ymin=-2.4,ymax=3.6,
+  xtick={0,0.5,1,1.5,2},ytick={-2,0,2},grid=both]
+\addplot[blue!70!black,very thick,domain=0:2,samples=500] {cos(1080*x)+cos(1800*x)};
+\draw[<->,thick,red!70!black] (axis cs:0,2.5) -- (axis cs:1,2.5) node[midway,above,font=\small]{$T_0=1$ s};
+\draw[<->,thick,red!70!black] (axis cs:1,2.5) -- (axis cs:2,2.5) node[midway,above,font=\small]{$T_0$};
+\end{axis}
+\end{tikzpicture}
+\caption{$\cos(2\pi\cdot3t)+\cos(2\pi\cdot5t)$ repeats every second, although neither cosine has that period alone.}
+\label{fig:pa-sum}
+\end{figure}
+
+\paragraph{Whole-number frequencies: the greatest common divisor.} If the frequencies are whole numbers of hertz, $f_1,f_2,\ldots$, the rule can be stated more simply. Let $g=\gcd(f_1,f_2,\ldots)$. Then $T_0=1/g$. \emph{Why:} for $T=1/g$ each product $f_iT=f_i/g$ is a whole number, so every cosine completes whole cycles. And no smaller $T$ works, because $g$ is a sum of whole-number multiples of the $f_i$ (Bezout's identity), so $gT$ would have to be a whole number, forcing $T\ge1/g$. With $\gcd(3,5)=1$ the period is $1$ s; with $\gcd(6,10)=2$ the period is $0.5$ s (lab). \emph{Agreed with the ratio rule:} $6$ and $10$ give $T_1/T_2=10/6=5/3$ again, and $T_0=3\cdot\tfrac16=0.5$ s.
+
+\paragraph{Harmonics.} Frequencies that are whole multiples $kf_0$ of a base frequency $f_0$ are called \emph{harmonics} ($k=1$ is the fundamental). Each satisfies $\cos(2\pi kf_0(t+T_0))=\cos(2\pi kf_0t+2\pi k)=\cos(2\pi kf_0t)$ with $T_0=1/f_0$. So any sum of harmonics of $f_0$ is periodic with period $1/f_0$. The lab sums $f_0=100$ Hz, $0.5$ times its second and $0.25$ times its third harmonic: the gap is $7.7\times10^{-15}$ at $T=10$ ms, $1.3\times10^{-14}$ at $20$ ms, and $2.5$ at $5$ ms. Chapter~18 shows that essentially every periodic signal can be written as such a sum.
+
+\paragraph{Irrational ratios.} If $T_1/T_2$ is \emph{not} rational, no common period exists and the sum is aperiodic, even though it looks nearly regular. Take $\cos(2\pi t)+\cos(2\pi\sqrt2\,t)$. The lab gives the gap $1.93$ at $T=1$ and at $T=\sqrt2$, $0.0317$ at $T=70$ and $0.0131$ at $T=169$. The small gaps appear because $\sqrt2\approx99/70\approx239/169$: the signal comes \emph{close} to repeating, but never exactly.
+
+\begin{sanitycheck}
+Two checks on the $3$ Hz plus $5$ Hz example. By the ratio rule $T_0=qT_1=1$ s; by the gcd rule $T_0=1/\gcd(3,5)=1$ s. Both agree, and so do the lab gaps. \emph{Agreed.}
+\end{sanitycheck}
+
+\section{Periodic Discrete-Time Signals}
+\label{sec:pa-dt}
+
+\begin{definition}[Periodic DT signal]
+A DT signal $x[n]$ is \emph{periodic} with period $N$, a positive \emph{integer}, if $x[n+N]=x[n]$ for all $n$. The smallest such $N$ is the \emph{fundamental period} $N_0$ (in samples).
+\end{definition}
+
+The period must be an integer because the signal exists only at integers. This single restriction changes the rules for sinusoids.
+
+\paragraph{Derivation: when is $\cos(\Omega n+\varphi)$ periodic?} We need $\cos(\Omega(n+N)+\varphi)=\cos(\Omega n+\varphi)$ for all integers $n$. As before this holds when $\Omega N=2\pi k$ for an integer $k$. Divide by $2\pi N$:
+\begin{equation}
+  \frac{\Omega}{2\pi}=\frac kN.
+  \label{eq:pa-dtrule}
+\end{equation}
+So $x[n]$ is periodic \emph{only if $\Omega/2\pi$ is a rational number}. Write $\Omega/2\pi=k/N$ in lowest terms. Then $N$ is a period; and it is the smallest, because if some $N'$ is also a period then $\Omega N'=2\pi k'$ for an integer $k'$, i.e. $N'k/N=k'$, so $N$ divides $N'k$; since $k$ and $N$ share no factor, $N$ divides $N'$, which gives $N'\ge N$. Therefore
+\begin{equation}
+  N_0=\text{denominator of }\frac{\Omega}{2\pi}\text{ in lowest terms.}
+  \label{eq:pa-n0}
+\end{equation}
+
+\paragraph{Examples.} The lab searches for the smallest working $N$ by trying $N=1,2,\ldots$ and compares it with \cref{eq:pa-n0}:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\Omega$ (rad/sample) & $\Omega/2\pi$ in lowest terms & $N_0$ from \cref{eq:pa-n0} & $N_0$ found by search\\
+\midrule
+$\pi/4$ & $1/8$ & $8$ & $8$\\
+$3\pi/4$ & $3/8$ & $8$ & $8$\\
+$2\pi\cdot5/13$ & $5/13$ & $13$ & $13$\\
+$0.3$ & irrational & none & none up to $2000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Note the second row: the period is $8$, not $8/3$, because it must be an integer; $\cos(3\pi n/4)$ goes round the circle three times in $8$ samples (\cref{fig:pa-dt}). The lab also reduces $2/6$ to $1/3$, giving $N_0=3$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=4.6cm,xlabel={$n$},ylabel={$x[n]$},xmin=-0.6,xmax=16.6,ymin=-1.3,ymax=2.6,
+  xtick={0,2,4,6,8,10,12,14,16},ytick={-1,0,1},grid=both]
+\addplot[ycomb,blue!70!black,very thick,mark=*,mark options={fill=blue!70!black,scale=0.8},domain=0:16,samples=17] {cos(135*x)};
+\draw[<->,thick,red!70!black] (axis cs:0,1.5) -- (axis cs:8,1.5) node[midway,above,font=\small]{$N_0=8$};
+\draw[<->,thick,red!70!black] (axis cs:8,1.5) -- (axis cs:16,1.5) node[midway,above,font=\small]{$N_0$};
+\end{axis}
+\end{tikzpicture}
+\caption{$x[n]=\cos(3\pi n/4)$. Since $\Omega/2\pi=3/8$, the fundamental period is $8$ samples, in which the cosine completes $3$ turns.}
+\label{fig:pa-dt}
+\end{figure}
+
+\paragraph{Frequencies $2\pi$ apart are the same.} For integer $n$, $\cos((\Omega+2\pi)n+\varphi)=\cos(\Omega n+2\pi n+\varphi)=\cos(\Omega n+\varphi)$, since $2\pi n$ is a whole number of turns. The lab confirms for $\Omega=0.5$: the largest difference between $\cos(0.5n)$ and $\cos((0.5+2\pi)n)$ over $n=0,\ldots,50$ is $3.1\times10^{-14}$. So the discrete-time frequency $\Omega$ is only meaningful within one interval of length $2\pi$, for example $-\pi<\Omega\le\pi$. This has no counterpart in continuous time, where every frequency gives a different signal. Chapter~23 shows its far-reaching consequence for sampling.
+
+\paragraph{Sum of DT periodic signals.} If $x_1$ has fundamental period $N_1$ and $x_2$ has $N_2$, a common period must be a multiple of both, and the smallest is the least common multiple. Since $N_1N_2$ is always a common multiple, the sum is \emph{always} periodic, with $N_0=\operatorname{lcm}(N_1,N_2)$. The lab: $\cos(2\pi n/4)+\cos(2\pi n/6)$ has $N_0=12=\operatorname{lcm}(4,6)$. \emph{Agreed.}
+
+\paragraph{Sampling a periodic CT signal.} With $\Omega/2\pi=f_0/\fs{}$ (Chapter~\ref{ch:continuous-time-and-discrete-time-signals}) the sampled sinusoid is periodic exactly when $f_0/\fs{}$ is rational. For a $50$ Hz cosine the lab gives:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\fs{}$ (Hz) & $400$ & $130$ & $100$\\
+\midrule
+$f_0/\fs{}$ & $1/8$ & $5/13$ & $1/2$\\
+$N_0$ (samples) & $8$ & $13$ & $2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At $\fs{}=130$ Hz, the $13$ samples take $13/130=0.1$ s, which is exactly $5$ periods of the $20$ ms cosine. In general $N_0$ samples cover $k$ periods when $f_0/\fs{}=k/N_0$.
+
+\begin{sanitycheck}
+Check $\Omega=3\pi/4$ directly: after $N=8$ samples the angle has advanced by $8\times3\pi/4=6\pi$, three full turns, so $x[n+8]=x[n]$. After $N=4$ it has advanced $3\pi$, which is not a multiple of $2\pi$, so $4$ is not a period. \emph{Agreed with the table.}
+\end{sanitycheck}
+
+\begin{keyresult}
+\textbf{Discrete-time periodicity.} $\cos(\Omega n+\varphi)$ is periodic iff $\Omega/2\pi$ is rational, and $N_0$ is the denominator of $\Omega/2\pi$ in lowest terms. Frequencies $\Omega$ and $\Omega+2\pi$ give the same signal. A sum of periodic sequences is periodic with $N_0=\operatorname{lcm}(N_1,N_2)$.
+\end{keyresult}
+
+\section{Aperiodic Signals}
+\label{sec:pa-aperiodic}
+
+A signal with no period at all, for example a single pulse, a decaying exponential or a recording of speech, is \emph{aperiodic}. The sum of two sinusoids with an irrational frequency ratio is a less obvious example. An aperiodic signal need not be short: it simply never repeats exactly. A useful way to picture the link between the two classes: take a pulse train with pulses a time $T_0$ apart and let $T_0$ grow. The neighbouring pulses move away, and in the limit $T_0\to\infty$ a single pulse remains. Chapter~19 uses exactly this picture to get from the Fourier series of periodic signals to the Fourier transform of aperiodic ones.
+
+\begin{chemlens}
+A batch reactor controlled by a thermostat cycles between two temperatures. In steady operation the cycle is nearly periodic with a fixed period; start-up and upsets are aperiodic. \emph{Where the analogy fails:} no real process is perfectly periodic, whereas a mathematical periodic signal repeats for all time. Periodicity in this book is an idealisation, useful whenever the repetition is good enough.
+\end{chemlens}
+
+\section{Communication Use: Carriers Repeat, Data Does Not}
+\label{sec:pa-comm}
+
+\paragraph{A repeating signal carries no new information.} Once the receiver has seen one period of a periodic signal, it can predict every later value exactly. A message must be unpredictable, otherwise there is nothing to send (Volume~1 measured this with entropy). A bit pattern $1\,0\,1\,0\,1\,0\ldots$ is periodic with period $2T_{\mathrm b}$, and tells the receiver nothing after the first two bits; random data bits give an aperiodic waveform. So the signal that carries information is almost always aperiodic.
+
+\paragraph{Why periodic signals are still essential.} Periodic signals do the supporting work. The carrier $\cos(2\pi f_ct)$ has $T_0=1/f_c$; the symbol clock repeats every $T$; a pilot tone lets the receiver find the carrier phase; and a multi-carrier scheme such as OFDM (Volume~8) adds sinusoids at harmonics of a base frequency, so by the rule of Section~\ref{sec:pa-sum} the sum repeats at the base period. Receivers also use the periodicity of the clock to lock onto the data rate.
+
+\paragraph{Digital clocks and sampling.} The sampling process itself is periodic, with period $\Ts{}$. The rule above tells us that a sampled sinusoid repeats only if $f_0/\fs{}$ is rational; the numbers of the table ($N_0=8,13,2$) show that the repeat length of the sampled signal can differ greatly from that of the original.
+
+\begin{commonmistake}
+Assuming that the sum of two periodic signals is periodic. It is not, if the ratio of the periods is irrational, as for $\cos(2\pi t)+\cos(2\pi\sqrt2\,t)$. In discrete time, a second mistake: assuming every $\cos(\Omega n)$ is periodic. It is not, unless $\Omega/2\pi$ is rational (for example $\Omega=0.3$).
+\end{commonmistake}
+
+\section{A Short Computer Lab}
+\label{sec:pa-lab}
+
+\lstinputlisting[caption={Periods of sums of sinusoids, discrete-time periods, and sampling.},label={lst:pa-periodic}]{code/ch04_periodic.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x(t) = cos(2 pi 3t) + cos(2 pi 5t); trial periods T:
+  T = 0.3333 s: max |x(t+T) - x(t)| = 1.73e+00
+  T = 0.2000 s: max |x(t+T) - x(t)| = 1.90e+00
+  T = 0.5000 s: max |x(t+T) - x(t)| = 4.00e+00
+  T = 1.0000 s: max |x(t+T) - x(t)| = 4.11e-14
+  T = 2.0000 s: max |x(t+T) - x(t)| = 4.40e-14
+  gcd(3, 5) = 1 Hz -> T0 = 1.0 s
+  gcd(6, 10) = 2 Hz -> T0 = 0.5 s
+
+y(t) = cos(2 pi t) + cos(2 pi sqrt2 t); trial periods:
+  T =   1.0000 s: max gap = 1.9278
+  T =   1.4142 s: max gap = 1.9278
+  T =  70.0000 s: max gap = 0.0317
+  T = 169.0000 s: max gap = 0.0131
+
+fundamental 100 Hz plus 2nd and 3rd harmonics:
+  T =  5.0 ms: max gap = 2.50e+00
+  T = 10.0 ms: max gap = 7.72e-15
+  T = 20.0 ms: max gap = 1.32e-14
+
+cos(Omega n): smallest N with x[n+N] = x[n]
+  Omega =       pi/4: N0 = 8
+  Omega =     3 pi/4: N0 = 8
+  Omega =  2 pi 5/13: N0 = 13
+  Omega =        0.3: N0 = none found up to 2000
+  Omega/(2 pi) = 1/8 in lowest terms 1/8 -> N0 = 8
+  Omega/(2 pi) = 3/8 in lowest terms 3/8 -> N0 = 8
+  Omega/(2 pi) = 5/13 in lowest terms 5/13 -> N0 = 13
+  Omega/(2 pi) = 2/6 in lowest terms 1/3 -> N0 = 3
+
+cos(2 pi n/4) + cos(2 pi n/6): N0 = 12 ; lcm(4, 6) = 12
+
+cos(0.5 n) vs cos((0.5 + 2 pi) n), n = 0..50: max difference 3.1e-14
+
+50 Hz cosine sampled at fs:
+  fs = 400 Hz: f0/fs = 1/8 -> N0 = 8 samples
+  fs = 130 Hz: f0/fs = 5/13 -> N0 = 13 samples
+  fs = 100 Hz: f0/fs = 1/2 -> N0 = 2 samples
+
+square wave T0 = 2 s, values at t = 0.5, 2.5, 4.5: [1.0, 1.0, 1.0] ; f0 = 0.5 Hz
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $x(t+T_0)=x(t)$ for all $t$, with $T_0$ the smallest such $T>0$; $f_0=1/T_0$. A sinusoid of frequency $f$ has $T_0=1/f$.
+    \item A sum of periodic signals is periodic iff the ratio of periods is rational; $T_0=qT_1=pT_2$ for $T_1/T_2=p/q$. For whole-number hertz, $T_0=1/\gcd$ of the frequencies.
+    \item Sums of harmonics $kf_0$ repeat with $T_0=1/f_0$.
+    \item DT: $\cos(\Omega n)$ is periodic iff $\Omega/2\pi$ is rational; $N_0$ is the denominator in lowest terms. $\Omega$ and $\Omega+2\pi$ are the same signal.
+    \item DT sums are always periodic, with $N_0=\operatorname{lcm}(N_1,N_2)$.
+    \item Information needs unpredictability, so data waveforms are aperiodic; carriers, clocks and pilots are periodic.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $T_0$ and $f_0$ of $5\cos(2\pi\cdot40t)$.
+
+\exercise[Warm-up] Is $x(t)=7$ periodic? Does it have a fundamental period?
+
+\exercise[Calculation] Find the fundamental period of $\cos(2\pi\cdot4t)+\sin(2\pi\cdot6t)$.
+
+\exercise[Concept] Is $\cos(t)+\cos(\pi t)$ periodic? Explain with the ratio rule.
+
+\exercise[Calculation] Find $N_0$ for $\cos(2\pi n/12)$, $\cos(2\pi\cdot5n/12)$ and $\cos(\pi n/4)$.
+
+\exercise[Calculation] Find $N_0$ for $\cos(3\pi n/5)$.
+
+\exercise[Calculation] A $120$ Hz cosine is sampled at $500$ Hz. Find $N_0$ and the number of cycles in one DT period.
+
+\exercise[Calculation] Find $N_0$ of $\cos(\pi n/3)+\cos(\pi n/4)$.
+
+\exercise[Concept] Prove $\cos((\Omega+2\pi)n)=\cos(\Omega n)$ for integer $n$, and explain what it implies for the range of useful $\Omega$.
+
+\exercise[Lab] Use the lab's search to find $N_0$ of $\cos(2\pi\cdot7n/20)$, and check it against \cref{eq:pa-n0}.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{4.1:} $T_0=1/40=25$ ms and $f_0=40$ Hz.
+
+\textbf{4.2:} Yes, it satisfies $x(t+T)=x(t)$ for every $T$; there is no smallest such $T$, so no fundamental period.
+
+\textbf{4.3:} $\gcd(4,6)=2$, so $T_0=0.5$ s. Check: at $T=0.5$, $4T=2$ and $6T=3$ are whole numbers; at $T=0.25$, $6T=1.5$ is not.
+
+\textbf{4.4:} The periods are $2\pi$ and $2$; their ratio is $\pi$, which is irrational. The sum is not periodic.
+
+\textbf{4.5:} $1/12\to N_0=12$; $5/12\to N_0=12$; $\pi n/4$ has $\Omega/2\pi=1/8\to N_0=8$.
+
+\textbf{4.6:} $\Omega/2\pi=3/10$, already in lowest terms, so $N_0=10$.
+
+\textbf{4.7:} $120/500=6/25$, so $N_0=25$ samples, which cover $6$ cycles ($25/500=50$ ms $=6\times\tfrac1{120}$ s).
+
+\textbf{4.8:} The first term has $\Omega/2\pi=1/6$, $N_1=6$; the second $1/8$, $N_2=8$; $\operatorname{lcm}(6,8)=24$.
+
+\textbf{4.9:} $\cos(\Omega n+2\pi n)=\cos(\Omega n)$ because $2\pi n$ is a multiple of $2\pi$ for integer $n$. Therefore only an interval of length $2\pi$, such as $-\pi<\Omega\le\pi$, contains distinct signals.
+
+\textbf{4.10:} $7/20$ is in lowest terms, so $N_0=20$; the search also returns $20$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Periodicity, including the discrete-time rules, is treated in the first chapters of \citet{oppenheim1997} and \citet{lathi2018}. A practical introduction with many plots is in \citet{mcclellan2003}. The idea that a periodic signal is a sum of harmonics is developed in Chapter~18.

@@ -1,14 +1,47 @@
-\documentclass{article}
-\usepackage{graphicx} % Required for inserting images
+\documentclass[11pt,a4paper,twoside,openright]{book}
 
-\title{DC Vol 3}
-\author{Kumar S}
-\date{December 2026}
+% =====================================================================
+% Digital Communication: From First Principles to 6G
+% Volume 3: Signals and Systems: The Language of Communication
+%
+% Overleaf: main document is main.tex (compiler: pdfLaTeX).
+% Locally:  latexmk -pdf main.tex     (or: make)
+% Chapter list: chapters/chapters.tex
+% Packages, boxes, notation macros: preamble.tex
+% =====================================================================
+
+% ---- Volume settings (must come before the preamble) ----
+\newcommand{\dcvolnum}{3}
+\newcommand{\dcvoltitle}{Signals and Systems}
+\newcommand{\dcvolsubtitle}{The Language of Communication}
+
+\input{preamble}
+
+% Volume 2 chapter/section/equation numbers for \ref (see tools/vol2labels.py)
+\AtBeginDocument{\input{frontmatter/vol2labels}}
 
 \begin{document}
 
-\maketitle
+\frontmatter
+\input{frontmatter/titlepage}
+\input{frontmatter/preface}
+\input{frontmatter/notation}
+\tableofcontents
+\listoffigures
+\listoftables
 
-\section{Introduction}
+\mainmatter
+\input{chapters/chapters}
+
+\backmatter
+% Appendices: add files under appendices/ and \input them here.
+
+% ---- References ----
+\renewcommand{\bibsection}{%
+  \chapter*{References}%
+  \addcontentsline{toc}{chapter}{References}%
+  \markboth{References}{References}}
+\bibliographystyle{plainnat}
+\bibliography{references/references}
 
 \end{document}

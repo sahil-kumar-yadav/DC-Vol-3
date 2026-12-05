@@ -1,0 +1,354 @@
+\chapter{What Is a Signal Mathematically?}
+\label{ch:what-is-a-signal-mathematically}
+
+\begin{prerequisites}
+From Volume~2: Chapters~\ref{ch:functions-graphs} (functions and graphs), \ref{ch:trigonometry-angles} (sinusoids: amplitude, frequency, period), \ref{ch:vectors-coordinates} (length of a vector and the dot product) and~\ref{ch:euler-phasors} (the complex exponential $e^{j\theta}$). Nothing else is assumed.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define a signal as a function, and name its independent variable, dependent variable, domain and range.
+    \item Evaluate a signal from a formula, a graph or a table.
+    \item Say whether a signal is one-dimensional or multi-dimensional, real or complex, and known exactly or random.
+    \item Treat a short list of samples as a vector, and compute its inner product, length, distance and angle with another.
+    \item Build a signal as a sum of scaled simpler signals.
+    \item Describe a communication link as signals passing through blocks, with noise added on the way.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: One Word for Voltages, Sounds and Pictures}
+\label{sec:sg-why}
+
+A microphone produces a voltage that changes with time. A thermometer produces a number that changes with time. A camera produces a brightness for every row and column of a grid. A radio receiver senses an electric field that wobbles at billions of cycles per second. These look like different things, yet communication engineering treats them all with the same mathematics. Without one common definition, every new device would need its own theory. This chapter gives that definition: a \emph{signal is a function}. Everything else in this volume, from filters to the Fourier transform to noise, is built on it.
+
+\section{A Signal Is a Function}
+\label{sec:sg-function}
+
+\paragraph{The problem it solves.} We need one object that can describe how any measured quantity varies, so that we can add, scale, compare and process such quantities by rules. Chapter~\ref{ch:functions-graphs} of Volume~2 already taught that a function is a rule that turns each input into exactly one output. That is exactly what a signal is.
+
+\begin{definition}[Signal]
+A \emph{signal} is a function $x$ that assigns a value $x(t)$ to each value of an \emph{independent variable} $t$. The set of allowed inputs is the \emph{domain}; the set of values the function can take is the \emph{range}; one particular output value is called the \emph{amplitude} (or sample value) at that input.
+\end{definition}
+
+In most of this book the independent variable is time, written $t$, in seconds. The dependent variable $x(t)$ can be a voltage, a current, a pressure, or just a number. Where the independent variable is not time (position along a pipe, row and column in a picture), the same definition applies.
+
+\paragraph{Examples.} Each line is one signal:
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+Signal & Independent variable & Dependent variable\\
+\midrule
+Microphone voltage $v(t)$ & time $t$ (s) & volt\\
+Reactor temperature $T(t)$ & time $t$ (s) & kelvin\\
+Concentration along a pipe $c(z)$ at one instant & position $z$ (m) & mol\,m$^{-3}$\\
+Grey-scale picture $I(r,c)$ & row $r$ and column $c$ (two variables) & brightness $0$ to $255$\\
+Received radio wave $E(t)$ & time $t$ (s) & volt per metre\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{A worked signal.} Take the formula
+\begin{equation}
+  x(t)=3\cos(2\pi\cdot5\,t)\quad\text{volts},\qquad t\ \text{in seconds}.
+  \label{eq:sg-example}
+\end{equation}
+Its domain is every real time, its range is the interval from $-3$ to $+3$ volts, its amplitude is $3$ V, its frequency is $5$ Hz and its period is $1/5=0.2$ s (Chapter~\ref{ch:trigonometry-angles} of Volume~2). The rule says: \emph{take a time, multiply by $2\pi\cdot5$, take the cosine, multiply by $3$}. The lab gives
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$t$ (s) & $0$ & $0.025$ & $0.05$ & $0.1$ & $0.15$\\
+\midrule
+$x(t)$ (V) & $3.0000$ & $2.1213$ & $0.0000$ & $-3.0000$ & $0.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+and $x(0.2)=3.0000$ again. \Cref{fig:sg-function} shows the graph and one input--output pair.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.2cm,xlabel={Input: time $t$ (s)},ylabel={Output: $x(t)$ (V)},
+  xmin=0,xmax=0.4,ymin=-3.6,ymax=3.6,xtick={0,0.1,0.2,0.3,0.4},ytick={-3,0,3},grid=both]
+\addplot[blue!70!black,very thick,domain=0:0.4,samples=200] {3*cos(deg(2*pi*5*x))};
+\addplot[red!70!black,dashed] coordinates {(0.025,-3.6) (0.025,2.1213)};
+\addplot[red!70!black,dashed] coordinates {(0,2.1213) (0.025,2.1213)};
+\addplot[only marks,mark=*,red!70!black] coordinates {(0.025,2.1213)};
+\node[font=\small,red!70!black,anchor=west] at (axis cs:0.032,2.75) {$x(0.025)=2.12$};
+\node[font=\small,red!70!black,anchor=south west] at (axis cs:0.027,-3.5) {$t=0.025$};
+\end{axis}
+\end{tikzpicture}
+\caption{The signal of \cref{eq:sg-example} as a graph. A signal is a rule: an input time (bottom) is turned into an output amplitude (side). One period lasts $0.2$ s.}
+\label{fig:sg-function}
+\end{figure}
+
+\begin{intuition}
+Think of a signal as a machine with a dial and a meter. The dial is the independent variable (time); the meter shows the amplitude. A graph is that machine drawn for every dial setting at once.
+\end{intuition}
+
+\begin{chemlens}
+A concentration profile $c(z)$ along a tubular reactor at a fixed instant is a signal in the variable $z$. You may already read such profiles as curves. \emph{Where the analogy fails:} a process variable is usually smooth because diffusion smooths it, whereas communication signals may jump abruptly (a bit changing from $+1$ to $-1$), and communication engineers deliberately care about the signal's \emph{shape} down to microseconds.
+\end{chemlens}
+
+\begin{sanitycheck}
+A periodic signal must repeat after one period. The table gives $x(0)=3.0000$ and $x(0.2)=3.0000$. \emph{Agreed.} The values must also lie between $-3$ and $+3$; they do. A quarter period ($0.05$ s) after the peak the cosine is zero; the table shows $0.0000$. \emph{Agreed.}
+\end{sanitycheck}
+
+\begin{keyresult}
+\textbf{A signal is a function.} $x(t)$ turns every allowed input $t$ into one amplitude. The rule can be a formula, a graph or a table. The symbol $x$ alone means the \emph{whole} function; $x(t)$ at a fixed $t$ means one number.
+\end{keyresult}
+
+\section{Three Ways to Describe a Signal}
+\label{sec:sg-describe}
+
+A signal can be given by a \emph{formula} (\cref{eq:sg-example}), by a \emph{graph} (\cref{fig:sg-function}) or by a \emph{table} of values. A formula is exact and short but exists only for simple signals. A graph shows the shape at a glance. A table is what a computer holds: a signal measured by an instrument is, in the end, a list of numbers. In practice we move between the three constantly. The word \emph{waveform} simply means the graph, the shape of the signal as drawn against its independent variable.
+
+\section{A Map of the Kinds of Signals}
+\label{sec:sg-kinds}
+
+\paragraph{The problem it solves.} Different signals need different tools. A short list of questions sorts every signal and tells us which chapter of this volume to use. First, the new terms:
+\begin{description}
+  \item[One- or multi-dimensional.] How many independent variables a signal has. $v(t)$ has one; a picture $I(r,c)$ has two; a video has three (row, column, time).
+  \item[Real or complex.] Whether the amplitude is a real number or a complex number. A complex signal is a convenient pair of real signals, $s(t)=I(t)+jQ(t)$, the in-phase and quadrature parts of Chapter~\ref{ch:euler-phasors} of Volume~2 (complex baseband).
+  \item[Deterministic or random.] A \emph{deterministic} signal is known exactly by a formula or table. A \emph{random} signal can only be described by its statistics, such as thermal noise. Chapter~31 returns to random signals.
+\end{description}
+The remaining questions, shown in \cref{fig:sg-map}, each get their own chapter.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[blk,minimum width=2.2cm] (s) at (0,0) {a signal\\ $x$};
+\foreach \i/\txt in {0/{How many independent variables? (time only, or rows and columns too)\hfill This chapter},
+                     1/{Defined at every instant, or only at integer instants?\hfill Chapter 2},
+                     2/{Amplitude any value, or only from a finite set?\hfill Chapter 3},
+                     3/{Does the pattern repeat?\hfill Chapter 4},
+                     4/{Symmetric about zero?\hfill Chapter 5},
+                     5/{Finite energy, or finite average power?\hfill Chapter 6},
+                     6/{Known exactly, or random?\hfill Chapter 31}}
+{
+  \node[blk,text width=7.9cm,minimum height=0.7cm,anchor=west,align=left] (q\i) at (2.9,{3.0-\i*1.3}) {\txt};
+  \draw[flow] (s.east) -| (2.5,{3.0-\i*1.3}) -- (q\i.west);
+}
+\end{tikzpicture}
+\caption{Seven questions that sort signals, and where this volume answers each.}
+\label{fig:sg-map}
+\end{figure}
+
+\paragraph{Interpretation and tiny example.} Take the voltage of \cref{eq:sg-example}. It has one variable (time), real amplitude, is defined at every instant, takes any value in $[-3,3]$, repeats every $0.2$ s, is symmetric about $t=0$ (a cosine), has finite average power, and is deterministic. A random noise voltage differs in the last answer, and a binary data waveform differs in the third.
+
+\section{Signals as Vectors}
+\label{sec:sg-vector}
+
+\paragraph{The problem it solves.} A receiver gets a noisy list of values and must decide which of several known signals was sent. We need a number that measures how alike two signals are. Chapter~\ref{ch:vectors-coordinates} of Volume~2 gave such a number for lists: the dot product.
+
+\paragraph{Definitions.} A \emph{finite-length sampled signal} is a list $\mathbf{x}=(x_1,x_2,\ldots,x_N)$ of $N$ numbers, which is a vector in the sense of Volume~2. For two such lists of equal length:
+\begin{align}
+  \langle\mathbf{x},\mathbf{y}\rangle&=\sum_{n=1}^{N}x_ny_n &&\text{(inner product: how much they agree)},\label{eq:sg-inner}\\
+  \|\mathbf{x}\|&=\sqrt{\langle\mathbf{x},\mathbf{x}\rangle}=\sqrt{\textstyle\sum_nx_n^{2}} &&\text{(norm: length of the list)},\label{eq:sg-norm}\\
+  d(\mathbf{x},\mathbf{y})&=\|\mathbf{x}-\mathbf{y}\| &&\text{(distance: how far apart they are)}.\label{eq:sg-dist}
+\end{align}
+The inner product is exactly the dot product $\mathbf{a}\cdot\mathbf{b}$ of Volume~2, and $\|\mathbf{x}\|^{2}=\sum_nx_n^{2}$ is the sum of squares that will become the energy of the signal in Chapter~\ref{ch:energy-and-power-signals}.
+
+\paragraph{Derivation: distance in terms of inner products.} Square the distance and expand, one step at a time:
+\begin{align*}
+  d(\mathbf{x},\mathbf{y})^{2}&=\sum_n(x_n-y_n)^{2} &&\text{(definition \cref{eq:sg-dist})}\\
+  &=\sum_n\bigl(x_n^{2}-2x_ny_n+y_n^{2}\bigr) &&\text{(expand the square)}\\
+  &=\sum_nx_n^{2}-2\sum_nx_ny_n+\sum_ny_n^{2} &&\text{(split the sum)}.
+\end{align*}
+Therefore
+\begin{equation}
+  d(\mathbf{x},\mathbf{y})^{2}=\|\mathbf{x}\|^{2}+\|\mathbf{y}\|^{2}-2\langle\mathbf{x},\mathbf{y}\rangle.
+  \label{eq:sg-dist2}
+\end{equation}
+Interpretation: if two candidate signals have the \emph{same} norm, the nearest one is the one with the \emph{largest} inner product, because only the last term changes.
+
+\paragraph{A bit decision.} Two templates stand for the bit patterns $1011$ and $1001$ written as $\pm1$: $\mathbf{s}_1=(1,-1,1,1)$ and $\mathbf{s}_2=(1,-1,-1,1)$. The received list is $\mathbf{r}=(0.9,-1.2,0.7,1.1)$. The lab gives
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $\langle\mathbf{r},\mathbf{s}_i\rangle$ & $\|\mathbf{s}_i\|$ & $d(\mathbf{r},\mathbf{s}_i)$\\
+\midrule
+$\mathbf{s}_1$ & $3.9000$ & $2.0000$ & $0.3873$\\
+$\mathbf{s}_2$ & $2.5000$ & $2.0000$ & $1.7176$\\
+\bottomrule
+\end{tabular}
+\end{center}
+and $\|\mathbf{r}\|^{2}=3.9500$. Both measures pick $\mathbf{s}_1$. \emph{Second method:} by \cref{eq:sg-dist2}, $d(\mathbf{r},\mathbf{s}_1)^{2}=3.95+4-2(3.9)=0.15$, so $d=0.3873$; and $d(\mathbf{r},\mathbf{s}_2)^{2}=3.95+4-2(2.5)=2.95$, so $d=1.7176$. \emph{Agreed with the lab.}
+
+\paragraph{Angle.} The angle $\theta$ between two lists is defined by $\cos\theta=\langle\mathbf{x},\mathbf{y}\rangle/(\|\mathbf{x}\|\,\|\mathbf{y}\|)$. For $\mathbf{r}$ and $\mathbf{s}_1$ it is $3.9/(1.98746\times2)=0.98115$, so the two nearly point the same way. For this definition to make sense the ratio can never exceed $1$ in size.
+
+\paragraph{Why the ratio is at most one (Cauchy--Schwarz).} For any real number $\lambda$, a sum of squares is non-negative:
+\[
+  0\le\|\mathbf{x}-\lambda\mathbf{y}\|^{2}=\|\mathbf{x}\|^{2}-2\lambda\langle\mathbf{x},\mathbf{y}\rangle+\lambda^{2}\|\mathbf{y}\|^{2}
+\]
+(by \cref{eq:sg-dist2} with $\mathbf{y}$ replaced by $\lambda\mathbf{y}$). This quadratic in $\lambda$ is never negative, so it cannot have two different real roots; its discriminant (Chapter~\ref{ch:algebra-equations} of Volume~2) satisfies $4\langle\mathbf{x},\mathbf{y}\rangle^{2}-4\|\mathbf{x}\|^{2}\|\mathbf{y}\|^{2}\le0$. Taking square roots,
+\begin{equation}
+  |\langle\mathbf{x},\mathbf{y}\rangle|\le\|\mathbf{x}\|\,\|\mathbf{y}\|.
+  \label{eq:sg-cs}
+\end{equation}
+The lab agrees: $3.9000\le1.98746\times2=3.97492$.
+
+\begin{keyresult}
+\textbf{Comparing signals.} For equal-length lists, $d^{2}=\|\mathbf{x}\|^{2}+\|\mathbf{y}\|^{2}-2\langle\mathbf{x},\mathbf{y}\rangle$ and $|\langle\mathbf{x},\mathbf{y}\rangle|\le\|\mathbf{x}\|\|\mathbf{y}\|$. For templates of equal norm, \emph{nearest} means \emph{largest inner product}. For continuous signals the sum becomes an integral (Chapter~\ref{ch:energy-and-power-signals}; Chapter~29 develops it as correlation).
+\end{keyresult}
+
+\begin{chemlens}
+Two recipes written as lists of ingredient amounts are vectors, and the distance between them measures how different they are. \emph{Where the analogy fails:} for signals the \emph{order} matters. Moving every value one place along the list gives a completely different vector, even though the same numbers appear.
+\end{chemlens}
+
+\section{Building Signals from Simpler Ones}
+\label{sec:sg-sum}
+
+Two signals defined on the same domain can be scaled and added point by point. A \emph{linear combination} of $x_1$ and $x_2$ is $y=a\,x_1+b\,x_2$, which means $y(t)=a\,x_1(t)+b\,x_2(t)$ for every $t$ ($a$ and $b$ are fixed numbers). For example, $y(t)=2\cos(2\pi t)+\cos(6\pi t)$. The lab gives
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$t$ (s) & $0$ & $0.125$ & $0.25$ & $0.5$\\
+\midrule
+$2\cos(2\pi t)$ & $2.0000$ & $1.4142$ & $0.0000$ & $-2.0000$\\
+$\cos(6\pi t)$ & $1.0000$ & $-0.7071$ & $0.0000$ & $-1.0000$\\
+$y(t)$ & $3.0000$ & $0.7071$ & $0.0000$ & $-3.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Check at $t=0.125$:} $2\cos45^{\circ}=1.4142$ and $\cos135^{\circ}=-0.7071$; the sum is $0.7071$. \emph{Agreed.}
+
+This simple operation carries the whole volume. If a complicated signal can be written as a sum of simple, well-understood pieces, then whatever we learn to do to the pieces we can do to the whole. Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} introduces simple pieces (impulses, steps); Chapters~18 and~19 show that sinusoids can serve as the pieces for almost any signal.
+
+\begin{commonmistake}
+Confusing the \emph{function} with its \emph{value}. Writing ``the signal $x(t)$'' is common shorthand for the whole function, but $x(0.025)=2.12$ is one number. Also, do not confuse the \emph{scale} of a signal with its \emph{shape}: doubling the amplitude changes the energy by a factor of four ($6.02$ dB, lab), not two, because energy involves the square.
+\end{commonmistake}
+
+\section{Communication Use: The Whole Link Is Signals}
+\label{sec:sg-comm}
+
+\paragraph{A link as signals and blocks.} In a communication system, a message is turned into a transmitted signal $s(t)$, which travels through a channel that adds noise $n(t)$, so the receiver sees
+\begin{equation}
+  r(t)=s(t)+n(t).
+  \label{eq:sg-link}
+\end{equation}
+\Cref{fig:sg-chain} shows this. Every arrow carries a signal, and every block turns one signal into another. This is the reason for the title of this volume: \emph{signals} are what move along the arrows, and \emph{systems} are the blocks.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.2cm]
+\node[blkTx] (m) {Message\\ bits};
+\node[blkTx,right=of m] (tx) {Transmitter};
+\node[blkCh,right=of tx] (ch) {Channel\\ $+\,n(t)$};
+\node[blkRx,right=of ch] (rx) {Receiver};
+\draw[flow] (m) -- node[above,lab]{} (tx);
+\draw[flow] (tx) -- node[above,lab]{$s(t)$} (ch);
+\draw[flow] (ch) -- node[above,lab]{$r(t)$} (rx);
+\end{tikzpicture}
+\caption{Message, transmitter, channel and receiver. The signals $s(t)$ and $r(t)=s(t)+n(t)$ travel between the blocks.}
+\label{fig:sg-chain}
+\end{figure}
+
+\paragraph{From bits to a waveform.} Suppose each bit lasts $T_{\mathrm b}$, and the transmitter sends $+1$ for a bit $1$ and $-1$ for a bit $0$. The bits $1\,0\,1\,1$ become a waveform that is $+1$ for one bit time, $-1$ for the next, and $+1$ for the last two (\cref{fig:sg-bits}). With four samples per bit the lab produces the list of $16$ values $(1,1,1,1,\,-1,-1,-1,-1,\,1,1,1,1,\,1,1,1,1)$. The \emph{same} list could be a column of numbers in memory, a voltage on a wire or the amplitude of a radio carrier; the mathematics does not care.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\textwidth,height=4.2cm,xlabel={$t/T_{\mathrm b}$},ylabel={$s(t)$},xmin=0,xmax=4,ymin=-1.6,ymax=2.0,
+  xtick={0,1,2,3,4},ytick={-1,0,1},grid=both]
+\addplot[blue!70!black,very thick,const plot] coordinates {(0,1) (1,-1) (2,1) (4,1)};
+\node[font=\small] at (axis cs:0.5,1.6) {1};
+\node[font=\small] at (axis cs:1.5,1.6) {0};
+\node[font=\small] at (axis cs:2.5,1.6) {1};
+\node[font=\small] at (axis cs:3.5,1.6) {1};
+\end{axis}
+\end{tikzpicture}
+\caption{The bits $1\,0\,1\,1$ as a waveform: $+1$ for a one, $-1$ for a zero.}
+\label{fig:sg-bits}
+\end{figure}
+
+\paragraph{Why this matters for later chapters.} The receiver of \cref{eq:sg-link} has only $r(t)$. To decide which bits were sent it compares $r$ with the possible $s$, which is the vector comparison of Section~\ref{sec:sg-vector}. With the numbers of the lab, $\mathbf{r}$ is $0.3873$ away from $\mathbf{s}_1$ and $1.7176$ from $\mathbf{s}_2$, so the decision is $1011$. The probability of a wrong decision depends on how big $n(t)$ is compared with the distance between the candidates, a theme that returns in Chapters~32 and~33.
+
+\section{A Short Computer Lab}
+\label{sec:sg-lab}
+
+\lstinputlisting[caption={A signal as a rule, a list and a vector.},label={lst:sg-signals}]{code/ch01_signals.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x(t) = 3 cos(2 pi 5 t):
+  t = 0.000 s -> x =  3.0000 V
+  t = 0.025 s -> x =  2.1213 V
+  t = 0.050 s -> x =  0.0000 V
+  t = 0.100 s -> x = -3.0000 V
+  t = 0.150 s -> x =  0.0000 V
+  t = 0.200 s -> x =  3.0000 V
+
+r = [0.9, -1.2, 0.7, 1.1]
+  <r,s1> = 3.9000   |s1| = 2.0000   distance(r,s1) = 0.3873
+  <r,s2> = 2.5000   |s2| = 2.0000   distance(r,s2) = 1.7176
+  |r|^2 = sum of squares = 3.9500   |r| = 1.98746
+  cos(angle between r and s1) = 0.98115   (never above 1)
+  Cauchy-Schwarz: |<r,s1>| = 3.9000 <= |r||s1| = 3.97492
+  nearest template: s1
+
+y(t) = 2 cos(2 pi t) + cos(6 pi t):
+  t = 0.000:  2.0000 +  1.0000 =  3.0000
+  t = 0.125:  1.4142 + -0.7071 =  0.7071
+  t = 0.250:  0.0000 +  0.0000 =  0.0000
+  t = 0.500: -2.0000 + -1.0000 = -3.0000
+
+bits [1, 0, 1, 1] -> 16 samples: [1, 1, 1, 1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1]
+
+doubling the amplitude multiplies energy by 4, i.e. 6.0206 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A signal is a function: $x(t)$ turns each allowed input into one amplitude. It can be given by a formula, a graph or a table.
+    \item Signals are sorted by a few questions: dimensions, real or complex, continuous or discrete time, amplitudes, periodicity, symmetry, energy or power, deterministic or random.
+    \item A list of $N$ samples is a vector; $\langle\mathbf{x},\mathbf{y}\rangle=\sum x_ny_n$, $\|\mathbf{x}\|^{2}=\sum x_n^{2}$, and $d^{2}=\|\mathbf{x}\|^{2}+\|\mathbf{y}\|^{2}-2\langle\mathbf{x},\mathbf{y}\rangle$.
+    \item $|\langle\mathbf{x},\mathbf{y}\rangle|\le\|\mathbf{x}\|\|\mathbf{y}\|$, so the angle between two lists is well defined.
+    \item Signals can be scaled and added; building complicated signals from simple ones is the main idea of the volume.
+    \item A link is $r(t)=s(t)+n(t)$: signals moving through blocks, with noise added.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] For $x(t)=3\cos(2\pi\cdot5t)$ find $x(0.05)$ and $x(0.1)$.
+
+\exercise[Warm-up] A grey-scale picture has $480$ rows and $640$ columns, with $8$ bits per pixel. Name its domain and range, and count its samples and bits.
+
+\exercise[Concept] Five temperature readings are taken once an hour. Is the list a signal? What is the independent variable?
+
+\exercise[Calculation] For $\mathbf{x}=(1,2,2)$ and $\mathbf{y}=(2,0,1)$ find $\langle\mathbf{x},\mathbf{y}\rangle$, $\|\mathbf{x}\|$, $\|\mathbf{y}\|$, $d(\mathbf{x},\mathbf{y})$ and the angle between them.
+
+\exercise[Calculation] For the received list $\mathbf{r}=(0.9,-1.2,0.7,1.1)$ of this chapter and $\mathbf{s}_3=(1,1,1,1)$, find $\langle\mathbf{r},\mathbf{s}_3\rangle$ and $d(\mathbf{r},\mathbf{s}_3)$ using \cref{eq:sg-dist2}.
+
+\exercise[Calculation] Evaluate $y(t)=2\cos(2\pi t)+\cos(6\pi t)$ at $t=1/6$ s.
+
+\exercise[Calculation] The amplitude of a signal is multiplied by $0.5$. By what factor and how many decibels does its energy change?
+
+\exercise[Concept] Prove $\|\mathbf{x}+\mathbf{y}\|^{2}=\|\mathbf{x}\|^{2}+\|\mathbf{y}\|^{2}+2\langle\mathbf{x},\mathbf{y}\rangle$. When is the energy of a sum equal to the sum of the energies?
+
+\exercise[Concept] A data message is generated by a rule the sender knows. Why does the receiver nevertheless treat it as a random signal?
+
+\exercise[Lab] Change the lab to send the bits $1,1,0,1,0$ with $5$ samples per bit, and print the waveform list and its length.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{1.1:} $x(0.05)=3\cos(\pi/2)=0$ and $x(0.1)=3\cos\pi=-3$ V.
+
+\textbf{1.2:} The domain is the set of pairs $(r,c)$ with $r=1,\ldots,480$ and $c=1,\ldots,640$; the range is the integers $0$ to $255$. There are $480\times640=307{,}200$ samples and $307{,}200\times8=2{,}457{,}600$ bits.
+
+\textbf{1.4:} $\langle\mathbf{x},\mathbf{y}\rangle=2+0+2=4$; $\|\mathbf{x}\|=3$; $\|\mathbf{y}\|=\sqrt5=2.2361$; $d^{2}=1+4+1=6$ so $d=2.4495$ (check by \cref{eq:sg-dist2}: $9+5-8=6$, agreed); $\cos\theta=4/(3\times2.2361)=0.5963$, so $\theta=53.4^{\circ}$.
+
+\textbf{1.5:} $\langle\mathbf{r},\mathbf{s}_3\rangle=0.9-1.2+0.7+1.1=1.5$; $d^{2}=3.95+4-3=4.95$, so $d=2.2249$. It is farther from $\mathbf{r}$ than $\mathbf{s}_1$ ($0.3873$) and $\mathbf{s}_2$ ($1.7176$).
+
+\textbf{1.6:} $2\cos60^{\circ}+\cos180^{\circ}=2(0.5)-1=0$.
+
+\textbf{1.7:} Energy changes by $0.5^{2}=0.25$, which is $10\log_{10}0.25=-6.02$ dB.
+
+\textbf{1.8:} Expand $\sum(x_n+y_n)^{2}=\sum x_n^{2}+2\sum x_ny_n+\sum y_n^{2}$. The energies add exactly when $\langle\mathbf{x},\mathbf{y}\rangle=0$, that is, when the two lists are orthogonal.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+A gentle, example-driven start to signals is \citet{mcclellan2003}; the standard text for the whole volume is \citet{oppenheim1997}, and \citet{lathi2018} is a good second view. For signals in communication systems see \citet{haykin2001} and \citet{proakis2007}.

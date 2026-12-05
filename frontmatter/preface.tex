@@ -1,0 +1,79 @@
+\chapter*{Preface to Volume 3}
+\addcontentsline{toc}{chapter}{Preface to Volume 3}
+\markboth{Preface}{Preface}
+
+Volume~1 of \textit{Digital Communication: From First Principles to 6G} asked
+what information is and how it is turned into bits. Volume~2 supplied the
+mathematics and physics that the series borrows: algebra, logarithms and
+decibels, trigonometry, complex numbers, calculus, matrices, probability, the
+Gaussian distribution and the basics of radio waves. This volume uses those
+tools to build the language in which every later volume is written: the
+language of \emph{signals and systems}. A bit that is sent over a wire or
+through the air is a \emph{signal}; everything that happens to it on the way
+(a cable, a filter, an amplifier, a sampler, a noisy channel) is a
+\emph{system}. Fourier methods, which Volume~2 deliberately left out, begin
+here.
+
+\section*{Who this volume is for}
+You do not need to have studied engineering mathematics beyond Volume~2, and a
+chemical engineer, a physicist or a programmer can follow it. Every tool is
+taught at the depth the series needs, the text says plainly where a later
+volume goes further, and every tool is shown at work in a communication
+problem. The chapter prerequisites and learning objectives tell you whether you
+can skip a topic you already know.
+
+\section*{What this volume does and does not try to do}
+This is not a complete course on signal processing. It teaches what a signal
+is, what a system is, why linear time-invariant systems are special, how the
+Fourier transform turns a signal into frequencies, how sampling connects
+analog and digital signals, how correlation and spectra describe signals and
+noise, and how the additive white Gaussian noise channel arises. Sampling,
+aliasing and reconstruction are taught here (Chapters~22 to~24); Volume~4
+begins after sampling. Quantisation, source coding, information theory, error
+control and cellular systems belong to later volumes.
+
+\section*{How the volume is organised}
+\begin{description}
+  \item[Chapters 1--9] Signals: what a signal is, continuous and discrete time,
+        periodic, even, energy and power signals, elementary signals and the
+        operations on signals.
+  \item[Chapters 10--17] Systems: linearity, time invariance, causality and
+        stability; linear time-invariant systems, the impulse response,
+        convolution and the frequency response.
+  \item[Chapters 18--21] Fourier analysis: the Fourier series, the Fourier
+        transform, its properties and frequency-domain analysis.
+  \item[Chapters 22--24] Sampling: the sampling theorem, aliasing and
+        reconstruction.
+  \item[Chapters 25--28] Discrete-time transforms: the DTFT, the DFT, the FFT
+        and the $z$-transform.
+  \item[Chapters 29--33] Correlation, spectra and noise: correlation, energy
+        and power spectral density, random processes, white and Gaussian noise,
+        and the AWGN channel.
+  \item[Project] \emph{From Signal to Noise}: generate, sample, reconstruct and
+        analyse signals, and examine the effect of noise, in Python and MATLAB.
+\end{description}
+
+\section*{How each chapter is organised}
+Each chapter has the same shape as in Volumes~1 and~2: prerequisites and
+learning objectives; for every topic the problem it solves, definitions of each
+new term, derivations with every algebra step shown, a plain-English
+interpretation with a tiny numerical example, sanity checks, and the key
+result in a box. Each chapter closes with a short Python lab (standard library
+only), a takeaway box, exercises, answers to selected exercises and further
+reading. Every number in the text comes from the lab output or from arithmetic
+that was checked by running it. Results that are quoted without proof are
+marked as such.
+
+\section*{Referring to Volume 2}
+\hypertarget{vol2.refs}{}%
+This volume refers to Volume~2 constantly, for example ``Chapter~\ref{ch:euler-phasors} of Volume~2'' for Euler's formula and phasors. Such a number points to the
+companion volume, not to a chapter of this book. Because the two volumes are separate
+documents, a click on one of these numbers leads back to this paragraph.
+
+\section*{Conventions}
+British spelling is used. Continuous-time signals are written $x(t)$ with round
+brackets and discrete-time signals $x[n]$ with square brackets. The symbol $j$
+is the imaginary unit, $\omega=2\pi f$ is angular frequency in rad/s, and
+$\Omega$ is angular frequency in rad/sample for discrete-time signals. The
+notation register on the next pages keeps one meaning for each symbol across
+all volumes, and is extended chapter by chapter.

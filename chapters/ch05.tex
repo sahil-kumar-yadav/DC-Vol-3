@@ -1,0 +1,306 @@
+\chapter{Even and Odd Signals}
+\label{ch:even-and-odd-signals}
+
+\begin{prerequisites}
+Chapters~\ref{ch:what-is-a-signal-mathematically} and~\ref{ch:continuous-time-and-discrete-time-signals}; from Volume~2, Chapters~\ref{ch:functions-graphs} (graphs, symmetry of $x^{2}$ and $x^{3}$), \ref{ch:euler-phasors} ($\cos\theta$ and $\sin\theta$ from $e^{\pm j\theta}$), \ref{ch:integration} (definite integrals and substitution) and~\ref{ch:gaussian-distributions} (the Gaussian density).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define even and odd signals and test a given signal for each.
+    \item Split any signal into an even part and an odd part, and prove the split is unique.
+    \item Use the product rules of symmetry, and the integral rules over $[-a,a]$.
+    \item Show that the energy of a signal is the sum of the energies of its even and odd parts.
+    \item Recognise the I/Q decomposition of a carrier as an even--odd decomposition.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Symmetry Saves Work}
+\label{sec:eo-why}
+
+A graph that is a mirror image of itself needs only half of its data. More importantly for us, certain integrals of such graphs are zero without any calculation, because the left half cancels the right. Later chapters meet integrals of products of signals again and again (correlation, the Fourier series, the Fourier transform), and symmetry will let us discard half of them at sight. This chapter makes the idea precise.
+
+\section{Definitions}
+\label{sec:eo-def}
+
+\begin{definition}[Even and odd signals]
+A signal $x$ is \emph{even} if $x(-t)=x(t)$ for all $t$ (CT), or $x[-n]=x[n]$ for all $n$ (DT). It is \emph{odd} if $x(-t)=-x(t)$, respectively $x[-n]=-x[n]$.
+\end{definition}
+
+An even signal is a mirror image about the vertical axis; an odd signal is turned into itself by a half-turn about the origin (mirror in both axes). \Cref{fig:eo-defs} shows $\cos(2\pi t)$ (even) and $\sin(2\pi t)$ (odd). Further examples: $t^{2}$, $|t|$ and any constant are even; $t^{3}$ and the sign function are odd; $t+1$ is neither.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,at={(0cm,0cm)},anchor=north west,width=6.2cm,height=3.8cm,title={\small even: $\cos(2\pi t)$},xmin=-1,xmax=1,ymin=-1.3,ymax=1.3,
+  xtick={-1,-0.5,0,0.5,1},ytick={-1,0,1},xticklabel style={font=\scriptsize},grid=both]
+\addplot[blue!70!black,very thick,domain=-1:1,samples=200] {cos(360*x)};
+\end{axis}
+\begin{axis}[name=b,at={(7.4cm,0cm)},anchor=north west,width=6.2cm,height=3.8cm,title={\small odd: $\sin(2\pi t)$},xmin=-1,xmax=1,ymin=-1.3,ymax=1.3,
+  xtick={-1,-0.5,0,0.5,1},ytick={-1,0,1},xticklabel style={font=\scriptsize},grid=both]
+\addplot[red!70!black,very thick,domain=-1:1,samples=200] {sin(360*x)};
+\end{axis}
+\end{tikzpicture}
+\caption{An even signal (left) is unchanged by $t\to-t$; an odd signal (right) changes sign.}
+\label{fig:eo-defs}
+\end{figure}
+
+\paragraph{An odd signal is zero at the origin.} Put $t=0$ in $x(-t)=-x(t)$: $x(0)=-x(0)$, hence $2x(0)=0$ and $x(0)=0$. The same holds for $x[0]$ in discrete time. (For an even signal nothing is forced: $x(0)$ can be anything.)
+
+\section{Splitting Any Signal into Even and Odd Parts}
+\label{sec:eo-decomp}
+
+\paragraph{The problem it solves.} Most signals are neither even nor odd. To use symmetry anyway, we split them into an even piece and an odd piece and treat each with its own rules.
+
+\paragraph{Derivation.} For a signal $x(t)$ define
+\begin{equation}
+  \xe{}(t)=\frac{x(t)+x(-t)}{2},\qquad \xo{}(t)=\frac{x(t)-x(-t)}{2}.
+  \label{eq:eo-parts}
+\end{equation}
+\emph{Check 1: $\xe{}$ is even.} Replace $t$ by $-t$: $\xe{}(-t)=\tfrac12\bigl(x(-t)+x(t)\bigr)=\xe{}(t)$ (addition commutes).
+\emph{Check 2: $\xo{}$ is odd.} $\xo{}(-t)=\tfrac12\bigl(x(-t)-x(t)\bigr)=-\xo{}(t)$.
+\emph{Check 3: they add up to $x$.} $\xe{}+\xo{}=\tfrac12\bigl(x(t)+x(-t)+x(t)-x(-t)\bigr)=x(t)$.
+
+\paragraph{The split is unique.} Suppose $x=e+o$ with $e$ even and $o$ odd. Replace $t$ by $-t$: $x(-t)=e(-t)+o(-t)=e(t)-o(t)$. Add this to $x(t)=e(t)+o(t)$ to get $x(t)+x(-t)=2e(t)$, so $e=\xe{}$; subtract to get $o=\xo{}$. Hence there is no other way to split.
+
+\begin{keyresult}
+\textbf{Even--odd decomposition.} Every signal is $x=\xe{}+\xo{}$ with $\xe{}(t)=\tfrac12[x(t)+x(-t)]$ even and $\xo{}(t)=\tfrac12[x(t)-x(-t)]$ odd, and this split is unique. The same formulas hold with $x[n]$.
+\end{keyresult}
+
+\paragraph{A tiny numerical example.} Take $x(t)=(1+t)e^{-t^{2}}$. Then $x(-t)=(1-t)e^{-t^{2}}$, since $(-t)^{2}=t^{2}$, and
+\[
+  \xe{}=\tfrac12\bigl[(1+t)+(1-t)\bigr]e^{-t^{2}}=e^{-t^{2}},\qquad \xo{}=\tfrac12\bigl[(1+t)-(1-t)\bigr]e^{-t^{2}}=t\,e^{-t^{2}}.
+\]
+The lab confirms the formulas numerically:
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$t$ & $x(t)$ & $x(-t)$ & $\xe{}(t)$ & $\xo{}(t)$ & $e^{-t^{2}}$, $te^{-t^{2}}$\\
+\midrule
+$0.5$ & $1.16820$ & $0.38940$ & $0.77880$ & $0.38940$ & $0.77880$, $0.38940$\\
+$1.0$ & $0.73576$ & $0.00000$ & $0.36788$ & $0.36788$ & $0.36788$, $0.36788$\\
+$1.5$ & $0.26350$ & $-0.05270$ & $0.10540$ & $0.15810$ & $0.10540$, $0.15810$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The sum $\xe{}+\xo{}-x$ at $t=0.5$ is exactly $0$ in the lab. \Cref{fig:eo-decomp} draws the three signals.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,at={(0cm,0cm)},anchor=north west,width=4.2cm,height=3.6cm,title={\small $x(t)=(1+t)e^{-t^{2}}$},xmin=-3,xmax=3,ymin=-0.6,ymax=1.5,
+  xtick={-2,0,2},ytick={-0.5,0,0.5,1,1.5},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[black,very thick,domain=-3:3,samples=200] {(1+x)*exp(-x^2)};
+\end{axis}
+\begin{axis}[name=b,at={(5.0cm,0cm)},anchor=north west,width=4.2cm,height=3.6cm,title={\small even part $e^{-t^{2}}$},xmin=-3,xmax=3,ymin=-0.6,ymax=1.5,
+  xtick={-2,0,2},ytick={-0.5,0,0.5,1,1.5},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[blue!70!black,very thick,domain=-3:3,samples=200] {exp(-x^2)};
+\end{axis}
+\begin{axis}[name=c,at={(10.0cm,0cm)},anchor=north west,width=4.2cm,height=3.6cm,title={\small odd part $te^{-t^{2}}$},xmin=-3,xmax=3,ymin=-0.6,ymax=1.5,
+  xtick={-2,0,2},ytick={-0.5,0,0.5,1,1.5},yticklabel style={font=\scriptsize},xticklabel style={font=\scriptsize},grid=both]
+\addplot[red!70!black,very thick,domain=-3:3,samples=200] {x*exp(-x^2)};
+\end{axis}
+\end{tikzpicture}
+\caption{A lopsided signal (left) is the sum of its symmetric part (middle) and its antisymmetric part (right).}
+\label{fig:eo-decomp}
+\end{figure}
+
+\paragraph{A polynomial and a sequence.} For $p(t)=3+2t+t^{2}+t^{3}$ the even part collects the even powers, $3+t^{2}$, and the odd part the odd powers, $2t+t^{3}$. At $t=2$: $p(2)=19$ and $p(-2)=-5$, so $\xe{}=(19-5)/2=7=3+4$ and $\xo{}=(19+5)/2=12=4+8$ (lab). In discrete time, the sequence $x[n]=(4,1,3,2,5)$ for $n=-2,\ldots,2$ has $\xe{}=(4.5,1.5,3,1.5,4.5)$ and $\xo{}=(-0.5,-0.5,0,0.5,0.5)$, and the two add back to $(4,1,3,2,5)$ (lab). Note that $\xo{}[0]=0$, as it must.
+
+\paragraph{Euler's formula as a decomposition.} By \cref{eq:eo-parts} applied to $x(t)=e^{j\omega t}$,
+\[
+  \xe{}=\tfrac12\bigl(e^{j\omega t}+e^{-j\omega t}\bigr)=\cos\omega t,\qquad \xo{}=\tfrac12\bigl(e^{j\omega t}-e^{-j\omega t}\bigr)=j\sin\omega t,
+\]
+which is exactly Chapter~\ref{ch:euler-phasors} of Volume~2: the cosine is the even part of the rotating arrow, and $j$ times the sine is its odd part.
+
+\begin{sanitycheck}
+Test the polynomial: at $t=2$ the even part $3+t^{2}=7$ and odd part $2t+t^{3}=12$ add to $19=p(2)$, and at $t=-2$ they give $7-12=-5=p(-2)$. \emph{Agreed.} In the table the odd part has the sign of $t$, as it should.
+\end{sanitycheck}
+
+\begin{intuition}
+Hold a hand mirror along the vertical axis of the graph. The even part is the average of the graph and its mirror image; the odd part is half the difference between them. What is left after averaging is symmetric; what is left after differencing is anti-symmetric.
+\end{intuition}
+
+\section{The Algebra of Symmetry}
+\label{sec:eo-algebra}
+
+Products behave like signs: let $f,g$ be even and $u,v$ odd. Then
+\begin{align*}
+  (fg)(-t)&=f(-t)g(-t)=f(t)g(t) &&\Rightarrow\ \text{even}\times\text{even}=\text{even},\\
+  (uv)(-t)&=(-u(t))(-v(t))=u(t)v(t) &&\Rightarrow\ \text{odd}\times\text{odd}=\text{even},\\
+  (fu)(-t)&=f(t)\,(-u(t))=-f(t)u(t) &&\Rightarrow\ \text{even}\times\text{odd}=\text{odd}.
+\end{align*}
+Sums of two even signals are even, sums of two odd signals are odd, and a sum of an even and an odd signal is in general neither (it is exactly the decomposition of the last section).
+
+\section{Integrals over a Symmetric Interval}
+\label{sec:eo-int}
+
+\paragraph{The problem it solves.} Integrals $\int_{-a}^{a}$ appear constantly. Symmetry halves the work or removes it.
+
+\paragraph{Derivation.} Split $\int_{-a}^{a}x(t)\,dt=\int_{-a}^{0}x(t)\,dt+\int_{0}^{a}x(t)\,dt$. In the first piece substitute $t=-s$, $dt=-ds$; when $t$ goes from $-a$ to $0$, $s$ goes from $a$ to $0$:
+\[
+  \int_{-a}^{0}x(t)\,dt=\int_{a}^{0}x(-s)(-ds)=\int_{0}^{a}x(-s)\,ds.
+\]
+Therefore
+\begin{equation}
+  \int_{-a}^{a}x(t)\,dt=\int_{0}^{a}\bigl[x(-s)+x(s)\bigr]ds=\begin{cases}2\displaystyle\int_{0}^{a}x(t)\,dt,&x\ \text{even},\\[2mm] 0,&x\ \text{odd}.\end{cases}
+  \label{eq:eo-int}
+\end{equation}
+\emph{Examples} (lab, trapezoid rule): $\int_{-1}^{1}t^{3}\,dt=0.000000$, while $\int_{-1}^{1}t^{2}\,dt=0.666667=2\int_{0}^{1}t^{2}\,dt$. \emph{Check by calculus:} $[t^{3}/3]_{-1}^{1}=2/3$. \emph{Agreed.}
+
+\paragraph{A larger example.} The signal $x=(1+t)e^{-t^{2}}$ of the last section has $\int_{-6}^{6}x(t)\,dt=1.772454$ in the lab, the odd part contributing $-1.2\times10^{-18}$ (zero up to rounding) and the even part $1.772454$. This equals $\sqrt\pi=1.772454$. \emph{Why:} the standard Gaussian density $\tfrac1{\sqrt{2\pi}}e^{-s^{2}/2}$ integrates to $1$ (Chapter~\ref{ch:gaussian-distributions} of Volume~2), so $\int e^{-s^{2}/2}ds=\sqrt{2\pi}$; putting $s=\sqrt2\,t$ gives $\sqrt2\int e^{-t^{2}}dt=\sqrt{2\pi}$, hence $\int e^{-t^{2}}dt=\sqrt\pi$. The range $-6$ to $6$ is wide enough that the tails are negligible.
+
+\paragraph{Energy splits into two parts.} The energy of a signal over $[-a,a]$ is $\int x^{2}\,dt$. Writing $x=\xe{}+\xo{}$,
+\[
+  x^{2}=\xe{}^{2}+2\xe{}\xo{}+\xo{}^{2}.
+\]
+The middle term is even$\times$odd, so it is odd and integrates to zero by \cref{eq:eo-int}. Hence
+\begin{equation}
+  \int_{-a}^{a}x^{2}\,dt=\int_{-a}^{a}\xe{}^{2}\,dt+\int_{-a}^{a}\xo{}^{2}\,dt.
+  \label{eq:eo-energy}
+\end{equation}
+The lab: for our example the total is $1.566643$, the even part carries $1.253314$, the odd part $0.313329$, and $1.253314+0.313329=1.566643$; the cross term integrates to $-7.4\times10^{-19}$. \emph{Second method:} for the density with variance $\sigma^{2}$, $\int e^{-t^{2}/2\sigma^{2}}dt=\sigma\sqrt{2\pi}$ and $\int t^{2}e^{-t^{2}/2\sigma^{2}}dt=\sigma^{3}\sqrt{2\pi}$ (Volume~2). Since $e^{-2t^{2}}$ has $\sigma^{2}=1/4$, the even energy is $\tfrac12\sqrt{2\pi}=1.253314$ and the odd energy is $\tfrac18\sqrt{2\pi}=0.313329$. \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{Symmetric integrals.} $\int_{-a}^{a}x=2\int_{0}^{a}x$ for even $x$ and $=0$ for odd $x$. Even$\times$even and odd$\times$odd are even; even$\times$odd is odd. Energy over $[-a,a]$ is the sum of the even energy and the odd energy.
+\end{keyresult}
+
+\begin{commonmistake}
+Applying ``odd integrates to zero'' to a window that is \emph{not} symmetric about the origin. $\int_{0}^{1}t^{3}\,dt=\tfrac14$, not $0$. And note that the rule is about the product: the integral of an even signal times an odd signal over $[-a,a]$ vanishes, but the integral of an odd signal times another odd signal does not.
+\end{commonmistake}
+
+\section{Complex Signals: Conjugate Symmetry}
+\label{sec:eo-complex}
+
+A complex signal $z(t)=a(t)+jb(t)$, with $a,b$ real, is \emph{conjugate-symmetric} if $z(-t)=z^{*}(t)$. Comparing real and imaginary parts, this means $a(-t)=a(t)$ (the real part is even) and $b(-t)=-b(t)$ (the imaginary part is odd). The rotating arrow $z(t)=e^{j3t}$ is an example: the lab gives $z(-0.4)=0.362358-0.932039j$ and $z^{*}(0.4)=0.362358-0.932039j$. This pairing of an even real part with an odd imaginary part returns when we meet the Fourier transform in Chapter~19.
+
+\section{Communication Use: In-Phase Is Even, Quadrature Is Odd}
+\label{sec:eo-comm}
+
+\paragraph{The carrier as even plus odd.} A modulated carrier with constant in-phase and quadrature amplitudes $I$ and $Q$ is $x(t)=I\cos\omega_ct-Q\sin\omega_ct$ (Chapter~\ref{ch:euler-phasors} of Volume~2). Then $x(-t)=I\cos\omega_ct+Q\sin\omega_ct$ and, by \cref{eq:eo-parts},
+\[
+  \xe{}(t)=I\cos\omega_ct,\qquad \xo{}(t)=-Q\sin\omega_ct.
+\]
+So the in-phase part is exactly the even part of the carrier signal and the quadrature part its odd part. By \cref{eq:eo-energy} the energy in any symmetric window is the sum of the energy in the $I$ part and in the $Q$ part: they do not interfere.
+
+\paragraph{Orthogonality without whole periods.} Chapter~\ref{ch:integration} of Volume~2 showed that $\cos$ and $\sin$ have zero integral of the product over a \emph{whole number of periods}. Symmetry gives a stronger statement: since $\cos\omega t\sin\omega t$ is even$\times$odd, its integral over any symmetric window $[-T/2,T/2]$ is zero, whether or not the window holds a whole number of periods. The lab uses $\omega=2\pi\cdot3$ and $T=0.37$ s, about $1.11$ periods:
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+\toprule
+integral & value\\
+\midrule
+$\int\cos\omega t\,\sin\omega t\,dt$ (even$\times$odd) & $-4.4\times10^{-18}$\\
+$\int\cos\omega t\,\cos2\omega t\,dt$ (even$\times$even) & $-0.033192$\\
+$\int\cos^{2}\omega t\,dt$ & $0.201908$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first is zero by symmetry; the second, with two even factors, has no such guarantee and is not zero when the window is not a whole number of periods. \emph{Agreed with the rules.}
+
+\paragraph{Symmetric pulses.} A pulse that is even about its centre, such as a rectangle or a triangle centred at $t=0$, has an odd part equal to zero. Pulse shapes in later chapters are chosen symmetric for this reason. Delaying the pulse so that it starts at $t=0$ makes it symmetric about its midpoint rather than about the origin; Chapter~9 treats such shifts.
+
+\begin{chemlens}
+A pipe section of length $2a$ with a concentration profile $c(z)$ that is symmetric about the middle holds a total amount $2\int_{0}^{a}c\,dz$ for the cross-section; if the profile is anti-symmetric about the middle (for example a deviation from the mean), the deviations cancel in the total. \emph{Where the analogy fails:} concentrations are non-negative, so a concentration is never odd; only the \emph{deviation} from a mean can be.
+\end{chemlens}
+
+\section{A Short Computer Lab}
+\label{sec:eo-lab}
+
+\lstinputlisting[caption={Even and odd parts, symmetric integrals and energy split.},label={lst:eo-evenodd}]{code/ch05_even_odd.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x(t) = (1 + t) e^(-t^2):   x(t)      x(-t)     even      odd
+  t = 0.5               1.16820   0.38940   0.77880   0.38940
+  t = 1.0               0.73576   0.00000   0.36788   0.36788
+  t = 1.5               0.26350  -0.05270   0.10540   0.15810
+  e^(-t^2) at 0.5 = 0.77880;  t e^(-t^2) at 0.5 = 0.38940
+  even + odd - x at t = 0.5: 0.0e+00
+
+p(t) = 3 + 2t + t^2 + t^3: p(2) = 19, p(-2) = -5, even part 7.0, odd part 12.0
+
+integrals:
+  int_-1^1 t^3 dt       = 0.000000
+  int_-1^1 t^2 dt       = 0.666667   2 int_0^1 t^2 = 0.666667
+  int_-6^6 x(t) dt      = 1.772454   sqrt(pi) = 1.772454
+  int of odd part       = -1.2e-18
+  int of even part      = 1.772454
+
+energies: E_x = 1.566643, E_even = 1.253314, E_odd = 0.313329, sum = 1.566643
+  cross term int x_e x_o = -7.4e-19
+  closed forms: sqrt(pi/2) = 1.253314, sqrt(pi/2)/4 = 0.313329
+
+x[n], n = -2..2: [4, 1, 3, 2, 5]
+  even part   : [4.5, 1.5, 3.0, 1.5, 4.5]
+  odd part    : [-0.5, -0.5, 0.0, 0.5, 0.5]
+  sum         : [4.0, 1.0, 3.0, 2.0, 5.0]
+
+symmetric window [-T/2, T/2], T = 0.37 s (not a whole number of periods):
+  int cos sin       = -4.4e-18   (even times odd)
+  int cos(wt)cos(2wt) = -0.033192   (even times even: no guarantee)
+  int cos^2         = 0.201908
+
+z(t) = e^(j3t): z(-t) = 0.362358-0.932039j, conj z(t) = 0.362358-0.932039j
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Even: $x(-t)=x(t)$; odd: $x(-t)=-x(t)$, hence an odd signal is $0$ at $0$.
+    \item Every signal is uniquely $\xe{}+\xo{}$ with $\xe{}=\tfrac12[x(t)+x(-t)]$ and $\xo{}=\tfrac12[x(t)-x(-t)]$.
+    \item Even$\times$even and odd$\times$odd are even; even$\times$odd is odd.
+    \item $\int_{-a}^{a}$ of an odd signal is $0$; of an even signal it is $2\int_{0}^{a}$.
+    \item Energy over a symmetric interval splits into even energy plus odd energy.
+    \item $\cos$ and $\sin$ are orthogonal on any symmetric window; the I/Q parts of a carrier are its even and odd parts.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Classify as even, odd or neither: $t^{2}$, $t^{3}$, $\cos3t$, $\sin3t$, $|t|$, $t+1$.
+
+\exercise[Warm-up] Why must an odd signal be zero at $t=0$?
+
+\exercise[Concept] Find the even and odd parts of $x(t)=e^{t}$, and evaluate both at $t=1$.
+
+\exercise[Calculation] Split $p(t)=2+3t-t^{2}+4t^{3}$ into even and odd parts and check at $t=1$.
+
+\exercise[Calculation] Find the even and odd parts of the sequence $x[n]=(3,5,-1)$ for $n=-1,0,1$.
+
+\exercise[Calculation] Evaluate $\int_{-2}^{2}(t^{5}+3t^{2})\,dt$ using symmetry.
+
+\exercise[Calculation] Find the energy of $x(t)=\cos t+\sin t$ over $[-\pi,\pi]$ using \cref{eq:eo-energy}.
+
+\exercise[Concept] Show that the product of two odd signals is even.
+
+\exercise[Concept] What is $\xe{}(0)$ in terms of $x(0)$, and what is $\xo{}(0)$?
+
+\exercise[Lab] Change the lab to compute the even and odd parts of $x(t)=(2+t)e^{-t^{2}}$ at $t=1$, and check them against $2e^{-t^{2}}$ and $te^{-t^{2}}$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{5.1:} even, odd, even, odd, even, neither.
+
+\textbf{5.2:} $x(0)=-x(0)$ gives $2x(0)=0$.
+
+\textbf{5.3:} $\xe{}=\tfrac12(e^{t}+e^{-t})=\cosh t$ and $\xo{}=\tfrac12(e^{t}-e^{-t})=\sinh t$. At $t=1$: $1.543081$ and $1.175201$; their sum is $2.718282=e$.
+
+\textbf{5.4:} Even part $2-t^{2}$, odd part $3t+4t^{3}$. At $t=1$: $p(1)=8$ and $p(-1)=2-3-1-4=-6$, so $\xe{}(1)=1=2-1$ and $\xo{}(1)=7=3+4$.
+
+\textbf{5.5:} $\xe{}=(1,5,1)$ and $\xo{}=(2,0,-2)$; they add to $(3,5,-1)$.
+
+\textbf{5.6:} $t^{5}$ is odd, so it contributes $0$; $3t^{2}$ is even, giving $2\int_{0}^{2}3t^{2}\,dt=2\,[t^{3}]_{0}^{2}=16$.
+
+\textbf{5.7:} The cross term $2\cos t\sin t$ is odd, so $E=\int\cos^{2}t+\int\sin^{2}t=\pi+\pi=2\pi=6.2832$.
+
+\textbf{5.8:} $(uv)(-t)=u(-t)v(-t)=(-u(t))(-v(t))=u(t)v(t)$.
+
+\textbf{5.9:} $\xe{}(0)=\tfrac12(x(0)+x(0))=x(0)$ and $\xo{}(0)=0$.
+
+\textbf{5.10:} $x(1)=3e^{-1}=1.103638$ and $x(-1)=e^{-1}=0.367879$; even part $0.735759=2e^{-1}$, odd part $0.367879=1\cdot e^{-1}$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Even and odd signals are treated in \citet{oppenheim1997} and \citet{lathi2018}; the role of symmetry in Fourier analysis is developed in Chapters~18 and~19 of this volume. For the Gaussian integrals used here see \citet{kreyszig2011}.
