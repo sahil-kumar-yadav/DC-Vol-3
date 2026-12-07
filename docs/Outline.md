@@ -16,13 +16,13 @@ Writing batches: 1-7, 8-14, 15-21, 22-27, 28-33, then the project.
 | 5 | Even and Odd Signals | Draft |
 | 6 | Energy and Power Signals | Draft |
 | 7 | Unit Impulse, Unit Step and Other Elementary Signals | Draft |
-| 8 | Operations on Signals | Planned |
-| 9 | Time Shifting, Scaling and Reversal | Planned |
-| 10 | Introduction to Systems | Planned |
-| 11 | Linear and Nonlinear Systems | Planned |
-| 12 | Time-Invariant and Time-Varying Systems | Planned |
-| 13 | Causality and Stability | Planned |
-| 14 | Linear Time-Invariant Systems | Planned |
+| 8 | Operations on Signals | Draft |
+| 9 | Time Shifting, Scaling and Reversal | Draft |
+| 10 | Introduction to Systems | Draft |
+| 11 | Linear and Nonlinear Systems | Draft |
+| 12 | Time-Invariant and Time-Varying Systems | Draft |
+| 13 | Causality and Stability | Draft |
+| 14 | Linear Time-Invariant Systems | Draft |
 | 15 | Impulse Response | Planned |
 | 16 | Convolution | Planned |
 | 17 | Frequency Response | Planned |

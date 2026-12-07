@@ -1,0 +1,316 @@
+\chapter{Introduction to Systems}
+\label{ch:introduction-to-systems}
+
+\begin{prerequisites}
+Chapters~\ref{ch:continuous-time-and-discrete-time-signals} (CT and DT signals), \ref{ch:operations-on-signals} (operations on signals) and~\ref{ch:time-shifting-scaling-and-reversal} (shifting); from Volume~2, Chapter~\ref{ch:differential-equations} (first-order equations and the time constant, Section~\ref{sec:de-first}).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define a system as a rule that turns an input signal into an output signal, in continuous and discrete time.
+    \item Write down and evaluate common systems: gain, delay, difference, accumulator, moving average, squarer and a first-order system.
+    \item Decide whether a system has memory.
+    \item Draw and compute series, parallel and feedback connections, and show that the order of a series connection can matter.
+    \item Simulate a first-order continuous-time system on a computer and judge the error.
+    \item Describe a communication link as a chain of systems.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: From Signals to Machines That Act on Them}
+\label{sec:sy-why}
+
+Part~I described \emph{signals}: what they are and how to combine them. A signal by itself does nothing. Things happen when a signal meets a \emph{system}: a microphone turns pressure into voltage, a cable weakens and delays a voltage, a filter removes hum, a receiver turns a waveform into bits. Every block in a communication link is a system, and the aim of Part~II is to find a small number of properties (linearity, time invariance, causality, stability) that let us predict the output of a system without testing every possible input.
+
+This chapter gives the definition, builds a small library of examples that all later chapters reuse, and shows how systems are joined. The examples are chosen on purpose: a handful of simple systems will serve us through Chapter~17.
+
+\section{What Is a System?}
+\label{sec:sy-def}
+
+\textbf{The problem it solves.} We need one word and one notation for ``anything that takes a signal in and gives a signal out'', whether it is a circuit, a program or a physical process.
+
+\begin{definition}[System]
+A \emph{system} is a rule that assigns to each input signal $x$ an output signal $y$. We write $y=\Sys\{x\}$, and call $x$ the \emph{input}, $y$ the \emph{output} and $\Sys$ the \emph{system}. A \emph{CT system} maps CT signals to CT signals and a \emph{DT system} maps sequences to sequences.
+\end{definition}
+
+The notation $\Sys\{x\}$ has a trap. The value of the output at time $t$ is written $y(t)$, and it is tempting to write $y(t)=\Sys\{x(t)\}$, as if the output at time $t$ depended only on the input at the same time $t$. Sometimes it does (the gain below) but usually it does not (the delay and the integrator below). The braces contain the \emph{whole} signal $x$, not its value at one instant.
+
+A system is a rule for \emph{all} inputs, so we do not know a system because we know its output for one input. Two systems may give the same output for a certain input and differ for others. In the lab, ``gain $3$'' and ``delay $2$'' are different systems; both turn the zero signal into the zero signal.
+
+\section{A Library of Examples}
+\label{sec:sy-examples}
+
+Here are the systems that the rest of the volume uses. In discrete time:
+\begin{align}
+  \text{gain } a:&\quad y[n]=a\,x[n],\notag\\
+  \text{delay by } k:&\quad y[n]=x[n-k],\notag\\
+  \text{difference:}&\quad y[n]=x[n]-x[n-1],\notag\\
+  \text{accumulator:}&\quad y[n]=\sum_{k=-\infty}^{n}x[k],\label{eq:sy-lib}\\
+  \text{moving average (3):}&\quad y[n]=\tfrac13\bigl(x[n]+x[n-1]+x[n-2]\bigr),\notag\\
+  \text{squarer:}&\quad y[n]=x^{2}[n].\notag
+\end{align}
+In continuous time the analogues are $y(t)=a\,x(t)$, $y(t)=x(t-t_0)$, the differentiator $y(t)=dx/dt$ and the integrator $y(t)=\int_{-\infty}^{t}x(\tau)\,d\tau$ (Chapter~\ref{ch:operations-on-signals}), and the RC circuit of Section~\ref{sec:sy-rc}. The moving average replaces each value by the mean of itself and its two predecessors: it smooths the signal.
+
+Take the input $x[n]=1,2,3,4,5$ for $n=0,\ldots,4$ and $0$ elsewhere. The lab gives:
+\begin{center}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+$n$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$\\
+\midrule
+input $x$ & $1$ & $2$ & $3$ & $4$ & $5$ & $0$ & $0$ & $0$\\
+gain $3$ & $3$ & $6$ & $9$ & $12$ & $15$ & $0$ & $0$ & $0$\\
+delay $2$ & $0$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $0$\\
+difference & $1$ & $1$ & $1$ & $1$ & $1$ & $-5$ & $0$ & $0$\\
+accumulator & $1$ & $3$ & $6$ & $10$ & $15$ & $15$ & $15$ & $15$\\
+moving average (3) & $0.333$ & $1$ & $2$ & $3$ & $4$ & $3$ & $1.667$ & $0$\\
+squarer & $1$ & $4$ & $9$ & $16$ & $25$ & $0$ & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Checks by hand.} Moving average at $n=1$: $\tfrac13(2+1+0)=1$; at $n=5$: $\tfrac13(0+5+4)=3$; at $n=6$: $\tfrac13(0+0+5)=1.667$. Accumulator: $1+2+3=6$ at $n=2$, and it stays at $15$ once the input has ended. Difference at $n=5$: $0-5=-5$. \emph{All agree with the table.} The accumulator and the difference are the pair that undid each other in Chapter~\ref{ch:operations-on-signals}.
+
+\section{Memory}
+\label{sec:sy-memory}
+
+\textbf{The problem it solves.} Some systems react only to the present input; others also remember the past. The difference matters for building and analysing them: a system with memory needs storage (registers, capacitors, tanks).
+
+\textbf{Definition.} A system is \emph{memoryless} (or \emph{static}) if the output at each time depends only on the input at \emph{that same time}. Otherwise it has \emph{memory} (it is \emph{dynamic}).
+
+\textbf{A test.} Change the input at an earlier time $n=2$ only, and see whether the output at the later time $n=3$ changes. If it does, the system has memory. The lab replaces $x[2]=3$ by $99$:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+system & output at $n=3$ changes?\\
+\midrule
+gain $3$ & no\\
+delay $2$ & no\\
+difference & yes\\
+accumulator & yes\\
+moving average (3) & yes\\
+squarer & no\\
+\bottomrule
+\end{tabular}
+\end{center}
+The result for the delay by $2$ needs care. The delay's output at $n=3$ is $x[1]$, which was not changed; changing $x[2]$ would change the output at $n=4$ instead. A delay by $2$ \emph{does} have memory (it needs the input from two steps ago), and a single test at one pair of times can miss it. The correct statement is: a system is memoryless if \emph{no} output ever depends on any other input time. For the delay, the output at $n=4$ does depend on $x[2]$, so a better test is to change $x[2]$ and look at \emph{all} outputs.
+
+\begin{keyresult}
+\textbf{Memoryless.} $y[n]$ depends only on $x[n]$ for every $n$. The gain and the squarer are memoryless; the delay (by $k\ne0$), difference, accumulator and moving average have memory.
+\end{keyresult}
+
+\begin{commonmistake}
+Believing that a system is memoryless because one test shows no change. A test can only show that memory exists; it cannot prove its absence unless every pair of times is tried. The safest route is to read the formula: if $y[n]$ contains $x[n-k]$ with $k\ne0$, there is memory.
+\end{commonmistake}
+
+\section{Interconnections and Block Diagrams}
+\label{sec:sy-connect}
+
+Large systems are built from small ones. Three connections cover nearly everything (\cref{fig:sy-connect}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[blk/.style={draw,rounded corners=2pt,fill=blue!8,minimum width=1.2cm,minimum height=0.7cm,font=\small},
+  flow/.style={-{Stealth[length=2mm]},thick},sm/.style={circle,draw,inner sep=1pt,font=\small}]
+% series
+\node[font=\small] at (-0.3,1.8) {(a) series};
+\node (a0) at (0,0.5) {$x$}; \node[blk] (a1) at (1.5,0.5) {$\Sys_1$}; \node[blk] (a2) at (3.4,0.5) {$\Sys_2$}; \node (a3) at (4.9,0.5) {$y$};
+\draw[flow] (a0)--(a1); \draw[flow] (a1)--(a2); \draw[flow] (a2)--(a3);
+% parallel
+\node[font=\small] at (7.1,1.8) {(b) parallel};
+\node (b0) at (6.3,0.5) {$x$}; \node[blk] (b1) at (8.0,0.95) {$\Sys_1$}; \node[blk] (b2) at (8.0,0.05) {$\Sys_2$};
+\node[sm] (bs) at (9.6,0.5) {$+$}; \node (b3) at (10.7,0.5) {$y$};
+\draw[flow] (b0)--(6.9,0.5)--(6.9,0.95)--(b1); \draw[flow] (6.9,0.5)--(6.9,0.05)--(b2);
+\draw[flow] (b1)-|(bs); \draw[flow] (b2)-|(bs); \draw[flow] (bs)--(b3);
+% feedback
+\node[font=\small] at (2.0,-1.2) {(c) feedback};
+\node (c0) at (0,-2.3) {$x$}; \node[sm] (cs) at (1.2,-2.3) {$+$}; \node[blk] (c1) at (3.0,-2.3) {$\Sys_1$}; \node (c3) at (5.0,-2.3) {$y$};
+\node[blk] (c2) at (3.0,-3.5) {$\Sys_2$};
+\draw[flow] (c0)--(cs); \draw[flow] (cs)--(c1); \draw[flow] (c1)--(c3);
+\draw[flow] (4.2,-2.3)|-(c2.east); \draw[flow] (c2.west)-|(cs);
+\end{tikzpicture}
+\caption{The three basic interconnections. (a) Series: the output of $\Sys_1$ feeds $\Sys_2$. (b) Parallel: both see $x$ and their outputs are added. (c) Feedback: part of the output returns to the input.}
+\label{fig:sy-connect}
+\end{figure}
+
+\textbf{Series (cascade).} $y=\Sys_2\{\Sys_1\{x\}\}$: first $\Sys_1$, then $\Sys_2$. \emph{The order can matter.} Take the gain $3$ and the squarer with input $1,2,3$. Gain first gives $3,6,9$ and then squaring gives $9,36,81$. Squarer first gives $1,4,9$ and then the gain gives $3,12,27$ (lab). The outputs differ, so the two orders are different systems. In contrast, for the gain $3$ and the delay by $2$ the order does not matter (lab: \texttt{True} on all test times). Chapter~16 explains why: the second pair is made of systems of a special kind.
+
+\textbf{Parallel.} $y=\Sys_1\{x\}+\Sys_2\{x\}$. Gain $1$ in parallel with a delay by $1$ gives $y[n]=x[n]+x[n-1]$; for the test input the lab gives $1,3,5,7,9,5,0$ for $n=0,\ldots,6$. \emph{Check:} at $n=1$, $2+1=3$; at $n=5$, $0+5=5$.
+
+\textbf{Feedback.} The output is fed back and added to the input. In discrete time the simplest case is
+\begin{equation}
+  y[n]=x[n]+a\,y[n-1].
+  \label{eq:sy-feedback}
+\end{equation}
+The output at each time is the input plus a fraction $a$ of the previous output.
+
+\textbf{Derivation: unrolling the feedback.} Substitute the equation into itself repeatedly, assuming the system starts at rest ($y[n]=0$ for $n<0$):
+\begin{align*}
+  y[n]&=x[n]+a\,y[n-1]\\
+  &=x[n]+a\bigl(x[n-1]+a\,y[n-2]\bigr)=x[n]+a\,x[n-1]+a^{2}y[n-2]\\
+  &=\cdots=\sum_{k=0}^{n}a^{k}x[n-k].
+\end{align*}
+So the output is a weighted sum of the present and all past inputs, the weights being $1,a,a^{2},\ldots$: older inputs count less if $|a|<1$.
+
+\textbf{Numerical example and checks.} Let $x$ be a unit impulse and $a=\tfrac12$. The sum picks only the term $k=n$ (where $x[0]=1$), so $y[n]=a^{n}$: $1,\ 0.5,\ 0.25,\ \ldots$ The lab gives $1.0,\,0.5,\,0.25,\,0.125,\,0.0625,\,0.03125,\,0.01562$ for $n=0,\ldots,6$, matching the powers of $0.5$. \emph{Agreed.} Limiting case: $a=0$ removes the feedback; the formula gives $y=x$. Also correct.
+
+\begin{keyresult}
+\textbf{Interconnections.} Series: $\Sys_2\{\Sys_1\{x\}\}$ (order may matter). Parallel: $\Sys_1\{x\}+\Sys_2\{x\}$. Feedback $y[n]=x[n]+ay[n-1]$ unrolls to $\sum_{k\ge0}a^{k}x[n-k]$: a system with memory built from a one-step delay.
+\end{keyresult}
+
+\section{A Physical System: The First-Order Process}
+\label{sec:sy-rc}
+
+\textbf{The problem it solves.} A continuous-time system defined by a differential equation cannot be computed exactly on a computer that works with numbers at discrete times. We want a way to simulate it and to know how good the result is.
+
+\textbf{The system.} Volume~2, Section~\ref{sec:de-first}, met the first-order equation
+\begin{equation}
+  \tau\frac{dy}{dt}+y=x(t),
+  \label{eq:sy-first}
+\end{equation}
+with time constant $\tau$. Here $x(t)$ is the input and $y(t)$ the output. It describes an RC circuit ($\tau=RC$) and any stirred tank.
+
+\begin{chemlens}
+A perfectly mixed tank of volume $V$ has a feed concentration $c_{\mathrm{in}}(t)$ and a flow rate $q$ through it. A material balance gives $V\,\dfrac{dc}{dt}=q\,(c_{\mathrm{in}}-c)$, that is $\tau\dfrac{dc}{dt}+c=c_{\mathrm{in}}$ with $\tau=V/q$ (the residence time). So $c_{\mathrm{in}}$ is the input signal, the outlet concentration $c$ is the output signal, and the tank is a system. For $V=2\ \mathrm{m^{3}}$ and $q=0.5\ \mathrm{m^{3}/min}$ the time constant is $\tau=4$ min. \emph{Where the analogy fails:} the tank equation assumes perfect mixing and constant $V$ and $q$; a real vessel with dead zones or short-circuiting behaves differently.
+\end{chemlens}
+
+\textbf{Derivation: simulation by small steps.} Choose a time step $\Delta$ and write $y[n]=y(n\Delta)$. Replace the derivative by the slope over one step, $\dfrac{dy}{dt}\approx\dfrac{y[n]-y[n-1]}{\Delta}$, and evaluate the right side at the earlier time $(n-1)\Delta$:
+\begin{align*}
+  \tau\,\frac{y[n]-y[n-1]}{\Delta}+y[n-1]&=x[n-1] &&\text{(discretised)}\\
+  y[n]-y[n-1]&=\frac{\Delta}{\tau}\bigl(x[n-1]-y[n-1]\bigr) &&\text{(solve)}\\
+  y[n]&=y[n-1]+\frac{\Delta}{\tau}\bigl(x[n-1]-y[n-1]\bigr). &&\text{(add }y[n-1])
+\end{align*}
+This is the \emph{Euler method}: each step moves $y$ toward the input by the fraction $\Delta/\tau$ of the gap. It is itself a DT system, of the form \eqref{eq:sy-feedback}. Volume~2 gave the exact response to a unit step, $y(t)=1-e^{-t/\tau}$.
+
+\textbf{Numerical example.} With $\tau=0.5$ s and a unit step, the lab compares the exact response with Euler steps $\Delta=0.01$ s and $\Delta=0.001$ s:
+\begin{center}
+\begin{tabular}{rccc}
+\toprule
+$t$ (s) & exact $1-e^{-t/\tau}$ & Euler $\Delta=0.01$ & Euler $\Delta=0.001$\\
+\midrule
+$0.25$ & $0.39347$ & $0.39654$ & $0.39377$\\
+$0.50$ & $0.63212$ & $0.63583$ & $0.63249$\\
+$1.00$ & $0.86466$ & $0.86738$ & $0.86494$\\
+$2.00$ & $0.98168$ & $0.98241$ & $0.98176$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Sanity check.} At $t=\tau=0.5$ the exact output is $1-e^{-1}=0.632$ of its final value, the familiar $63.2\%$. The Euler error at $t=1$ is $0.86738-0.86466=0.00272$ for $\Delta=0.01$ and $0.86494-0.86466=0.00028$ for $\Delta=0.001$: shrinking the step by $10$ shrinks the error by about $10$, as it should for a method that approximates the slope over one step. \emph{Agreed.} A second check, for the tank above with $\tau=4$ min: after $8$ min the outlet has reached $1-e^{-2}=0.8647$ of a step in the feed, the same number as the table at $t=1$ s (since $1/0.5=2=8/4$).
+
+\begin{keyresult}
+\textbf{First-order system.} $\tau\,\dot y+y=x$; its Euler simulation is $y[n]=y[n-1]+\frac\Delta\tau(x[n-1]-y[n-1])$, with an error proportional to $\Delta$. The step response reaches $63.2\%$ of its final value at $t=\tau$.
+\end{keyresult}
+
+\section{Communication Use: The Link as a Chain of Systems}
+\label{sec:sy-comm}
+
+A digital link is a series connection. The transmitter turns bits into a waveform $s=\Sys_{\mathrm{T}}\{\text{bits}\}$. The channel (cable, fibre, air) delays, weakens and distorts it: $\Sys_{\mathrm{C}}\{s\}$. The receiver filters and decides. Noise joins at the channel output, so the received signal is
+\[
+  r=\Sys_{\mathrm{C}}\{s\}+n.
+\]
+The noise $n$ is a second \emph{input} to the physical channel, not a function of $s$; Chapters~31 to~33 deal with it. In the simplest channel $\Sys_{\mathrm{C}}$ is a gain $a$ and a delay $\tau_0$, giving $r(t)=a\,s(t-\tau_0)+n(t)$ (Chapter~\ref{ch:time-shifting-scaling-and-reversal}). Treating each block as a system with known properties lets us analyse a long chain one block at a time, which is the use of the next four chapters.
+
+\begin{techstatus}
+\textbf{Systems in software.} Most processing between the antenna and the data is now done as DT systems running on digital hardware: a filter is a difference equation like those of this chapter, evaluated once per sample. The continuous-time parts (antenna, amplifier, converters) are kept as few as possible.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:sy-lab}
+
+\lstinputlisting[caption={Systems as functions: examples, memory, interconnections, a first-order process.},label={lst:sy-systems}]{code/ch10_systems.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+input x[n] = 1,2,3,4,5 then 0;  n = 0 ... 7
+  n                            0       1       2       3       4       5       6       7
+  x                            1       2       3       4       5       0       0       0
+  gain 3                       3       6       9      12      15       0       0       0
+  delay 2                      0       0       1       2       3       4       5       0
+  difference                   1       1       1       1       1      -5       0       0
+  accumulator                  1       3       6      10      15      15      15      15
+  moving average (3)       0.333       1       2       3       4       3   1.667       0
+  squarer                      1       4       9      16      25       0       0       0
+
+Does the output at n = 3 change when only x[2] is changed?
+  gain 3              no
+  delay 2             no
+  difference          yes (has memory)
+  accumulator         yes (has memory)
+  moving average (3)  yes (has memory)
+  squarer             no
+
+cascade of gain 3 and squarer, input 1,2,3:
+  gain then square             9      36      81
+  square then gain             3      12      27
+gain 3 and delay 2 in either order agree: True
+
+tau dy/dt + y = x, unit step input, y(0) = 0
+  t (s)   exact 1-exp(-t/tau)   Euler dt=0.01   Euler dt=0.001
+   0.25        0.39347          0.39654       0.39377
+   0.50        0.63212          0.63583       0.63249
+   1.00        0.86466          0.86738       0.86494
+   2.00        0.98168          0.98241       0.98176
+
+feedback y[n] = x[n] + 0.5 y[n-1], input = unit impulse:
+   [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.01562]
+   powers 0.5^n:            [1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.01562]
+  x[n] + x[n-1]                1       3       5       7       9       5       0
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item A system is a rule $y=\Sys\{x\}$ for turning input signals into output signals; $y(t)$ may depend on the whole input, not only $x(t)$.
+    \item Library: gain, delay, difference, accumulator, moving average, squarer; in continuous time, differentiator, integrator and $\tau\dot y+y=x$.
+    \item Memoryless: $y[n]$ depends only on $x[n]$. Delay, difference, accumulator and moving average have memory.
+    \item Series, parallel and feedback connections; the order of a series connection can matter. Feedback $y[n]=x[n]+ay[n-1]$ unrolls to $\sum a^{k}x[n-k]$.
+    \item Euler simulation of $\tau\dot y+y=x$ has an error proportional to the step $\Delta$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Say which are memoryless: $y[n]=3x[n]$; $y[n]=x[n-1]$; $y[n]=x[n]+x[n+1]$; $y(t)=x(t)^{2}$; $y(t)=\int_{-\infty}^{t}x$.
+
+\exercise[Warm-up] Find the output of the difference and the accumulator for the input $x[n]=2,4,6$ ($n=0,1,2$; zero elsewhere), for $n=0,\ldots,4$.
+
+\exercise[Calculation] Find the moving average (3) of $x[n]=3,6,9,12$ ($n=0,\ldots,3$) for $n=0,\ldots,6$.
+
+\exercise[Calculation] The gain $2$ and the squarer are connected in series, both ways round. Find the output for the constant input $x=3$.
+
+\exercise[Calculation] For $y[n]=x[n]+0.8\,y[n-1]$ with an impulse input, find $y[0],\ldots,y[3]$ and the general formula.
+
+\exercise[Calculation] A stirred tank has volume $2\ \mathrm{m^{3}}$ and flow $0.5\ \mathrm{m^{3}/min}$. Find the time constant and the fraction of a feed step reached after $8$ min.
+
+\exercise[Calculation] A parallel connection of a gain $2$ and a delay $1$ is given $x[n]=1,2,3$ ($n=0,1,2$). Find $y[n]$ for $n=0,\ldots,3$.
+
+\exercise[Concept] Why is the notation $y(t)=\Sys\{x(t)\}$ misleading? Give a system for which $y(3)$ depends on $x(1)$.
+
+\exercise[Concept] Is ``add noise $n(t)$ to the input'' a system with input $x$? Explain.
+
+\exercise[Lab] Change the Euler step in the lab to $\Delta=0.1$ s (still $\tau=0.5$ s) and find the output and error at $t=1$ s.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{10.1:} Memoryless: $3x[n]$ and $x(t)^{2}$. The others use another time: $x[n-1]$, $x[n+1]$, and the integral (which uses the whole past).
+
+\textbf{10.2:} Difference: $2,2,2,-6,0$. Accumulator: $2,6,12,12,12$.
+
+\textbf{10.3:} $y[n]=1,\,3,\,6,\,9,\,7,\,4,\,0$. For example $y[3]=(12+9+6)/3=9$ and $y[4]=(0+12+9)/3=7$.
+
+\textbf{10.4:} Gain then square: $(2\cdot3)^{2}=36$. Square then gain: $2\cdot3^{2}=18$. Different.
+
+\textbf{10.5:} $y[n]=0.8^{n}$: $1,\,0.8,\,0.64,\,0.512$.
+
+\textbf{10.6:} $\tau=V/q=2/0.5=4$ min; after $8$ min the fraction is $1-e^{-2}=0.8647$.
+
+\textbf{10.7:} $y[n]=2x[n]+x[n-1]$: $2,\,5,\,8,\,3$.
+
+\textbf{10.8:} The braces hold the whole signal $x$, not its value at $t$. The delay $y(t)=x(t-2)$ has $y(3)=x(1)$.
+
+\textbf{10.9:} No. The output $x+n$ depends on a second signal $n$ that is not part of $x$; for a fixed $n$ it is a system of $x$ alone, but a different noise gives a different system. Also, the output for $x=0$ is $n\ne0$, so it behaves differently from the examples above.
+
+\textbf{10.10:} With $\Delta=0.1$ the recursion is $y[n]=0.8\,y[n-1]+0.2$ and ten steps give $y(1)=1-0.8^{10}=0.89263$. The exact value is $0.86466$, so the error is $0.02796$: about ten times the error for $\Delta=0.01$ ($0.00272$), as expected.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Systems, memory and interconnections are introduced in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The first-order process is treated, with its engineering examples, in \citet{kreyszig2011}.

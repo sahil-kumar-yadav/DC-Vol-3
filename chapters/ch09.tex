@@ -1,0 +1,292 @@
+\chapter{Time Shifting, Scaling and Reversal}
+\label{ch:time-shifting-scaling-and-reversal}
+
+\begin{prerequisites}
+Chapters~\ref{ch:continuous-time-and-discrete-time-signals} (CT and DT signals), \ref{ch:even-and-odd-signals} (even and odd signals), \ref{ch:energy-and-power-signals} (energy) and~\ref{ch:operations-on-signals} (operations on amplitude); from Volume~2, Chapter~\ref{ch:functions-graphs} (graphs of $f(x-a)$ and $f(ax)$) and Chapter~\ref{ch:integration} (substitution in an integral).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Delay, advance, compress, expand and reverse a signal, in continuous and discrete time, and say what each does to the graph.
+    \item Prove that a shift and a reversal leave the energy unchanged, and that scaling $x(at)$ divides it by $|a|$.
+    \item Sketch $x(at-b)$ correctly, by two different routes, and find where its breakpoints fall.
+    \item Explain downsampling and upsampling of a sequence, and why they are not inverses of each other.
+    \item Relate a delay to a propagation distance and a compression to a bit rate.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Moving the Time Axis}
+\label{sec:ts-why}
+
+Chapter~\ref{ch:operations-on-signals} changed the values of a signal. This chapter changes \emph{when} the values occur. A signal sent through a cable arrives later; a recording played at double speed is squeezed in time; a tape played backwards is reversed. These three operations are called \emph{shifting}, \emph{scaling} and \emph{reversal} of the independent variable. They are the second half of the toolkit for building new signals from old ones, and they are the cause of the most common slips in the whole subject, so we go slowly.
+
+The idea behind all three is one sentence: \emph{replace $t$ by something else inside the function}. The function (the rule) is untouched; only the input it is given changes. Volume~2, Chapter~\ref{ch:functions-graphs} showed the same idea for graphs of ordinary functions.
+
+\section{Time Shifting}
+\label{sec:ts-shift}
+
+\textbf{The problem it solves.} A signal leaves the transmitter at one time and reaches the receiver at a later time. We need a formula for ``the same signal, but later''.
+
+\textbf{Definition.} The \emph{shifted} signal is $y(t)=x(t-t_0)$ for a constant $t_0$. If $t_0>0$ the signal is \emph{delayed} by $t_0$ seconds; if $t_0<0$ it is \emph{advanced}. In discrete time, $y[n]=x[n-k]$ with an integer $k$.
+
+\textbf{Derivation: why $t-t_0$ delays.} The value that $x$ takes at time $\tau$ appears in $y$ when the argument $t-t_0$ equals $\tau$, that is at $t=\tau+t_0$. So every feature of $x$ moves \emph{later} by $t_0$ when $t_0>0$, even though the minus sign makes this look backwards. In particular the peak at $\tau=0$ moves to $t=t_0$.
+
+\textbf{Numerical example.} Let $x(t)=\tri(t)=1-|t|$ for $|t|\le1$ and $0$ otherwise (Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}), with its peak $1$ at $t=0$ and support $[-1,1]$. The lab gives for $x(t-2)$ the values $0,\,0,\,0,\,0,\,0.50,\,1.00,\,0.50,\,0$ at $t=-2,-1,0,1,1.5,2,2.5,3$: the peak is now at $t=2$ and the support is $[1,3]$. For $x(t+1)$ the peak is at $t=-1$ (value $1.00$ at $t=-1$): an advance by $1$.
+
+\textbf{Discrete time.} For $x[n]=1,2,\ldots,8$ on $n=0,\ldots,7$, the lab gives
+\begin{center}
+\begin{tabular}{lrrrrrrrrrrrrr}
+\toprule
+$n$ & $-3$&$-2$&$-1$&$0$&$1$&$2$&$3$&$4$&$5$&$6$&$7$&$8$&$9$\\
+\midrule
+$x[n]$ &0&0&0&1&2&3&4&5&6&7&8&0&0\\
+$x[n-2]$ &0&0&0&0&0&1&2&3&4&5&6&7&8\\
+$x[n+3]$ &1&2&3&4&5&6&7&8&0&0&0&0&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The row $x[n-2]$ is the original moved two places to the right.
+
+\textbf{Derivation: a shift keeps the energy.} Substitute $u=t-t_0$, so $du=dt$ and the limits stay $\pm\infty$:
+\[
+  E_{y}=\int_{-\infty}^{\infty}|x(t-t_0)|^{2}dt=\int_{-\infty}^{\infty}|x(u)|^{2}du=\Ex{}.
+\]
+The lab confirms: $x(t-2)$ has energy $0.66667$, the same as $x(t)$, ratio $1.0000$. \emph{Agreed.} This is obvious in words: delaying a signal does not change how much of it there is.
+
+\begin{keyresult}
+\textbf{Shift.} $y(t)=x(t-t_0)$ is $x$ delayed by $t_0$ (advanced if $t_0<0$); $y[n]=x[n-k]$ likewise. The energy and the power are unchanged.
+\end{keyresult}
+
+\begin{chemlens}
+Fluid in a long pipe in plug flow reaches the outlet unchanged after a \emph{dead time} $L/v$ (length over speed). The outlet concentration is $c_{\text{in}}(t-L/v)$, a pure shift. \emph{Where the analogy fails:} a real pipe also mixes the fluid axially (dispersion), so the pulse arrives spread out; the mathematical shift moves the signal without changing its shape.
+\end{chemlens}
+
+\section{Time Scaling}
+\label{sec:ts-scale}
+
+\textbf{The problem it solves.} A pulse sent twice as fast occupies half the time; a recording slowed to half speed occupies twice the time. We need the formula and its effect on energy.
+
+\textbf{Definition.} The \emph{time-scaled} signal is $y(t)=x(at)$ with a constant $a>0$. If $a>1$ the signal is \emph{compressed} (it happens faster); if $0<a<1$ it is \emph{expanded} (slower). The amplitude values are the same; only the time at which each occurs changes.
+
+\textbf{Derivation: where does a feature go?} The value $x(\tau)$ appears in $y$ when $at=\tau$, that is at $t=\tau/a$. So the point at $\tau$ moves to $\tau/a$: for $a=2$ every point moves halfway towards $t=0$. The peak at $t=0$ stays at $0$, and the support $[-1,1]$ of the triangle becomes $[-\tfrac12,\tfrac12]$.
+
+\textbf{Derivation: the energy.} Put $u=at$, so $dt=du/a$ for $a>0$:
+\[
+  E_{y}=\int_{-\infty}^{\infty}|x(at)|^{2}dt=\frac1a\int_{-\infty}^{\infty}|x(u)|^{2}du=\frac{\Ex{}}{a}.
+\]
+For negative $a$ the same steps give $\Ex{}/|a|$.
+
+\textbf{Numerical example.} For $\tri(t)$, $\Ex{}=\tfrac23=0.66667$. The lab gives $E=0.33333$ for $x(2t)$ (ratio $0.5000$) and $E=1.33333$ for $x(t/2)$ (ratio $2.0000$).
+
+\textbf{Sanity check.} Compression by $2$ keeps the amplitudes but halves the duration, so half the area under $|x|^{2}$ remains: $0.5\Ex{}$. Expansion by $2$ keeps the amplitudes and doubles the duration: $2\Ex{}$. \emph{Agreed.}
+
+\textbf{Periodic signals.} If $x$ has period $T_0$ then $x(at)$ repeats when $at$ advances by $T_0$, that is when $t$ advances by $T_0/a$. For $\cos(2\pi\cdot3t)$ ($T_0=\tfrac13$ s) scaling by $a=2$ gives the period $0.16667=T_0/2$ and $a=\tfrac12$ gives $0.66667=2T_0$ (lab; the largest gap over a period is below $10^{-14}$). Compressing in time raises the frequency in proportion.
+
+\textbf{Discrete time.} In discrete time the signal exists only at integers (Chapter~\ref{ch:continuous-time-and-discrete-time-signals}), so $x[an]$ makes sense only if $an$ is an integer for every integer $n$. Two cases are used.
+\begin{itemize}
+    \item \emph{Downsampling} by $2$: $y[n]=x[2n]$ keeps every second sample. For $x=1,\ldots,8$ the lab gives $y=1,3,5,7$ for $n=0,\ldots,3$. Half of the information is discarded.
+    \item \emph{Upsampling} by $2$: $y[n]=x[n/2]$ for even $n$ and $y[n]=0$ for odd $n$ (we must put \emph{something} at the new places; zero is the usual choice). The lab gives $1,0,2,0,3,0,\ldots,8,0$ for $n=0,\ldots,15$.
+\end{itemize}
+Downsampling the upsampled sequence returns $x$ exactly (lab: \texttt{True}). Upsampling the downsampled sequence does \emph{not}: it gives $1,0,3,0,5,0,7,0$, not $x$, because the samples that were thrown away are gone. For a discrete cosine, $y[n]=x[2n]=\cos(2\Omega n)$ if $x[n]=\cos(\Omega n)$, so downsampling doubles the frequency in rad/sample; this has a consequence in Chapters~22 and~23.
+
+\begin{keyresult}
+\textbf{Scaling.} $y(t)=x(at)$, $a>0$, compresses for $a>1$ and expands for $a<1$; energy becomes $\Ex{}/a$ and a period $T_0$ becomes $T_0/a$. In discrete time, downsampling $x[2n]$ discards samples; upsampling inserts zeros. Neither undoes the other in general.
+\end{keyresult}
+
+\section{Time Reversal}
+\label{sec:ts-reverse}
+
+\textbf{Definition.} The \emph{reversed} signal is $y(t)=x(-t)$ (and $y[n]=x[-n]$): the graph is mirrored about the vertical axis. It is the scaling $a=-1$.
+
+\textbf{Derivation.} The value at $t=\tau$ moves to $t=-\tau$. A peak at $t=2$ lands at $t=-2$. A signal that is unchanged by reversal is \emph{even}, and one that only changes sign is \emph{odd} (Chapter~\ref{ch:even-and-odd-signals}); the even part $\tfrac12[x(t)+x(-t)]$ is built from the signal and its reversal. For the sequence of the lab the row $x[-n]$ is $4,3,2,1$ at $n=-3,\ldots,0$ and $0$ afterwards: the numbers $x[0],\ldots,x[3]$ now sit at $n=0,\ldots,-3$.
+
+\textbf{Energy.} $E_y=\int|x(-t)|^{2}dt$; with $u=-t$ the limits swap and the sign of $dt$ cancels it, so $E_y=\Ex{}$ (lab: $0.66667$).
+
+\textbf{Reversal about another point.} $x(t_0-t)=x\bigl(-(t-t_0)\bigr)$ is the reversal of $x$ followed by a delay by $t_0$. If $x$ has its peak at $0$, then $x(t_0-t)$ has its peak at $t=t_0$.
+
+\begin{keyresult}
+\textbf{Reversal.} $y(t)=x(-t)$ mirrors the graph about $t=0$ and leaves energy unchanged. Even signals are their own reversal.
+\end{keyresult}
+
+\section{Combining the Operations: \texorpdfstring{$x(at-b)$}{x(at-b)}}
+\label{sec:ts-combine}
+
+\textbf{The problem it solves.} Real problems mix the operations: a delayed, compressed pulse. The mistake that most often costs marks is the order, so we derive a rule instead of memorising one.
+
+\textbf{Derivation.} Write the argument as $at-b=a\bigl(t-\tfrac ba\bigr)$. This gives two correct routes to $y(t)=x(at-b)$, with $a>0$.
+
+\emph{Route 1 (delay, then scale).} First form $v(t)=x(t-b)$, a delay by $b$. Then $y(t)=v(at)=x(at-b)$: compress by $a$.
+
+\emph{Route 2 (scale, then delay).} First form $w(t)=x(at)$. Then $y(t)=w\bigl(t-\tfrac ba\bigr)=x\bigl(a(t-\tfrac ba)\bigr)=x(at-b)$: delay by $b/a$, \emph{not} by $b$.
+
+The two routes differ in how far to delay because the compression has already shrunk the time axis. The wrong order is to scale first and then delay by $b$: that gives $x\bigl(a(t-b)\bigr)=x(at-ab)$, a different signal.
+
+\textbf{Numerical example.} Take $x=\tri$ and $y(t)=x(2t-3)$. Here $a=2$, $b=3$. The support $|2t-3|\le1$ gives $1\le t\le2$ and the peak ($2t-3=0$) is at $t=1.5$. Route 1: delay to a peak at $3$, then compress by $2$ about $t=0$: the peak moves to $3/2$. Route 2: compress to a peak at $0$ with support $[-\tfrac12,\tfrac12]$, then delay by $b/a=1.5$: the peak is at $1.5$ and the support is $[1,2]$. The lab compares the three formulas on a grid of $801$ times and finds a largest difference of $0$; the grid shows $y$ non-zero for $1.01<t<1.99$ (the grid spacing is $0.01$) with the peak $1.00$ at $t=1.50$. The wrong order $x(2(t-3))$ has its peak at $t=3.00$, a different signal.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\textwidth,height=5.0cm,xlabel={$t$},xmin=-1.5,xmax=4.5,ymin=-0.1,ymax=1.2,
+  xtick={-1,0,1,1.5,2,3,4},ytick={0,0.5,1},grid=both,
+  legend columns=4,legend style={font=\scriptsize,at={(0.5,1.03)},anchor=south}]
+\addplot[black,dotted,very thick] coordinates {(-1,0)(0,1)(1,0)};
+\addlegendentry{$x(t)$}
+\addplot[blue!70!black,dashed,thick] coordinates {(2,0)(3,1)(4,0)};
+\addlegendentry{$x(t-3)$}
+\addplot[green!50!black,dashed,thick] coordinates {(-0.5,0)(0,1)(0.5,0)};
+\addlegendentry{$x(2t)$}
+\addplot[red!70!black,very thick] coordinates {(1,0)(1.5,1)(2,0)};
+\addlegendentry{$x(2t-3)$}
+\end{axis}
+\end{tikzpicture}
+\caption{Two routes to $x(2t-3)$ (red). Route 1: delay $x$ by $3$ (blue), then compress by $2$. Route 2: compress $x$ by $2$ (green), then delay by $1.5$.}
+\label{fig:ts-combine}
+\end{figure}
+
+\begin{workedexample}[A reversed, compressed pulse]
+Sketch $y(t)=x(1-2t)$ for the triangle $x=\tri$. \emph{Solution.} Write $1-2t=-2\bigl(t-\tfrac12\bigr)$: the signal is compressed by $2$, reversed, and delayed by $\tfrac12$. The support $|1-2t|\le1$ gives $0\le t\le1$ and the peak ($1-2t=0$) is at $t=0.5$. Check: $y(0.25)=x(0.5)=0.5$ and $y(0.75)=x(-0.5)=0.5$. The lab gives peak $1.00$ at $t=0.50$ and $y(0.25)=y(0.75)=0.50$ (on the grid the support shows as $0.01<t<0.99$). Because the triangle is even, the reversal is invisible here; with an asymmetric signal it would show (\cref{fig:ts-four}).
+\end{workedexample}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,at={(0cm,0cm)},anchor=north west,width=6.2cm,height=3.3cm,title={\small (a) $q(t)$},xmin=-3,xmax=4,ymin=-0.1,ymax=1.3,
+  xtick={-2,0,2,4},ytick={0,1},grid=both,tick label style={font=\scriptsize}]
+\addplot[black,very thick] coordinates {(-1,0)(0,1)(2,0)};
+\end{axis}
+\begin{axis}[name=b,at={(7.3cm,0cm)},anchor=north west,width=6.2cm,height=3.3cm,title={\small (b) delay: $q(t-2)$},xmin=-3,xmax=4,ymin=-0.1,ymax=1.3,
+  xtick={-2,0,2,4},ytick={0,1},grid=both,tick label style={font=\scriptsize}]
+\addplot[blue!70!black,very thick] coordinates {(1,0)(2,1)(4,0)};
+\end{axis}
+\begin{axis}[name=c,at={(0cm,-4.8cm)},anchor=north west,width=6.2cm,height=3.3cm,title={\small (c) compress: $q(2t)$},xmin=-3,xmax=4,ymin=-0.1,ymax=1.3,
+  xtick={-2,0,2,4},ytick={0,1},grid=both,tick label style={font=\scriptsize}]
+\addplot[green!50!black,very thick] coordinates {(-0.5,0)(0,1)(1,0)};
+\end{axis}
+\begin{axis}[name=d,at={(7.3cm,-4.8cm)},anchor=north west,width=6.2cm,height=3.3cm,title={\small (d) reverse: $q(-t)$},xmin=-3,xmax=4,ymin=-0.1,ymax=1.3,
+  xtick={-2,0,2,4},ytick={0,1},grid=both,tick label style={font=\scriptsize}]
+\addplot[red!70!black,very thick] coordinates {(-2,0)(0,1)(1,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{An asymmetric signal $q$ (steep on the left, gentle on the right) and its delay, compression and reversal. Reversal swaps the steep and the gentle side.}
+\label{fig:ts-four}
+\end{figure}
+
+\begin{commonmistake}
+Reading $x(t-2)$ as ``move left by $2$''. The peak of $x(t-2)$ is at $t=2$, to the \emph{right} (later). A second error is delaying by $b$ after scaling when the argument is $at-b$; the delay is $b/a$. When in doubt, solve for the breakpoints: set the argument equal to the breakpoint of $x$ and solve for $t$.
+\end{commonmistake}
+
+\section{Communication Use: Delay, Echo and Speed}
+\label{sec:ts-comm}
+
+\paragraph{Propagation delay.} A signal $s(t)$ sent over a distance $d$ at speed $v$ arrives as $r(t)=s(t-d/v)$. In air or vacuum $v\approx3\times10^{8}$ m/s; in an optical fibre the speed is about $2\times10^{8}$ m/s (the refractive index of glass is about $1.5$). For $d=3$ km the delay is $10.0\ \mu$s in air and $15.0\ \mu$s in fibre (lab). At a symbol rate of $1$ Mbaud ($\Ts{}=1\ \mu$s) the fibre delay is $15$ symbol intervals. The receiver must therefore find out \emph{when} each symbol begins; this \emph{timing recovery} problem is treated in later volumes.
+
+\paragraph{Echoes.} If the signal reaches the receiver by two paths with delays $\tau_1<\tau_2$, then $r(t)=\alpha_1 s(t-\tau_1)+\alpha_2 s(t-\tau_2)$: a sum of shifted and scaled copies, built with the operations of this and the last chapter. Chapter~14 shows that this is one of the simplest models of a channel.
+
+\paragraph{Speeding up.} A rectangular pulse of height $A=2$ V and width $T_{\mathrm b}=1$ ms carries one bit, so the rate is $1000$ bit/s and $\Eb{}=A^{2}T_{\mathrm b}=4\times10^{-3}$ V$^{2}$s. Compressing by $a=2$ gives pulses of width $0.5$ ms: the rate becomes $2000$ bit/s and, by the scaling rule, the energy per bit becomes $2\times10^{-3}$ V$^{2}$s (lab). Speeding up a link at the same amplitude halves the energy of each bit, the trade-off already met in Chapter~\ref{ch:energy-and-power-signals}.
+
+\begin{techstatus}
+\textbf{Latency.} The delay of a link sets a floor for how fast a reply can return. A one-way fibre path of $1000$ km has a delay of $5$ ms (at $2\times10^{8}$ m/s), so a round trip cannot be faster than $10$ ms whatever the equipment. This physical delay is part of the latency targets that cellular standards quote \citep{itu2160}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ts-lab}
+
+\lstinputlisting[caption={Shifting, scaling and reversing signals.},label={lst:ts-shift}]{code/ch09_shift_scale_reverse.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x(t) = tri(t).  Values of x(t - 2) and x(t + 1):
+  t              -2.0    -1.0     0.0     1.0     1.5     2.0     2.5     3.0
+  x(t - 2)       0.00    0.00    0.00    0.00    0.50    1.00    0.50    0.00
+  x(t + 1)       0.00    1.00    0.00    0.00    0.00    0.00    0.00    0.00
+
+Energy of tri(t): 0.66667  (2/3 = 0.66667)
+  x(t)      E = 0.66667   ratio to E(x) = 1.0000
+  x(t - 2)  E = 0.66667   ratio to E(x) = 1.0000
+  x(-t)     E = 0.66667   ratio to E(x) = 1.0000
+  x(2t)     E = 0.33333   ratio to E(x) = 0.5000
+  x(t/2)    E = 1.33333   ratio to E(x) = 2.0000
+
+y(t) = x(2t - 3):  largest difference between the three routes 0.0e+00, 0.0e+00
+  non-zero for 1.01 < t < 1.99, peak 1.00 at t = 1.50
+  wrong order x(2(t - 3)) has its peak at t = 3.00
+
+y(t) = x(1 - 2t): non-zero on the grid for 0.01 < t < 0.99, peak 1.00 at t = 0.50; y(0.25) = 0.50, y(0.75) = 0.50
+
+x[n], n = -3 ... 9:
+  n            -3  -2  -1   0   1   2   3   4   5   6   7   8   9
+  x[n]          0   0   0   1   2   3   4   5   6   7   8   0   0
+  x[n - 2]      0   0   0   0   0   1   2   3   4   5   6   7   8
+  x[n + 3]      1   2   3   4   5   6   7   8   0   0   0   0   0
+  x[-n]         4   3   2   1   0   0   0   0   0   0   0   0   0
+downsample y[n] = x[2n]  (n = 0..3): [1, 3, 5, 7]
+upsample   y[n] = x[n/2] (n = 0..15): [1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0]
+down(up(x)) = x ? True
+up(down(x)) = [1, 0, 3, 0, 5, 0, 7, 0]  (not x)
+cos(2 pi 3 (a t)) with a = 2: period 0.16667 = T0/a, gap 7.4e-15
+cos(2 pi 3 (a t)) with a = 0.5: period 0.66667 = T0/a, gap 3.8e-15
+
+delay over 3 km: air 10.0 us, fibre 15.0 us
+at 1 Mbaud (Ts = 1 us) the fibre delay is 15.0 symbol intervals
+pulse of width 1.0 ms: rate 1000 bit/s, Eb = 0.0040 V^2 s
+pulse of width 0.5 ms: rate 2000 bit/s, Eb = 0.0020 V^2 s
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $x(t-t_0)$ delays by $t_0$ (the peak at $0$ moves to $t_0$); $x(-t)$ mirrors the graph; $x(at)$ compresses by $a$ and divides energy by $|a|$.
+    \item Shift and reversal keep the energy; a period $T_0$ becomes $T_0/a$ under $x(at)$.
+    \item $x(at-b)=x\bigl(a(t-b/a)\bigr)$: scale by $a$, then delay by $b/a$; or delay by $b$, then scale by $a$. Solving for the breakpoints avoids order errors.
+    \item Downsampling $x[2n]$ drops samples; upsampling inserts zeros; down(up) is the identity but up(down) is not.
+    \item Delay $=d/v$; compressing pulses by $2$ doubles the rate and halves $\Eb{}$ at the same amplitude.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] The triangle $\tri(t)$ has its peak at $t=0$ and support $[-1,1]$. Give the peak position and the support of $\tri(t-4)$ and of $\tri(t+0.5)$.
+
+\exercise[Warm-up] Give the peak position and support of $\tri(3t)$ and of $\tri(t/4)$.
+
+\exercise[Calculation] The pulse $x(t)=5$ for $0\le t\le2$ (zero elsewhere) has energy $50$. Find the energy of $x(t-7)$, $x(4t)$ and $x(-t)$.
+
+\exercise[Calculation] Sketch $y(t)=x(3-t)$ for the triangle $\tri$. Find the support and the peak position.
+
+\exercise[Calculation] For $x=\tri$ find the support and peak of $y(t)=x(3t-6)$ by both routes of Section~\ref{sec:ts-combine}.
+
+\exercise[Calculation] Given $x[n]=1,2,3,4$ for $n=0,\ldots,3$ (zero elsewhere), list $x[n-1]$, $x[2n]$ and the upsampled sequence $x[n/2]$ for $n=0,\ldots,7$.
+
+\exercise[Calculation] A signal of frequency $0.2$ Hz is compressed by $a=5$. Find the new period and frequency.
+
+\exercise[Calculation] A $2.5$ km fibre ($v=2\times10^{8}$ m/s) carries symbols at $4$ Mbaud. How many symbol intervals is the delay?
+
+\exercise[Concept] Why is $\sum_{n}x[2n]$ in general not equal to half of $\sum_{n}x[n]$? Give a small example.
+
+\exercise[Lab] Change the lab so that $x$ is the asymmetric signal $q$ of \cref{fig:ts-four}, and verify that $q(-t)$ has the same energy as $q(t)$ but has its steep side on the right.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{9.1:} $\tri(t-4)$: peak at $4$, support $[3,5]$. $\tri(t+0.5)$: peak at $-0.5$, support $[-1.5,0.5]$.
+
+\textbf{9.2:} $\tri(3t)$: peak at $0$, support $[-\tfrac13,\tfrac13]$. $\tri(t/4)$: peak at $0$, support $[-4,4]$.
+
+\textbf{9.3:} $x(t-7)$: $50$. $x(4t)$: $50/4=12.5$. $x(-t)$: $50$.
+
+\textbf{9.4:} $3-t=-(t-3)$: reverse, then delay by $3$. Support $|3-t|\le1$ gives $2\le t\le4$; peak at $3-t=0$, $t=3$.
+
+\textbf{9.5:} Support $|3t-6|\le1$ gives $\tfrac53\le t\le\tfrac73$; peak at $t=2$. Route 1: delay by $6$ (peak at $6$), then compress by $3$ (peak at $2$). Route 2: compress by $3$ (support $[-\tfrac13,\tfrac13]$), then delay by $6/3=2$: support $[\tfrac53,\tfrac73]$, peak at $2$. The routes agree.
+
+\textbf{9.6:} $x[n-1]$: $0,1,2,3,4,0,0,0$. $x[2n]$: $1,3,0,0,\ldots$ (that is $x[0]=1$, $x[2]=3$, then $0$). Upsampled $x[n/2]$: $1,0,2,0,3,0,4,0$.
+
+\textbf{9.7:} $T_0=5$ s, new period $1$ s, new frequency $1$ Hz.
+
+\textbf{9.8:} Delay $=2500/(2\times10^{8})=12.5\ \mu$s; the symbol interval is $0.25\ \mu$s; so $50$ symbol intervals.
+
+\textbf{9.9:} Downsampling throws away the odd-numbered samples. For $x=1,2,3,4$: $\sum x[n]=10$, but $\sum x[2n]=x[0]+x[2]=4\ne5$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Shifting, scaling and reversal are treated carefully in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. Downsampling and upsampling return in Volume~4 and in the multirate parts of later volumes.

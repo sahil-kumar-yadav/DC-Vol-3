@@ -1,0 +1,247 @@
+\chapter{Linear and Nonlinear Systems}
+\label{ch:linear-and-nonlinear-systems}
+
+\begin{prerequisites}
+Chapters~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} (impulse and sifting), \ref{ch:operations-on-signals} (sums, products and the energy of a sum) and~\ref{ch:introduction-to-systems} (systems and the library of examples); from Volume~2, Chapter~\ref{ch:trigonometry-angles} (double-angle and angle-sum identities) and Chapter~\ref{ch:differentiation} (the slope of a curve).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item State additivity, homogeneity and superposition, and show that a linear system maps zero to zero.
+    \item Test a system for linearity by a proof or by a single counterexample.
+    \item Explain why $y=x+1$ is \emph{not} a linear system although its graph is a straight line.
+    \item Use superposition to build the output for a complicated input from the outputs for simple ones.
+    \item Show, with trigonometry, that a nonlinear system creates frequencies that were not in its input.
+    \item Say how a nonlinear process is treated as linear for small deviations.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Why Linearity Is the Most Useful Property}
+\label{sec:ln-why}
+
+To know a system's output for \emph{every} input we would, in principle, have to try every input, and there are infinitely many. Linearity breaks that impossible job into a finite one. If a system is linear, the output for a sum of inputs is the sum of the outputs, and the output for a scaled input is the scaled output. Then it is enough to know the response to a few simple inputs: any input that can be written as a sum of these simple inputs is handled at once. Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} showed that every sequence is a sum of impulses; this chapter explains why that is so valuable.
+
+Linearity is also the dividing line in practice. A linear amplifier brings a signal up in size without changing its shape; a nonlinear one distorts it. A communication engineer spends much effort making the parts of a link linear where it matters, and understanding what goes wrong when they are not.
+
+\section{Definition of Linearity}
+\label{sec:ln-def}
+
+\textbf{The problem it solves.} We need a precise, testable meaning for ``the system does not distort''.
+
+\begin{definition}[Linear system]
+A system $\Sys$ is \emph{linear} if for all input signals $x_1,x_2$ and all constants $a,b$ (real or complex)
+\begin{equation}
+  \Sys\{a\,x_1+b\,x_2\}=a\,\Sys\{x_1\}+b\,\Sys\{x_2\}.
+  \label{eq:ln-super}
+\end{equation}
+This is the \emph{principle of superposition}. It combines two requirements: \emph{additivity}, $\Sys\{x_1+x_2\}=\Sys\{x_1\}+\Sys\{x_2\}$ (take $a=b=1$), and \emph{homogeneity} (or \emph{scaling}), $\Sys\{a\,x\}=a\,\Sys\{x\}$ (take $b=0$).
+\end{definition}
+
+Applying the rule repeatedly extends it to any finite sum: $\Sys\{\sum_i a_ix_i\}=\sum_ia_i\Sys\{x_i\}$. For an infinite sum (an integral or an infinite series) one also needs the system to be well behaved; all the systems of this volume are, and we use the extension without proof.
+
+\paragraph{A linear system maps zero to zero.} Put $x=0$ and $a=0$ in homogeneity: $\Sys\{0\}=\Sys\{0\cdot x\}=0\cdot\Sys\{x\}=0$. So a system whose output is non-zero when the input is zero cannot be linear. This is the quickest test, and it catches the offset below.
+
+\begin{keyresult}
+\textbf{Linearity.} $\Sys\{a x_1+b x_2\}=a\Sys\{x_1\}+b\Sys\{x_2\}$ for all signals and all constants. Consequence: $\Sys\{0\}=0$. To \emph{prove} linearity, show the equality for arbitrary $x_1,x_2,a,b$. To \emph{disprove} it, one counterexample is enough.
+\end{keyresult}
+
+\section{Testing Systems}
+\label{sec:ln-test}
+
+\paragraph{Proof for the moving average.} Let $y_i=\Sys\{x_i\}$ with $y_i[n]=\tfrac13(x_i[n]+x_i[n-1]+x_i[n-2])$, and let $x=ax_1+bx_2$. Then
+\begin{align*}
+  \Sys\{x\}[n]&=\tfrac13\bigl(x[n]+x[n-1]+x[n-2]\bigr) &&\text{(definition)}\\
+  &=\tfrac13\Bigl(a\bigl(x_1[n]+x_1[n-1]+x_1[n-2]\bigr)\\&\qquad+b\bigl(x_2[n]+x_2[n-1]+x_2[n-2]\bigr)\Bigr) &&\text{(insert }x)\\
+  &=a\,y_1[n]+b\,y_2[n]. &&\text{(regroup)}
+\end{align*}
+The same three steps prove linearity for the gain, the delay, the difference and the accumulator, because each output is a fixed weighted sum of input values, with weights that do not depend on the input.
+
+\paragraph{Counterexample for the squarer.} $y[n]=x^{2}[n]$. Take $x_1=x_2=1$ at a single time. Then $\Sys\{x_1+x_2\}=2^{2}=4$ but $\Sys\{x_1\}+\Sys\{x_2\}=1+1=2$. Additivity fails, so the squarer is not linear. In general $(x_1+x_2)^{2}=x_1^{2}+2x_1x_2+x_2^{2}$: the cross term $2x_1x_2$ is exactly the cross term met in the energy of a sum (Chapter~\ref{ch:operations-on-signals}). It is the mark of a nonlinear system: the output contains products of input values.
+
+\paragraph{Offset: a straight line that is not linear.} The system $y=x+1$ plots as a straight line, yet $\Sys\{0\}=1\ne0$, so it is not linear. The same applies to $y=kx+c$ for any $c\ne0$. In everyday language a straight line is ``linear''; in systems language only $y=kx$ qualifies. Check with two inputs: $\Sys\{x_1\}+\Sys\{x_2\}=(x_1+1)+(x_2+1)=x_1+x_2+2$, while $\Sys\{x_1+x_2\}=x_1+x_2+1$. The extra $1$ is why.
+
+\begin{commonmistake}
+Calling $y=2x+3$ linear because ``it is a straight line''. It fails $\Sys\{0\}=0$ and additivity. It is \emph{affine}. The fix is to separate the constant: treat $3$ as an offset added to the output of the linear system $y=2x$.
+\end{commonmistake}
+
+\paragraph{Numerical test.} The lab picks $2000$ random pairs of length-$12$ inputs and random constants $a,b$, and records the largest value of $|\Sys\{ax_1+bx_2\}-a\Sys\{x_1\}-b\Sys\{x_2\}|$:
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+system & largest violation & verdict\\
+\midrule
+gain $3$ & $7.1\times10^{-15}$ & linear\\
+delay $1$ & $0$ & linear\\
+difference & $3.6\times10^{-15}$ & linear\\
+accumulator & $1.1\times10^{-14}$ & linear\\
+moving average (3) & $1.8\times10^{-15}$ & linear\\
+squarer & $115.7$ & not linear\\
+offset $x+1$ & $4.84$ & not linear\\
+clipper at $\pm1$ & $2.99$ & not linear\\
+absolute value & $20.27$ & not linear\\
+rounding to integer & $2.34$ & not linear\\
+cubic $x+0.1x^{3}$ & $98.39$ & not linear\\
+times $\cos(0.5n)$ & $1.8\times10^{-15}$ & linear\\
+\bottomrule
+\end{tabular}
+\end{center}
+The gap between rounding-sized numbers ($10^{-14}$ and below) and large ones is clear. A caution: a numerical test with random inputs can only \emph{fail to find} a violation; it supports linearity but does not prove it. The proofs above do. The clipper and the rounding device are the amplitude limiter and the quantiser of Chapter~\ref{ch:analog-and-digital-waveforms}: a quantiser is nonlinear, which is why quantisation error has to be analysed statistically (Volume~4). The last row, multiplication by a fixed cosine, is linear; we return to it in Section~\ref{sec:ln-new-freq}.
+
+\begin{sanitycheck}
+Two quick checks of the table. (i) The squarer with the hand counterexample: $4$ against $2$ differ by $2$, and with random inputs of size up to $3$ the violation grows to $115.7$. \emph{Agreed in direction.} (ii) For the offset $y=x+1$ with $a=b=1$ the exact violation is $|(x_1+x_2+1)-(x_1+1)-(x_2+1)|=1$ for any inputs, and with general $a,b$ it is $|1-a-b|$ at each time, which for constants up to $\pm2$ is at most $5$; the lab's $4.84$ is just under that bound. \emph{Agreed.}
+\end{sanitycheck}
+
+\section{Superposition at Work}
+\label{sec:ln-use}
+
+\textbf{The problem it solves.} Given only the response to a very simple input, find the response to a complicated one.
+
+\textbf{Derivation.} Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} showed that every sequence is a sum of scaled, shifted impulses, $x[n]=\sum_k x[k]\,\delta[n-k]$. If $\Sys$ is linear, apply equation \eqref{eq:ln-super} to this sum, term by term:
+\[
+  y[n]=\Sys\Bigl\{\sum_{k}x[k]\,\delta[\,\cdot-k\,]\Bigr\}[n]=\sum_{k}x[k]\,\Sys\{\delta[\,\cdot-k\,]\}[n].
+\]
+The outputs $\Sys\{\delta[\cdot-k]\}$ are the responses to the impulses placed at each time $k$; the constants $x[k]$ are the weights.
+
+\textbf{Numerical example.} For the moving average (3), the response to a unit impulse at $n=0$ is $\tfrac13,\tfrac13,\tfrac13,0,0,0$ for $n=0,\ldots,5$. The input $x=2,-1,3$ at $n=0,1,2$ is $2\delta[n]-\delta[n-1]+3\delta[n-2]$. Adding the three shifted, scaled responses, the lab gives $0.6667,\ 0.3333,\ 1.3333,\ 0.6667,\ 1.0,\ 0.0$, the same as computing the moving average directly. \emph{Agreed.} By hand at $n=2$: $\tfrac13(3-1+2)=1.3333$; at $n=4$: $\tfrac13(3)=1.0$.
+
+\begin{keyresult}
+\textbf{Superposition.} For a linear system the response to $\sum_kx[k]\delta[n-k]$ is $\sum_kx[k]\times\bigl(\text{response to }\delta[n-k]\bigr)$. Knowing the responses to impulses at every time gives the output for every input.
+\end{keyresult}
+
+At this point a large amount of information is still needed: a separate response for each position $k$. Chapter~\ref{ch:time-invariant-and-time-varying-systems} introduces the property that reduces this to a \emph{single} response, and Chapter~\ref{ch:linear-time-invariant-systems} onwards builds on it.
+
+\begin{chemlens}
+Process engineers use superposition without naming it. A pilot-plant \emph{step test} (change a feed by a small amount and record the response) predicts the response to any small sequence of changes by adding scaled, delayed step responses. \emph{Where the analogy fails:} the plant is only approximately linear. For a nonlinear process $y=f(x)$ the slope $f'(x_0)$ at an operating point $x_0$ gives $f(x_0+\delta)\approx f(x_0)+f'(x_0)\,\delta$: the \emph{deviation} is linear in the input deviation, for small $\delta$ only. For the squarer at $x_0=3$ the slope is $6$, so $f(3.1)\approx9+0.6=9.6$ while the exact value is $9.61$: close for a small step, increasingly wrong for a large one.
+\end{chemlens}
+
+\section{Nonlinear Systems Create New Frequencies}
+\label{sec:ln-new-freq}
+
+\textbf{The problem it solves.} An amplifier that is slightly nonlinear distorts what it carries. We want to see \emph{how} the distortion shows up, using only trigonometry.
+
+\textbf{Derivation: a cubic amplifier.} Suppose an amplifier gives $y=x+a_3x^{3}$ with a small $a_3$. For the input $x=\cos\theta$ we need $\cos^{3}\theta$. Start from $\cos3\theta=\cos(2\theta+\theta)$ and the identities of Volume~2:
+\begin{align*}
+  \cos3\theta&=\cos2\theta\cos\theta-\sin2\theta\sin\theta &&\text{(angle sum)}\\
+  &=(2\cos^{2}\theta-1)\cos\theta-2\sin^{2}\theta\cos\theta &&(\cos2\theta=2\cos^{2}\theta-1,\ \sin2\theta=2\sin\theta\cos\theta)\\
+  &=(2c^{2}-1)c-2(1-c^{2})c &&(c=\cos\theta,\ \sin^{2}\theta=1-c^{2})\\
+  &=4c^{3}-3c.
+\end{align*}
+Solving for $c^{3}$, $\cos^{3}\theta=\tfrac14\cos3\theta+\tfrac34\cos\theta$. Hence
+\begin{equation}
+  y=\cos\theta+a_3\cos^{3}\theta=\Bigl(1+\tfrac34a_3\Bigr)\cos\theta+\tfrac14a_3\cos3\theta.
+  \label{eq:ln-cubic}
+\end{equation}
+
+\textbf{Interpretation and numerical example.} With $\theta=2\pi ft$, the output contains the input frequency $f$ (slightly changed in amplitude) and a \emph{new} component at $3f$, the \emph{third harmonic}, which was absent from the input. For $a_3=0.1$ and $f=1$ Hz: $y=1.0750\cos(2\pi t)+0.0250\cos(2\pi\cdot3t)$; over $1001$ test times the lab finds a largest difference of $2.2\times10^{-16}$ from the direct formula.
+
+\textbf{Sanity check.} At $\theta=0$ the left side of \eqref{eq:ln-cubic} is $1+a_3=1.1$ and the right side is $1.075+0.025=1.1$. \emph{Agreed.} Limiting case $a_3=0$: the extra term disappears and $y=\cos\theta$. \emph{Agreed.}
+
+\textbf{A quadratic term and two tones.} Now let $y=x^{2}$ and $x=\cos A+\cos B$ with $A=2\pi f_1t$, $B=2\pi f_2t$. Expand and use $\cos^{2}\theta=\tfrac12(1+\cos2\theta)$ and the product identity \eqref{eq:op-prodcos}:
+\[
+  x^{2}=\cos^{2}A+\cos^{2}B+2\cos A\cos B=1+\tfrac12\cos2A+\tfrac12\cos2B+\cos(A-B)+\cos(A+B).
+\]
+For $f_1=3$ Hz and $f_2=5$ Hz the output has frequencies $0,\ 6,\ 10,\ 2$ and $8$ Hz, none of which is in the input (the lab's largest difference over $2001$ times is $1.4\times10^{-14}$). The sum and difference frequencies $f_1\pm f_2$ are called \emph{intermodulation products}. If the two tones were two radio channels, those products would land in other channels.
+
+\begin{keyresult}
+\textbf{Nonlinearity and frequency.} A nonlinear system generates harmonics ($3f$ from a cubic, $2f$ from a square) and intermodulation products ($f_1\pm f_2$). The cross terms in $x^{2}$ and $x^{3}$ are what create them.
+\end{keyresult}
+
+\textbf{The surprise: a linear system that also creates frequencies.} Consider $y(t)=x(t)\cos(\omega_ct)$, a multiplication by a fixed cosine (a ``mixer''). It is \emph{linear}: $\Sys\{ax_1+bx_2\}=(ax_1+bx_2)\cos\omega_ct=a\,x_1\cos\omega_ct+b\,x_2\cos\omega_ct=a\Sys\{x_1\}+b\Sys\{x_2\}$. (The lab's last row confirms this, with $\cos(0.5n)$.) Yet by \eqref{eq:op-prodcos} a cosine input of frequency $f$ becomes sum and difference frequencies $f_c\pm f$. So creating new frequencies does not by itself prove that a system is nonlinear. What the mixer lacks is a different property, \emph{time invariance}: delay the input and the output is not simply delayed, because the carrier does not move with it. That is the subject of Chapter~\ref{ch:time-invariant-and-time-varying-systems}. The statement we can make, and which Chapter~17 proves, is the converse: a system that is both linear \emph{and} time-invariant never creates new frequencies.
+
+\begin{techstatus}
+\textbf{Amplifier linearity in practice.} Power amplifiers are specified by how far their output departs from a straight line: the \emph{1 dB compression point} (the input level at which the gain has fallen $1$ dB below its small-signal value) and the strength of the intermodulation products for a two-tone test, exactly the test of this section. Operating well below those levels (``backing off'') keeps the output linear at the price of efficiency. Volume~2, Chapter~\ref{ch:rf-engineering}, defines the compression point and the back-off.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ln-lab}
+
+\lstinputlisting[caption={Testing linearity, the cubic amplifier, two tones and superposition.},label={lst:ln-linearity}]{code/ch11_linearity.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+largest violation of superposition in 2000 random tests:
+  gain 3                   7.105e-15   -> linear
+  delay 1                  0.000e+00   -> linear
+  difference               3.553e-15   -> linear
+  accumulator              1.066e-14   -> linear
+  moving average (3)       1.776e-15   -> linear
+  squarer                  1.157e+02   -> NOT linear
+  offset x + 1             4.840e+00   -> NOT linear
+  clipper at +-1           2.989e+00   -> NOT linear
+  absolute value           2.027e+01   -> NOT linear
+  rounding to integer      2.342e+00   -> NOT linear
+  cubic x + 0.1 x^3        9.839e+01   -> NOT linear
+  times cos(0.5 n)         1.776e-15   -> linear
+
+squarer: x1 = x2 = [1]:  H(x1 + x2) = 4   H(x1) + H(x2) = 2
+offset:  H(0) = 1 (a linear system gives 0)
+
+y = x + 0.1 x^3 with x = cos(2 pi t):  y = 1.0750 cos(2 pi t) + 0.0250 cos(2 pi 3t); largest difference 2.2e-16
+two tones 3 Hz and 5 Hz through y = x^2: new frequencies 0, 6, 10, 2, 8 Hz; largest difference 1.4e-14
+
+moving average of [2, -1, 3, 0, 0, 0]:
+  direct           [0.6667, 0.3333, 1.3333, 0.6667, 1.0, 0.0]
+  sum of pieces    [0.6667, 0.3333, 1.3333, 0.6667, 1.0, 0.0]
+  response to the unit impulse: [0.3333, 0.3333, 0.3333, 0.0, 0.0, 0.0]
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Linear: $\Sys\{ax_1+bx_2\}=a\Sys\{x_1\}+b\Sys\{x_2\}$; hence $\Sys\{0\}=0$. Prove it in general, disprove it with one counterexample.
+    \item Gain, delay, difference, accumulator and moving average are linear. The squarer, offset $x+1$, clipper, absolute value and quantiser are not. A straight line with a non-zero intercept is not a linear system.
+    \item Superposition: $y=\sum_kx[k]\,\Sys\{\delta[\cdot-k]\}$ for a linear system.
+    \item A nonlinear system creates harmonics and intermodulation products ($x+a_3x^{3}$ gives $3f$; $x^{2}$ gives $2f_i$ and $f_1\pm f_2$).
+    \item Multiplication by a fixed carrier is linear but creates new frequencies; it is time-varying (Chapter~\ref{ch:time-invariant-and-time-varying-systems}).
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Which are linear? $y=5x$; $y=x+2$; $y=x^{2}$; $y=|x|$.
+
+\exercise[Warm-up] Show from homogeneity that $\Sys\{0\}=0$ for a linear system.
+
+\exercise[Calculation] Prove that the difference system $y[n]=x[n]-x[n-1]$ is linear.
+
+\exercise[Calculation] Show that $y[n]=x[n]+x^{2}[n]$ is not linear, using $x_1=1$ and $x_2=2$ at one time.
+
+\exercise[Calculation] The moving average (3) has the response $\tfrac13,\tfrac13,\tfrac13$ to $\delta[n]$ (at $n=0,1,2$). Use superposition to find its response to $x=1,0,-2$ ($n=0,1,2$) for $n=0,\ldots,5$, and check by direct calculation.
+
+\exercise[Calculation] A cubic amplifier $y=x+0.2x^{3}$ receives $\cos\theta$. Find the amplitudes of the fundamental and the third harmonic.
+
+\exercise[Calculation] Two tones at $1000$ Hz and $1500$ Hz pass through $y=x^{2}$. List the frequencies in the output.
+
+\exercise[Concept] The mixer $y(t)=x(t)\cos\omega_ct$ is linear and creates new frequencies. Which property does it lack?
+
+\exercise[Concept] Why can a random numerical test show that a system is \emph{not} linear but never prove that it \emph{is}?
+
+\exercise[Lab] Add $y=x+0.1x^{3}$ to the linearity table of the lab (it is already there) and describe how the violation depends on the size of the random inputs. Predict whether halving the input range will make it smaller or larger.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{11.1:} $5x$ is linear. $x+2$ is not ($\Sys\{0\}=2$). $x^{2}$ and $|x|$ are not.
+
+\textbf{11.2:} $\Sys\{0\}=\Sys\{0\cdot x\}=0\cdot\Sys\{x\}=0$, for any $x$.
+
+\textbf{11.3:} With $x=ax_1+bx_2$: $y[n]=(ax_1[n]+bx_2[n])-(ax_1[n-1]+bx_2[n-1])=a(x_1[n]-x_1[n-1])+b(x_2[n]-x_2[n-1])=ay_1[n]+by_2[n]$.
+
+\textbf{11.4:} $\Sys\{x_1+x_2\}$ at $x=3$: $3+9=12$; $\Sys\{x_1\}+\Sys\{x_2\}=(1+1)+(2+4)=8$. Not equal.
+
+\textbf{11.5:} $x=\delta[n]-2\delta[n-2]$, so $y[n]=h[n]-2h[n-2]$: $y=\tfrac13,\ \tfrac13,\ -\tfrac13,\ -\tfrac23,\ -\tfrac23,\ 0$ for $n=0,\ldots,5$. Direct: $y[2]=\tfrac13(-2+0+1)=-\tfrac13$; $y[3]=\tfrac13(0-2+0)=-\tfrac23$; $y[4]=\tfrac13(0+0-2)=-\tfrac23$. Agreed.
+
+\textbf{11.6:} Fundamental $1+\tfrac34(0.2)=1.15$; third harmonic $\tfrac14(0.2)=0.05$.
+
+\textbf{11.7:} $0$ Hz, $2000$ Hz, $3000$ Hz, $500$ Hz and $2500$ Hz.
+
+\textbf{11.8:} Time invariance (Chapter~\ref{ch:time-invariant-and-time-varying-systems}).
+
+\textbf{11.9:} A violation found by one random input is a counterexample and settles the question. A test that finds none only shows that none was found among the finitely many tried.
+
+\textbf{11.10:} The cubic term grows like $x^{3}$ while the linear term grows like $x$, so the violation grows faster than the input size; halving the input range makes the violation much smaller (about $8$ times smaller for the cubic part). For tiny inputs the system is almost linear, as in the chemical-engineering lens.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Linearity and superposition are presented in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. Harmonic and intermodulation distortion of amplifiers is treated in communication texts such as \citet{haykin2001} and \citet{proakis2007}.

@@ -1,0 +1,237 @@
+\chapter{Time-Invariant and Time-Varying Systems}
+\label{ch:time-invariant-and-time-varying-systems}
+
+\begin{prerequisites}
+Chapters~\ref{ch:time-shifting-scaling-and-reversal} (shifting and scaling), \ref{ch:introduction-to-systems} (systems and the library of examples) and~\ref{ch:linear-and-nonlinear-systems} (linearity); from Volume~2, Chapter~\ref{ch:differential-equations} (first-order equations with constant coefficients) and Chapter~\ref{ch:differentiation} (the chain rule).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item State time invariance and apply the two-step test: shift the input, shift the output, compare.
+    \item Prove that a system is time-invariant, or find a counterexample that shows it is time-varying.
+    \item Recognise the usual time-varying suspects: an explicit factor of $n$ or $t$, a time-scaling or reversal, a carrier, a rate change.
+    \item Explain that linearity and time invariance are independent properties, with an example of each combination.
+    \item Describe why a mobile wireless channel is time-varying and when it may be treated as time-invariant.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Does the System Behave the Same Today as Tomorrow?}
+\label{sec:ti-why}
+
+Suppose we test a system today with a pulse and record the output. Tomorrow we send the same pulse, a little later. If the output is the same shape, just a little later too, then one test tells us what the system does at \emph{any} time. If instead the output changes shape with the time at which the input arrives, we would have to test at every time. The first kind is \emph{time-invariant} (or \emph{shift-invariant}); the second is \emph{time-varying}. Together with linearity, time invariance is what turns an impossible job into a feasible one: by Chapter~\ref{ch:linear-time-invariant-systems}, a single recorded response characterises the system completely.
+
+\section{Definition and the Two-Step Test}
+\label{sec:ti-def}
+
+\begin{definition}[Time invariance]
+A system $\Sys$ is \emph{time-invariant} if a shift of the input produces the same shift of the output: whenever $y=\Sys\{x\}$, then for every shift $t_0$ (or integer $k$)
+\begin{equation}
+  \Sys\{x(\cdot-t_0)\}=y(\cdot-t_0),\qquad\text{i.e.}\qquad \Sys\{x[\cdot-k]\}[n]=y[n-k].
+  \label{eq:ti-def}
+\end{equation}
+Otherwise it is \emph{time-varying}.
+\end{definition}
+
+In words: delay the input by $t_0$, and the output is the old output delayed by $t_0$. The definition must hold for \emph{every} input and \emph{every} shift. The test has two steps, and they must be kept apart. For an input $x$ and a shift $k$:
+\begin{enumerate}
+    \item[A.] \textbf{Shift the input, then apply the system.} In the formula for the system, replace the input $x[\cdot]$ by $x[\cdot-k]$ \emph{only where the input appears}. This gives $y_A[n]$.
+    \item[B.] \textbf{Apply the system, then shift the output.} In the finished formula for $y[n]$, replace $n$ by $n-k$ \emph{everywhere}, including in any explicit factor of $n$. This gives $y_B[n]=y[n-k]$.
+\end{enumerate}
+The system is time-invariant exactly when $y_A=y_B$ for all inputs and shifts. The whole subject of this chapter is the difference between ``replace $x$ only'' (step A) and ``replace $n$ everywhere'' (step B).
+
+\section{Worked Tests}
+\label{sec:ti-tests}
+
+\paragraph{The difference system, $y[n]=x[n]-x[n-1]$: time-invariant.}
+\begin{align*}
+  y_A[n]&=x[n-k]-x[(n-k)-1] &&\text{(shift input)}\\
+  y_B[n]&=y[n-k]=x[n-k]-x[n-k-1]. &&\text{(shift output)}
+\end{align*}
+The two are identical. The same short argument works for the gain, the delay, the moving average and the accumulator: in each, the output at time $n$ is the same fixed combination of input values measured relative to $n$, so a shift of the input is a shift of the output.
+
+\paragraph{An explicit factor of $n$, $y[n]=n\,x[n]$: time-varying.}
+\begin{align*}
+  y_A[n]&=n\,x[n-k], &&\text{(the }n\text{ stays)}\\
+  y_B[n]&=(n-k)\,x[n-k]. &&\text{(}n\to n-k)
+\end{align*}
+They differ by $k\,x[n-k]$, which is non-zero for any $k\ne0$ and any input that is not zero. A concrete test (lab): with the input $\delta[n]$ the output is $n\delta[n]=0$ for every $n$, so a time-invariant system would give the zero output for $\delta[n-1]$ as well; but for $\delta[n-1]$ the output is $n\,\delta[n-1]=\delta[n-1]$, which is not zero (lab: $0,0,1,0,0$ at $n=-1,\ldots,3$).
+
+\paragraph{Downsampling, $y[n]=x[2n]$: time-varying.}
+\begin{align*}
+  y_A[n]&=x[2n-k], &&\text{(input replaced by }x[\cdot-k])\\
+  y_B[n]&=x[2(n-k)]=x[2n-2k]. &&\text{(}n\to n-k)
+\end{align*}
+These agree only if $k=0$. The lab shows it: $\delta[n]$ gives output $\delta[n]$ (the list $0,1,0,0,0$ at $n=-1,\ldots,3$), but $\delta[n-1]$ gives the zero output, whereas a shift of the first output would be $\delta[n-1]$. The reason: the downsampler picks every second sample, so it matters whether the input is shifted by an odd or even number. The same holds for upsampling, and for the reversal $y[n]=x[-n]$ (shift the input to the right and the reversed output moves to the \emph{left}).
+
+\paragraph{A carrier, $y[n]=x[n]\cos(\Omega_0n)$: time-varying.} Step A gives $x[n-k]\cos(\Omega_0n)$, step B gives $x[n-k]\cos(\Omega_0(n-k))$. They agree only if $\cos(\Omega_0n)=\cos(\Omega_0n-\Omega_0k)$ for all $n$, that is, if $\Omega_0k$ is a multiple of $2\pi$. For a general shift they do not. The carrier is tied to the clock, not to the signal.
+
+\paragraph{A nonlinear example, $y[n]=x^{2}[n]$: time-invariant.} Step A gives $x^{2}[n-k]$ and step B gives $x^{2}[n-k]$. The squarer was shown not to be linear in Chapter~\ref{ch:linear-and-nonlinear-systems}, but it is time-invariant: the two properties are independent (Section~\ref{sec:ti-indep}).
+
+\paragraph{Numerical test.} The lab takes one random sequence, forms steps A and B for the shifts $k=1,2,3$, and reports the largest difference $\max_n|y_A[n]-y_B[n]|$ over $25$ values of $n$:
+\begin{center}
+\begin{tabular}{lrrrl}
+\toprule
+system & $k=1$ & $k=2$ & $k=3$ & verdict\\
+\midrule
+gain $3$ & $0$ & $0$ & $0$ & time-invariant\\
+delay $2$ & $0$ & $0$ & $0$ & time-invariant\\
+difference & $0$ & $0$ & $0$ & time-invariant\\
+moving average (3) & $0$ & $0$ & $0$ & time-invariant\\
+accumulator & $0$ & $0$ & $0$ & time-invariant\\
+squarer (not linear) & $0$ & $0$ & $0$ & time-invariant\\
+$y[n]=n\,x[n]$ & $1.9485$ & $3.8971$ & $5.8456$ & time-varying\\
+$y[n]=x[2n]$ & $3.4170$ & $3.4984$ & $3.1980$ & time-varying\\
+$y[n]=x[n/2]$, $n$ even & $1.9485$ & $3.5846$ & $1.9485$ & time-varying\\
+$y[n]=x[-n]$ & $3.5857$ & $3.7054$ & $3.7124$ & time-varying\\
+$y[n]=x[n]\cos(0.3n)$ & $0.5346$ & $1.1083$ & $1.6699$ & time-varying\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Sanity check.} For $y[n]=n\,x[n]$ the difference of the two steps is exactly $k\,x[n-k]$, so it must grow in proportion to $k$: $1.9485$, then $3.8971=2\times1.9485$, then $5.8456=3\times1.9485$. \emph{Agreed.} The table lists $0$ for the time-invariant systems because the arithmetic is exact to rounding; a single random test can show that a system is time-varying but, as with linearity, the proofs are what establish invariance.
+
+\begin{keyresult}
+\textbf{Time invariance test.} Compare ``shift the input, then apply the system'' with ``apply the system, then shift the output''. Warning signs of a time-varying system: an explicit $n$ or $t$ in the formula, a time scaling or reversal inside the argument ($x[2n]$, $x(-t)$, $x(2t)$), or a fixed carrier.
+\end{keyresult}
+
+\paragraph{Continuous time, and when a differential equation is time-invariant.} The CT version of the test is the same. For $y(t)=t\,x(t)$ and the shift $t_0$: step A gives $t\,x(t-t_0)$ and step B gives $(t-t_0)\,x(t-t_0)$, different. For $y(t)=x(2t)$: step A gives $x(2t-t_0)$ while step B gives $x(2(t-t_0))=x(2t-2t_0)$, different. Consider now the first-order equation of Chapter~\ref{ch:introduction-to-systems}, $\tau\,\dot y+y=x$, with constant $\tau$ and a system starting at rest. If $y$ is the response to $x$, let $w(t)=y(t-t_0)$. The chain rule gives $\dot w(t)=\dot y(t-t_0)$, so
+\[
+  \tau\dot w(t)+w(t)=\tau\dot y(t-t_0)+y(t-t_0)=x(t-t_0).
+\]
+So $w$ solves the equation with the shifted input $x(t-t_0)$, and it also starts at rest: $w$ is the response to the shifted input, which is time invariance. The proof used one fact: the coefficients of the equation do not depend on $t$. If $\tau$ were a function $\tau(t)$ the argument would break. \emph{An equation with constant coefficients and rest initial conditions describes a time-invariant system.}
+
+\begin{chemlens}
+A stirred tank with constant volume and flow is time-invariant, exactly as above. A plant whose parameters drift, for example a reactor whose catalyst slowly loses activity, has a gain that depends on the calendar time and is \emph{time-varying}: the step test of a month ago no longer predicts today's response. \emph{Where the analogy fails:} in a plant the drift is usually slow compared with the response time, so for the duration of one test the plant can safely be treated as time-invariant; the mathematical property is exact, the engineering one is approximate.
+\end{chemlens}
+
+\section{Time Invariance and Linearity Are Independent}
+\label{sec:ti-indep}
+
+A system can have either, both or neither property.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & time-invariant & time-varying\\
+\midrule
+linear & delay, moving average, $\tau\dot y+y=x$ & $n\,x[n]$, $x[n]\cos\Omega_0n$, $x[2n]$\\
+nonlinear & squarer, clipper, $x[n]+x^{2}[n]$ & $n\,x^{2}[n]$, $x^{2}[2n]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The top-left cell is the class this volume studies: \emph{linear time-invariant} systems, abbreviated LTI. It is also the class of the most common models of channels and filters. Chapter~\ref{ch:linear-time-invariant-systems} defines it formally.
+
+\begin{commonmistake}
+Believing that ``time-invariant'' means ``the output does not change with time''. It means that the \emph{rule} does not change with time. A time-invariant system gives different outputs at different times because the input changes; what stays the same is how the output depends on the input. The same confusion arises with ``constant coefficients'': the equation $\tau\dot y+y=x$ is time-invariant even though $y(t)$ varies.
+\end{commonmistake}
+
+\section{Why Time Invariance Matters: One Response Is Enough}
+\label{sec:ti-why2}
+
+Chapter~\ref{ch:linear-and-nonlinear-systems} showed that for a linear system the output is a sum of the responses to the shifted impulses $\delta[n-k]$, one response for each $k$. Time invariance removes the need for a separate response at each $k$. Let $h=\Sys\{\delta\}$ be the response to $\delta[n]$. Applying \eqref{eq:ti-def} to $x=\delta$ with the shift $k$ gives $\Sys\{\delta[\cdot-k]\}[n]=h[n-k]$: \emph{the response to an impulse at time $k$ is the same sequence $h$, moved to start at $k$.} A single sequence $h$ thus fixes the response to every impulse, and, with superposition, to every input. Chapters~\ref{ch:linear-time-invariant-systems} to~16 develop this into the central tool of the volume. For the time-varying $y[n]=n\,x[n]$ above there is no such single sequence: the response to $\delta[n]$ is $0$ and the response to $\delta[n-1]$ is $\delta[n-1]$.
+
+\section{Communication Use: Time-Varying Channels and Modulators}
+\label{sec:ti-comm}
+
+\paragraph{The mobile channel.} When a mobile terminal moves, the paths between it and the base station change, and the strength of the received signal fluctuates, an effect called \emph{fading}. A simple model multiplies the signal by a slowly varying gain, $y(t)=g(t)\,x(t)$. Take $g(t)=1+0.5\cos(2\pi\cdot0.1\,t)$ and send the same unit pulse at different times: the lab gives a received peak of $1.5000$ for a pulse at $t=0$ s, $1.0000$ at $2.5$ s, $0.5000$ at $5.0$ s and $1.0000$ at $7.5$ s. The response depends on when the pulse is sent, so the channel is time-varying; for a pulse at $t=1$ s the peak is $g(1)=1+0.5\cos(0.2\pi)=1.4045$. If the gain changes little during one packet, the channel can be treated as time-invariant for that packet: this is the \emph{quasi-static} assumption of later volumes, and understanding when it holds is a large part of wireless design.
+
+\paragraph{The modulator.} Multiplying a message by a carrier, $s(t)=m(t)\cos(2\pi f_ct)$, is a linear but time-varying system (Chapter~\ref{ch:linear-and-nonlinear-systems} and the table above): delaying the message does not delay the carrier. This is why a transmitter that sends the same bit at two different times can produce different waveforms unless the clock and the carrier are aligned: \emph{phase} must be tracked.
+
+\paragraph{Rate changers.} The downsampler and the upsampler are time-varying. Systems that change the sample rate are called \emph{multirate} systems; they are used throughout digital receivers, and their analysis needs the care of this chapter.
+
+\begin{techstatus}
+\textbf{Coherence time.} Wireless standards describe how long a channel stays roughly constant as its \emph{coherence time}: a few milliseconds for a user moving at vehicle speed, much longer for a pedestrian or a fixed link. Modern cellular systems send known pilot symbols often enough that the receiver can re-estimate the channel within one coherence time. Later volumes treat this in detail.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ti-lab}
+
+\lstinputlisting[caption={Testing systems for time invariance.},label={lst:ti-time}]{code/ch12_time_invariance.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+largest |response to shifted input - shifted response|, shifts k = 1, 2, 3:
+  gain 3                      0.0000    0.0000    0.0000   time-invariant
+  delay 2                     0.0000    0.0000    0.0000   time-invariant
+  difference                  0.0000    0.0000    0.0000   time-invariant
+  moving average (3)          0.0000    0.0000    0.0000   time-invariant
+  accumulator                 0.0000    0.0000    0.0000   time-invariant
+  squarer (not linear)        0.0000    0.0000    0.0000   time-invariant
+  y[n] = n x[n]               1.9485    3.8971    5.8456   TIME-VARYING
+  y[n] = x[2n]                3.4170    3.4984    3.1980   TIME-VARYING
+  y[n] = x[n/2], n even       1.9485    3.5846    1.9485   TIME-VARYING
+  y[n] = x[-n]                3.5857    3.7054    3.7124   TIME-VARYING
+  y[n] = x[n] cos(0.3 n)      0.5346    1.1083    1.6699   TIME-VARYING
+
+y[n] = n x[n]:
+  input delta[n]     -> output [0, 0, 0, 0, 0]
+  input delta[n - 1] -> output [0, 0, 1, 0, 0]
+y[n] = x[2n]:
+  input delta[n]     -> output [0, 1, 0, 0, 0]
+  input delta[n - 1] -> output [0, 0, 0, 0, 0]
+
+fading gain g(t) = 1 + 0.5 cos(2 pi 0.1 t) applied to a unit pulse:
+  pulse at t = 0.0 s -> output peak 1.5000
+  pulse at t = 2.5 s -> output peak 1.0000
+  pulse at t = 5.0 s -> output peak 0.5000
+  pulse at t = 7.5 s -> output peak 1.0000
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Time-invariant: shift the input and the output shifts by the same amount; test by comparing ``shift input, then system'' with ``system, then shift output''.
+    \item Time-varying signs: explicit $n$ or $t$, a scaling or reversal of the time argument ($x[2n]$, $x(-t)$), a carrier, a rate change.
+    \item Constant-coefficient equations at rest are time-invariant; the proof uses the chain rule.
+    \item Linearity and time invariance are independent; LTI systems are linear and time-invariant, and one impulse response $h$ then describes them completely.
+    \item Fading channels and modulators are time-varying; a channel may be treated as time-invariant over a coherence time.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Which are time-invariant? $y[n]=3x[n]$; $y[n]=x[n]+x[n-2]$; $y[n]=n\,x[n]$; $y[n]=x[-n]$.
+
+\exercise[Warm-up] State the two steps of the time-invariance test, and say which one replaces $n$ everywhere.
+
+\exercise[Calculation] Prove that $y(t)=3x(t-2)+x(t)$ is time-invariant.
+
+\exercise[Calculation] Show that $y[n]=x[2n]$ is time-varying, using the inputs $\delta[n]$ and $\delta[n-1]$.
+
+\exercise[Calculation] For $y(t)=t\,x(t)$ and the input $x(t)=u(t)-u(t-1)$, find the response to $x(t-2)$ and the shifted response $y(t-2)$, and their difference.
+
+\exercise[Calculation] The mixer $y(t)=x(t)\cos(2\pi\cdot10\,t)$ receives a pulse that is $1$ for $0\le t\le1$. Find the output at $t=0.5$. Then delay the pulse by $0.025$ s and find the output at $t=0.525$. Compare with the shifted original output.
+
+\exercise[Calculation] Find the peak of the output for a unit pulse at $t_0=1$ s through the fading gain $g(t)=1+0.5\cos(2\pi\cdot0.1\,t)$, and at $t_0=3$ s.
+
+\exercise[Concept] Is $y(t)=x(t)\,u(t)$ (a switch that turns on at $t=0$) time-invariant? Find the two steps and a concrete counterexample.
+
+\exercise[Concept] Give an example of a system that is nonlinear but time-invariant and one that is linear but time-varying.
+
+\exercise[Lab] Add $y[n]=x[n]-0.5\,x[n-1]$ and $y[n]=n\,x^{2}[n]$ to the lab's table. Predict the verdict for each before running.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{12.1:} Time-invariant: $3x[n]$ and $x[n]+x[n-2]$. Time-varying: $n\,x[n]$ (explicit $n$) and $x[-n]$ (reversal).
+
+\textbf{12.2:} A: shift the input, then apply the system (replace $x$ only). B: apply the system, then shift the output (replace $n$ or $t$ everywhere); B replaces $n$ everywhere.
+
+\textbf{12.3:} A: $3x((t-t_0)-2)+x(t-t_0)=3x(t-t_0-2)+x(t-t_0)$. B: $y(t-t_0)=3x(t-t_0-2)+x(t-t_0)$. Equal.
+
+\textbf{12.4:} $\delta[n]\to x[2n]=\delta[2n]=\delta[n]$. $\delta[n-1]\to\delta[2n-1]=0$ for every integer $n$ (since $2n-1$ is odd). If the system were time-invariant the second output would be $\delta[n-1]$, not $0$.
+
+\textbf{12.5:} The shifted input is $x(t-2)=1$ for $2\le t\le3$. Step A: $y_A(t)=t$ for $2\le t\le3$. Step B: $y(t-2)=(t-2)\,x(t-2)=t-2$ for $2\le t\le3$. The difference is $2$ on $2\le t\le3$, that is $2x(t-2)$.
+
+\textbf{12.6:} Original: $\cos(2\pi\cdot10\cdot0.5)=\cos(10\pi)=1$. Delayed pulse at $t=0.525$ (inside $[0.025,1.025]$): the carrier is $\cos(2\pi\cdot10\cdot0.525)=\cos(10.5\pi)=0$. The shifted original output at $0.525$ would be $y(0.5)=1$. Different, so the mixer is time-varying.
+
+\textbf{12.7:} $t_0=1$: $g(1)=1+0.5\cos(0.2\pi)=1.4045$. $t_0=3$: $g(3)=1+0.5\cos(0.6\pi)=1+0.5(-0.3090)=0.8455$.
+
+\textbf{12.8:} No. A: $x(t-t_0)\,u(t)$. B: $y(t-t_0)=x(t-t_0)\,u(t-t_0)$. For a positive $t_0$ they differ on $0<t<t_0$. Counterexample: $x\equiv1$, $t_0=1$: A gives $u(t)$, B gives $u(t-1)$.
+
+\textbf{12.9:} Nonlinear but time-invariant: the squarer $y=x^{2}$. Linear but time-varying: $y[n]=n\,x[n]$.
+
+\textbf{12.10:} $y[n]=x[n]-0.5x[n-1]$ is time-invariant (and linear); the lab error should be zero to rounding. $y[n]=n\,x^{2}[n]$ is time-varying (explicit $n$), so its error is non-zero.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Time invariance is defined and tested in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. Time-varying wireless channels and the coherence time are treated in \citet{proakis2007}.

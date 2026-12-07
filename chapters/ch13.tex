@@ -1,0 +1,251 @@
+\chapter{Causality and Stability}
+\label{ch:causality-and-stability}
+
+\begin{prerequisites}
+Chapters~\ref{ch:time-shifting-scaling-and-reversal} (shifting), \ref{ch:introduction-to-systems} (systems, feedback and unrolling) and~\ref{ch:linear-and-nonlinear-systems} (linearity); from Volume~2, Chapter~\ref{ch:algebra-equations} (geometric series) and Chapter~\ref{ch:differential-equations} (decaying and growing exponentials).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define causality, test a system for it, and explain why real-time systems must be causal.
+    \item Turn a non-causal system with a finite look-ahead into a causal one by adding a delay.
+    \item Define bounded-input bounded-output (BIBO) stability and prove it, or disprove it with a bounded input.
+    \item Find the condition for the feedback system $y[n]=a\,y[n-1]+x[n]$ to be stable, with the bound.
+    \item Explain why one bounded input is not enough to show stability.
+    \item Describe a feedback loop that ``howls'' in terms of its loop gain.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Can It Be Built, and Will It Blow Up?}
+\label{sec:cs-why}
+
+Two practical questions follow any system design. First: can the system run in real time, producing each output as the input arrives? That is \emph{causality}. Second: if we feed it a reasonable signal, will the output stay reasonable? That is \emph{stability}. A filter that needs tomorrow's data cannot run today; an amplifier loop that squeals when the microphone is near the speaker is unstable. This chapter defines both properties and gives a test for each.
+
+\section{Causality}
+\label{sec:cs-causal}
+
+\textbf{The problem it solves.} A real device cannot respond to something that has not yet happened. We need a way to say, mathematically, ``the output does not depend on the future'', and to find the systems that break the rule.
+
+\begin{definition}[Causal system]
+A system is \emph{causal} if the output at every time $n_0$ (or $t_0$) depends only on the input at times $n\le n_0$ (or $t\le t_0$): the present and the past, never the future. Equivalently, if two inputs agree for all $n\le n_0$, the corresponding outputs agree at $n_0$.
+\end{definition}
+
+\paragraph{Reading it from the formula.} Look at the times that appear in the input argument. If every term $x[n-k]$ has $k\ge0$, the system is causal. The gain, the delay by $k\ge0$, the difference $x[n]-x[n-1]$, the accumulator $\sum_{k\le n}x[k]$ and the moving average $\tfrac13(x[n]+x[n-1]+x[n-2])$ are all causal. A \emph{memoryless} system is causal, because $y[n]$ uses only $x[n]$.
+
+\paragraph{Non-causal examples.}
+\begin{itemize}
+    \item The \emph{advance} $y[n]=x[n+1]$ uses the next input.
+    \item The centred average $y[n]=\tfrac13(x[n-1]+x[n]+x[n+1])$ uses the next input too.
+    \item $y[n]=x[n]+x[n+2]$ looks two steps ahead.
+    \item The reversal $y[n]=x[-n]$: at $n=-10$ the output is $x[10]$, from the future.
+    \item The downsampler $y[n]=x[2n]$: at $n=1$ the output is $x[2]$, from the future (for $n=0$ it is $x[0]$ and for $n<0$ it uses past values, so the violation starts at $n=1$).
+\end{itemize}
+
+\paragraph{A numerical test.} For each time $n_0$ from $-10$ to $10$ the lab changes the input \emph{after} $n_0$ only (adds $5$ at all $n>n_0$) and checks whether the output at $n_0$ changes. If it ever does, the system looks into the future:
+\begin{center}
+\begin{tabular}{p{7.2cm}p{5.6cm}}
+\toprule
+system & result\\
+\midrule
+gain $3$, delay $1$, difference, accumulator, causal average & causal\\
+advance $1$, centred average, $x[n]+x[n+2]$, $x[-n]$ & not causal (seen already at $n_0=-10$)\\
+$x[2n]$ & not causal (first seen at $n_0=1$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The test agrees with the formulas, and it correctly locates the downsampler's first violation at $n_0=1$ as derived above. As before, such a test can only reveal a violation; the formula reading proves causality.
+
+\paragraph{From non-causal to causal by delaying.} If a system looks at most $D$ steps ahead, delaying its output by $D$ makes it causal. Delaying the centred average by $1$ gives $y[n]=\tfrac13(x[n-2]+x[n-1]+x[n])$, which is exactly the causal moving average (the lab confirms they are equal at all tested times). The advance by $1$ followed by the delay by $1$ is the identity $y[n]=x[n]$ (lab: \texttt{True}). The price of making a system causal is \emph{latency}.
+
+\begin{keyresult}
+\textbf{Causality.} The output at $n_0$ may depend on inputs at $n\le n_0$ only. A finite look-ahead of $D$ samples is cured by a delay of $D$ samples. Real-time systems must be causal.
+\end{keyresult}
+
+\begin{commonmistake}
+Thinking that ``non-causal'' means ``impossible''. Recorded data can be processed in any order: a program may use ``future'' samples of a stored file. The restriction applies when the signal arrives live and the output is needed immediately. The independent variable also need not be time: along a pipe or across an image there is no ``future'', and centred averages are natural.
+\end{commonmistake}
+
+\section{BIBO Stability}
+\label{sec:cs-stable}
+
+\textbf{The problem it solves.} We want to guarantee that a reasonable input cannot produce an unreasonable output.
+
+\begin{definition}[BIBO stability]
+A system is \emph{bounded-input bounded-output (BIBO) stable} if every bounded input produces a bounded output: whenever there is a number $B_x$ with $|x[n]|\le B_x$ for all $n$, there is a number $B_y$ (which may depend on $B_x$) with $|y[n]|\le B_y$ for all $n$.
+\end{definition}
+
+The word \emph{every} is important. To show stability one must show a bound for all bounded inputs. To show \emph{instability}, one bounded input with an unbounded output is enough.
+
+\paragraph{Stable examples, with proofs.}
+\begin{itemize}
+    \item \emph{Gain:} $|y|=|a||x|\le|a|B_x$.
+    \item \emph{Moving average (3):} by the triangle inequality $|y[n]|=\tfrac13|x[n]+x[n-1]+x[n-2]|\le\tfrac13(|x[n]|+|x[n-1]|+|x[n-2]|)\le\tfrac13(3B_x)=B_x$. The lab tries $5000$ random inputs with $|x|\le1$ and finds the largest $|y|$ equal to $0.9860\le1$.
+    \item \emph{Difference:} $|y|\le|x[n]|+|x[n-1]|\le2B_x$. The bound is reached by $x[n]=(-1)^{n}B_x$, which gives $y[n]=2B_x(-1)^{n}$.
+    \item \emph{A nonlinear example, $y=e^{x}$:} if $|x|\le B$ then $e^{-B}\le y\le e^{B}$. For $B=2$ the output lies in $[0.1353,7.3891]$ (lab). BIBO stability is defined for nonlinear systems too.
+\end{itemize}
+
+\paragraph{Unstable example: the accumulator.} The input $u[n]$ (the unit step) is bounded by $1$. The accumulator gives $y[n]=\sum_{k=0}^{n}1=n+1$, which grows without limit: $1,2,11,101$ at $n=0,1,10,100$ (lab). So the accumulator is unstable, and so is its continuous counterpart, the integrator: a constant input gives a ramp.
+
+\paragraph{The feedback system $y[n]=a\,y[n-1]+x[n]$.} Chapter~\ref{ch:introduction-to-systems} unrolled it, starting at rest, to $y[n]=\sum_{k=0}^{n}a^{k}x[n-k]$. Let $|x|\le B_x$. Then
+\begin{align*}
+  |y[n]|&\le\sum_{k=0}^{n}|a|^{k}\,|x[n-k]| &&\text{(triangle inequality)}\\
+  &\le B_x\sum_{k=0}^{n}|a|^{k}=B_x\,\frac{1-|a|^{n+1}}{1-|a|} &&\text{(geometric sum, }|a|\ne1)\\
+  &\le\frac{B_x}{1-|a|}\qquad(|a|<1). &&\text{(since }|a|^{n+1}\ge0)
+\end{align*}
+The geometric sum is found as in Volume~2: if $S=\sum_{k=0}^{n}r^{k}$ then $S-rS=1-r^{n+1}$. So for $|a|<1$ the system is stable with the bound $B_x/(1-|a|)$.
+
+For $|a|\ge1$ choose the bounded input $x[n]=1$ for $n\ge0$. If $a\ge1$ every term of the unrolled sum is at least $1$, so $y[n]\ge n+1$: unbounded. The lab shows, for the step input:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$a$ & $y[10]$ & $y[50]$ & $y[100]$ & bound $1/(1-|a|)$\\
+\midrule
+$0.5$ & $1.9990$ & $2$ & $2$ & $2.0000$\\
+$0.9$ & $6.8619$ & $9.954$ & $10$ & $10.0000$\\
+$1.0$ & $11.0000$ & $51$ & $101$ & none\\
+$1.2$ & $32.1504$ & $5.46\times10^{4}$ & $4.97\times10^{8}$ & none\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Sanity check.} For $a=0.9$ the closed form $(1-a^{n+1})/(1-a)$ at $n=10$ is $(1-0.9^{11})/0.1=6.8619$ (lab, matching) and tends to the bound $10$; for $a=0.5$ it tends to $2$. \emph{Agreed.} For $a=1$ the system is the accumulator: $y[n]=n+1$ ($11$, $51$, $101$). \emph{Agreed.} The case $a=1.2$ grows like $1.2^{n}$.
+
+\paragraph{One bounded input is not enough.} Take $a=-1$. For the step input the lab gives $1,0,1,0,1,0,\ldots$: bounded. But $a=-1$ is unstable. With the bounded input $x[n]=(-1)^{n}$ the unrolled sum is $\sum_{k=0}^{n}(-1)^{k}(-1)^{n-k}=(n+1)(-1)^{n}$, which is unbounded: the lab gives $1,-2,3,-4,5,-6,7,-8$. The input matched the system's own oscillation, and every contribution added in step. This is why the definition says \emph{every} bounded input.
+
+\begin{keyresult}
+\textbf{Stability of $y[n]=ay[n-1]+x[n]$.} Stable if and only if $|a|<1$ (bound $B_x/(1-|a|)$); unstable for $|a|\ge1$, even though some bounded inputs give bounded outputs. To prove stability bound the output for all inputs; to disprove, exhibit one bounded input with unbounded output.
+\end{keyresult}
+
+\begin{chemlens}
+An exothermic reactor can be open-loop unstable: if the temperature rises slightly, the reaction speeds up and releases more heat, which raises the temperature further. A small bounded disturbance (a few degrees of feed temperature) produces an ever-growing response, which is the loop gain $|a|>1$ in the recursion above. \emph{Where the analogy fails:} the mathematical output grows forever, while a real reactor is limited by the finite supply of reactant, relief valves, or failure; the linear model is valid only for small deviations. Control engineers add feedback to \emph{make} such a process stable.
+\end{chemlens}
+
+\section{Causality and Stability Are Independent}
+\label{sec:cs-indep}
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & stable & unstable\\
+\midrule
+causal & delay, moving average & accumulator, $y[n]=1.2y[n-1]+x[n]$\\
+non-causal & advance, centred average & $y[n]=\sum_{k\le n+1}x[k]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Neither property implies the other. Systems that are both causal and stable are the ones that can be built and trusted. Chapter~15 gives a simple test for stability of LTI systems in terms of the impulse response.
+
+\section{Communication Use: Loops, Latency and the Ideal Pulse}
+\label{sec:cs-comm}
+
+\paragraph{The squealing loop.} A microphone near a loudspeaker closes a loop: sound goes out, returns after a delay $D$ samples, and is added to the input with a loop gain $g$. The model is $y[n]=x[n]+g\,y[n-D]$. The lab takes $D=3$ and an impulse input: $y[30]=g^{10}$, which is $0.3487$ for $g=0.9$, $1.0000$ for $g=1.0$ and $2.5937$ for $g=1.1$. For $g<1$ an impulse fades away (a decaying echo); for $g>1$ it grows each time round the loop, the familiar squeal, until the amplifier overloads (a nonlinear effect that the linear model does not contain). For $g=1$ the impulse neither grows nor decays, but a step input would grow without limit: it is the borderline case, unstable in the BIBO sense. Echo cancellers and feedback suppressors in telephones and public-address systems work to keep $g$ safely below $1$.
+
+\paragraph{Latency and the ideal pulse.} The sinc pulse of Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}, which gave no interference between symbols, is non-zero for negative times: it \emph{starts before it is sent}. A causal transmitter cannot produce it. The practical solution is exactly the one above: truncate the pulse after a few lobes and delay it so that it starts after zero. The price is a delay (latency) of a few symbol intervals and a small error from the truncation. Later volumes meet the same trade-off in filter design.
+
+\begin{techstatus}
+\textbf{Real-time budgets.} Real-time voice and video need the whole chain (coding, transmission, processing) to stay within a fixed delay. Every non-causal operation that is made causal by waiting uses part of the budget, so designers choose block sizes and filter lengths with the allowed latency in mind. Targets for the latency of cellular links are given in the IMT-2030 framework \citep{itu2160}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cs-lab}
+
+\lstinputlisting[caption={Causality tests, delay to cure non-causality, and the stability of a recursion.},label={lst:cs-causal}]{code/ch13_causality_stability.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+Does changing the input after n0 change the output at n0?
+  gain 3                causal
+  delay 1               causal
+  advance 1             NOT causal (first seen at n0 = -10)
+  difference            causal
+  accumulator           causal
+  centred average       NOT causal (first seen at n0 = -10)
+  causal average (3)    causal
+  y[n] = x[-n]          NOT causal (first seen at n0 = -10)
+  y[n] = x[2n]          NOT causal (first seen at n0 = 1)
+  y[n] = x[n] + x[n+2]  NOT causal (first seen at n0 = -10)
+
+centred average delayed by 1 equals causal average: True
+advance 1 followed by delay 1 equals identity: True
+
+y[n] = a y[n-1] + u[n]:
+     a        y[10]       y[50]      y[100]   bound 1/(1-|a|)
+   0.5      1.9990           2           2        2.0000
+   0.9      6.8619       9.954          10       10.0000
+   1.0     11.0000          51         101            none
+   1.2     32.1504    5.46e+04   4.969e+08            none
+closed form (1 - a^(n+1))/(1 - a) at a = 0.9, n = 10: 6.8619
+
+a = -1, step input     : [1, 0, 1, 0, 1, 0, 1, 0]
+a = -1, input (-1)^n   : [1, -2, 3, -4, 5, -6, 7, -8]
+
+accumulator with u[n]: y[n] = n + 1 -> [1, 2, 11, 101]
+
+moving average, inputs with |x| <= 1: largest |y| seen 0.9860 (bound 1)
+y = exp(x), |x| <= 2.0: y lies in [0.1353, 7.3891]
+
+loop with delay 3, impulse input, y[30]:
+  g = 0.9: y[30] = 0.3487
+  g = 1.0: y[30] = 1.0000
+  g = 1.1: y[30] = 2.5937
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Causal: $y[n_0]$ uses only $x[n]$ with $n\le n_0$. A finite look-ahead of $D$ is cured by a delay of $D$ (latency). Recorded data can be processed non-causally.
+    \item BIBO stable: every bounded input gives a bounded output. Prove with a bound; disprove with one bounded input that gives an unbounded output.
+    \item Accumulator and integrator are unstable ($u[n]\to y[n]=n+1$). The recursion $y[n]=ay[n-1]+x[n]$ is stable iff $|a|<1$, with bound $B_x/(1-|a|)$.
+    \item One bounded input is not enough: for $a=-1$ the step gives a bounded output but $(-1)^{n}$ does not.
+    \item A feedback loop with loop gain above $1$ grows with each trip round; that is the howl of a microphone near a speaker.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Which are causal? $y[n]=x[n-3]$; $y[n]=x[n+1]$; $y[n]=x[n]+x[n-1]$; $y(t)=x(-t)$.
+
+\exercise[Warm-up] Which are BIBO stable? $y=5x$; $y=x^{2}$; $y[n]=\sum_{k\le n}x[k]$; $y=e^{x}$.
+
+\exercise[Calculation] The centred five-point average $y[n]=\tfrac15\sum_{k=-2}^{2}x[n+k]$ is not causal. By how many samples must the output be delayed to make it causal? Write the causal system.
+
+\exercise[Calculation] Show $|y[n]|\le2B_x$ for $y[n]=x[n]-x[n-1]$ and give a bounded input that reaches $2B_x$.
+
+\exercise[Calculation] For $y[n]=0.7\,y[n-1]+x[n]$ and inputs with $|x|\le2$, find the bound on $|y|$. What is the output limit for the constant input $x=2$?
+
+\exercise[Calculation] Find the bound for $y[n]=-0.5\,y[n-1]+x[n]$ with $|x|\le B_x$.
+
+\exercise[Calculation] For $y[n]=1.1\,y[n-1]+x[n]$ with a unit step input, find $y[10]$.
+
+\exercise[Concept] Give a bounded input for which the accumulator output is unbounded. Why does the unit impulse not reveal the instability?
+
+\exercise[Concept] Is every causal system stable? Is every memoryless system causal? Justify.
+
+\exercise[Lab] In the lab's loop with delay $3$, find $y[30]$ and $y[300]$ for $g=0.95$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{13.1:} Causal: $x[n-3]$ and $x[n]+x[n-1]$. Not causal: $x[n+1]$ and $x(-t)$ (at $t<0$ the output uses $x(-t)$ with $-t>t$).
+
+\textbf{13.2:} Stable: $5x$, $x^{2}$ (bound $B_x^{2}$) and $e^{x}$ (bound $e^{B_x}$). The accumulator is unstable.
+
+\textbf{13.3:} The output at $n$ uses $x[n+2]$, so delay by $2$ samples: $y[n]=\tfrac15\bigl(x[n]+x[n-1]+x[n-2]+x[n-3]+x[n-4]\bigr)$.
+
+\textbf{13.4:} $|x[n]-x[n-1]|\le|x[n]|+|x[n-1]|\le2B_x$. The input $x[n]=(-1)^{n}B_x$ gives $y[n]=2B_x(-1)^{n}$.
+
+\textbf{13.5:} Bound $=B_x/(1-0.7)=2/0.3=6.667$. For $x=2$ the output tends to $2/(1-0.7)=6.667$: the bound is reached.
+
+\textbf{13.6:} $|a|=0.5$, so $|y|\le B_x/(1-0.5)=2B_x$.
+
+\textbf{13.7:} $y[10]=\sum_{k=0}^{10}1.1^{k}=(1.1^{11}-1)/0.1=18.531$.
+
+\textbf{13.8:} The unit step: $y[n]=n+1$. The impulse gives $y[n]=1$ for $n\ge0$: bounded, so it does not show the instability (a single input cannot prove stability, only disprove it).
+
+\textbf{13.9:} No: the accumulator is causal and unstable. Yes: a memoryless system uses only $x[n]$, which is the present.
+
+\textbf{13.10:} $y[30]=0.95^{10}=0.5987$ and $y[300]=0.95^{100}=0.00592$ (the loop with $g<1$ decays).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Causality and BIBO stability are discussed in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The unstable open-loop reactor and its stabilisation by feedback are classical topics of process control and are treated in the control literature; the discrete-time analysis here is the same mathematics.

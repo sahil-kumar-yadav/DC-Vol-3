@@ -1,0 +1,358 @@
+\chapter{Operations on Signals}
+\label{ch:operations-on-signals}
+
+\begin{prerequisites}
+Chapters~\ref{ch:what-is-a-signal-mathematically} (signals, inner product), \ref{ch:energy-and-power-signals} (energy and power) and~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} (step, impulse, pulses); from Volume~2, Chapter~\ref{ch:trigonometry-angles} (the angle-sum identities), Chapter~\ref{ch:logarithms-decibels} (decibels) and Chapter~\ref{ch:differentiation} (derivatives of sinusoids).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Apply the amplitude operations: scaling, inversion, offset, addition and multiplication of signals.
+    \item Show that scaling by $a$ multiplies energy and power by $a^{2}$, and express a gain in decibels.
+    \item Derive the energy of a sum of two signals, including the cross term, and say when energies add.
+    \item Derive the product of two cosines and say which new frequencies appear.
+    \item Differentiate and accumulate signals in continuous and discrete time, and show that the difference and the running sum undo each other.
+    \item Explain why an amplifier cannot improve the signal-to-noise ratio.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Doing Arithmetic on Waveforms}
+\label{sec:op-why}
+
+A communication link is a chain of small operations on a signal: the transmitter multiplies a message by a carrier, the channel attenuates and adds noise, the receiver amplifies and filters. To understand the chain we must first understand each link of it. This chapter treats the operations that act on the \emph{values} of a signal, the dependent variable: make it bigger, move it up, add another signal, multiply by another signal, differentiate or accumulate it. Chapter~\ref{ch:time-shifting-scaling-and-reversal} then treats the operations that act on the \emph{time axis}.
+
+All operations here act \emph{point by point}: the output at time $t$ is built from the input value(s) at that same $t$, except differentiation and accumulation, which also look at neighbours. Each operation is a tiny machine that takes signals in and gives a signal out. Chapter~\ref{ch:introduction-to-systems} gives that idea a name, a \emph{system}.
+
+\section{Amplitude Scaling and Inversion}
+\label{sec:op-scale}
+
+\textbf{The problem it solves.} An amplifier makes a weak signal stronger; a cable or a long air path makes it weaker. We need a precise way to say ``by how much'', and to know what happens to the energy.
+
+\textbf{Definitions.} \emph{Amplitude scaling} by a constant $a$ gives $y(t)=a\,x(t)$ (or $y[n]=a\,x[n]$). The number $a$ is the \emph{gain}. If $a>1$ the operation \emph{amplifies}; if $0<a<1$ it \emph{attenuates}; if $a<0$ it also \emph{inverts} the signal (turns it upside down), and $a=-1$ is pure inversion. The \emph{gain in decibels} is $20\log_{10}|a|$ (Chapter~\ref{ch:logarithms-decibels} of Volume~2).
+
+For $x(t)=\cos(2\pi t)$ the lab gives these values:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+$t$ (s) & $0$ & $0.125$ & $0.25$\\
+\midrule
+$x(t)$ & $1.0000$ & $0.7071$ & $0.0000$\\
+$2x(t)$ & $2.0000$ & $1.4142$ & $0.0000$\\
+$0.5\,x(t)$ & $0.5000$ & $0.3536$ & $0.0000$\\
+$-x(t)$ & $-1.0000$ & $-0.7071$ & $0.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Derivation: what scaling does to energy and power.} Take the energy definition of Chapter~\ref{ch:energy-and-power-signals} and put $y=ax$:
+\begin{align*}
+  E_{y}&=\int_{-\infty}^{\infty}|a\,x(t)|^{2}\,dt &&\text{(definition of energy)}\\
+  &=\int_{-\infty}^{\infty}|a|^{2}|x(t)|^{2}\,dt &&(|ab|=|a||b|)\\
+  &=|a|^{2}\int_{-\infty}^{\infty}|x(t)|^{2}\,dt &&\text{(a constant leaves the integral)}\\
+  &=|a|^{2}\Ex{}.
+\end{align*}
+The same steps, with the window average in front, give $P_{y}=|a|^{2}\Px{}$.
+
+\textbf{Interpretation and numerical example.} Doubling a voltage quadruples the energy. Take $x(t)=e^{-t}u(t)$, whose energy is $\Ex{}=\int_{0}^{\infty}e^{-2t}dt=\tfrac12$. For $y=3x$ the formula predicts $9\times0.5=4.5$ and the lab integral gives $4.50000$.
+
+\textbf{Sanity check.} Gain $a=2$ multiplies power by $4$, that is $10\log_{10}4=6.02$ dB; also $20\log_{10}2=6.02$ dB. The two agree, as they must, because $10\log_{10}a^{2}=20\log_{10}a$. Gain $0.5$ gives $-6.02$ dB (lab). \emph{Agreed.} Inversion ($a=-1$) has $|a|^{2}=1$, so it changes the sign but not the energy: also correct, since squaring removes the sign.
+
+\begin{keyresult}
+\textbf{Scaling.} $y=a\,x$ gives $E_{y}=|a|^{2}\Ex{}$ and $P_{y}=|a|^{2}\Px{}$. The gain in dB is $20\log_{10}|a|$. A negative $a$ inverts the signal without changing its energy.
+\end{keyresult}
+
+\section{Offset}
+\label{sec:op-offset}
+
+\textbf{The problem it solves.} Electronics rarely give a signal centred on zero: a sensor may sit on a steady level, and an amplifier may add a small constant. We need to describe the effect of adding a constant.
+
+\textbf{Definition.} \emph{Offset} by a constant $c$ gives $y(t)=x(t)+c$. The constant is also called a \emph{DC term}, from ``direct current''; it is the part of the signal that never changes.
+
+For $x(t)=\cos(2\pi t)$ the offset $c=1$ gives $x(t)+1=2.0000,\ 1.7071,\ 1.0000$ at $t=0,\,0.125,\,0.25$ (lab). The whole graph moves up by $1$ without changing its shape (\cref{fig:op-amplitude}).
+
+\textbf{Derivation: power of a signal with offset.} Square and average over one period $T_{0}$ (Chapter~\ref{ch:energy-and-power-signals}):
+\begin{align*}
+  P_{y}&=\frac{1}{T_{0}}\int_{0}^{T_{0}}\bigl(x(t)+c\bigr)^{2}dt &&\text{(power of a periodic signal)}\\
+  &=\frac{1}{T_{0}}\int_{0}^{T_{0}}x^{2}\,dt+2c\cdot\frac{1}{T_{0}}\int_{0}^{T_{0}}x\,dt+c^{2} &&\text{(expand the square)}\\
+  &=\Px{}+2c\,\overline{x}+c^{2}, &&\text{where }\overline{x}=\tfrac{1}{T_{0}}\textstyle\int_{0}^{T_{0}}x\,dt.
+\end{align*}
+$\overline{x}$ is the \emph{mean} or average value. For a sinusoid it is zero (equal positive and negative halves), so the cross term vanishes and $P_{y}=\Px{}+c^{2}$.
+
+\textbf{Numerical example and check.} For $\cos(2\pi t)+1$: $P=\tfrac12+1=1.5$. The lab integral over one period gives $1.5000$. \emph{Agreed.}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.2cm,xlabel={$t$ (s)},xmin=0,xmax=2,ymin=-2.4,ymax=2.4,
+  xtick={0,0.5,1,1.5,2},ytick={-2,-1,0,1,2},grid=both,
+  legend columns=3,legend style={font=\small,at={(0.5,1.03)},anchor=south}]
+\addplot[black,dashed,thick,domain=0:2,samples=200] {cos(deg(2*pi*x))};
+\addlegendentry{$x(t)=\cos2\pi t$}
+\addplot[blue!70!black,very thick,domain=0:2,samples=200] {2*cos(deg(2*pi*x))};
+\addlegendentry{$2x(t)$: scaled}
+\addplot[red!70!black,very thick,domain=0:2,samples=200] {cos(deg(2*pi*x))+1};
+\addlegendentry{$x(t)+1$: offset}
+\end{axis}
+\end{tikzpicture}
+\caption{Scaling stretches a signal vertically (blue), offset slides it up (red); neither changes the time axis.}
+\label{fig:op-amplitude}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Offset.} $y=x+c$ adds $c$ to every value. For a zero-mean periodic $x$, $P_{y}=\Px{}+c^{2}$: the constant brings its own power $c^{2}$.
+\end{keyresult}
+
+\section{Adding Signals}
+\label{sec:op-add}
+
+\textbf{The problem it solves.} Two voltages in series, a wanted signal plus noise, the sum of the sounds from two speakers: all are the \emph{sum} of signals. We want to know how big the sum is.
+
+\textbf{Definition.} The \emph{sum} of $x_1$ and $x_2$ is the signal $y$ with $y(t)=x_1(t)+x_2(t)$ for every $t$ (and likewise $y[n]=x_1[n]+x_2[n]$). Chapter~\ref{ch:what-is-a-signal-mathematically} defined the \emph{inner product} of two lists as $\sum x_n y_n$. For two real CT signals the analogue is
+\[
+  \langle x_1,x_2\rangle=\int_{-\infty}^{\infty}x_1(t)\,x_2(t)\,dt,
+\]
+which measures how much the two signals agree. Two signals with $\langle x_1,x_2\rangle=0$ are \emph{orthogonal}.
+
+\textbf{Derivation: the energy of a sum.} For real signals,
+\begin{align}
+  E_{x_1+x_2}&=\int\bigl(x_1+x_2\bigr)^{2}dt &&\text{(definition)}\notag\\
+  &=\int x_1^{2}\,dt+2\int x_1x_2\,dt+\int x_2^{2}\,dt &&\text{(expand the square)}\notag\\
+  &=E_{x_1}+E_{x_2}+2\langle x_1,x_2\rangle.\label{eq:op-esum}
+\end{align}
+The energies add only when the \emph{cross term} $2\langle x_1,x_2\rangle$ is zero, that is, when the signals are orthogonal. The same steps hold for the sums $\sum_{n}$ in discrete time, and with the window average for power.
+
+\textbf{Interpretation and numerical example.} The cross term is the overlap. Take one period, $0\le t\le1$, with $x_1=\cos2\pi t$. Each of $\cos 2\pi t$ and $\sin2\pi t$ has energy $\tfrac12$ there (lab). The lab gives:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+$x_2$ & $E_{x_1}$ & $E_{x_2}$ & $\langle x_1,x_2\rangle$ & $E_{x_1+x_2}$\\
+\midrule
+$\sin2\pi t$ & $0.5$ & $0.5$ & $0$ & $1$\\
+$\cos2\pi t$ & $0.5$ & $0.5$ & $0.5$ & $2$\\
+$-\cos2\pi t$ & $0.5$ & $0.5$ & $-0.5$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Sanity check.} The last two rows are limiting cases. Adding a signal to itself doubles the amplitude, so the energy rises four-fold ($0.5\to2$), matching the scaling rule $|a|^{2}=4$. Adding a signal to its own inverse gives zero, so the energy is zero. Equation~\eqref{eq:op-esum} gives $0.5+0.5+2(0.5)=2$ and $0.5+0.5-2(0.5)=0$. \emph{Agreed.} This is the reason power and energy are not simply additive: two copies of a signal that arrive in step add strongly, and two that arrive in opposition cancel.
+
+\begin{keyresult}
+\textbf{Energy of a sum.} $E_{x_1+x_2}=E_{x_1}+E_{x_2}+2\langle x_1,x_2\rangle$. Energies (and powers) add exactly when the signals are orthogonal.
+\end{keyresult}
+
+\section{Multiplying Signals}
+\label{sec:op-mult}
+
+\textbf{The problem it solves.} A radio must place a message on a carrier; a receiver must pick out one burst of a signal. Both are done by \emph{multiplying} one signal by another.
+
+\textbf{Definition.} The \emph{product} of $x_1$ and $x_2$ is $y(t)=x_1(t)\,x_2(t)$ at every $t$. A slow signal times a fast cosine changes the cosine's amplitude from moment to moment (\cref{fig:op-product}); a signal times a $0/1$ window (a \emph{gate}) keeps one piece and discards the rest.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\textwidth,height=5.0cm,xlabel={$t$ (s)},xmin=0,xmax=2,ymin=-1.9,ymax=1.9,
+  xtick={0,0.5,1,1.5,2},ytick={-1.5,0,1.5},grid=both]
+\addplot[blue!70!black,thick,domain=0:2,samples=1000] {(1+0.5*cos(deg(2*pi*x)))*cos(deg(2*pi*10*x))};
+\addplot[red!70!black,dashed,thick,domain=0:2,samples=200] {1+0.5*cos(deg(2*pi*x))};
+\addplot[red!70!black,dashed,thick,domain=0:2,samples=200] {-(1+0.5*cos(deg(2*pi*x)))};
+\end{axis}
+\end{tikzpicture}
+\caption{The product $\bigl(1+0.5\cos2\pi t\bigr)\cos(2\pi\cdot10t)$ (blue) is a fast cosine whose amplitude follows the slow signal $1+0.5\cos2\pi t$ (red, dashed, and its mirror image).}
+\label{fig:op-product}
+\end{figure}
+
+\textbf{A gate.} Multiply $\cos(2\pi\cdot5t)$ by the gate that is $1$ for $0\le t<0.5$ and $0$ elsewhere. Half a second of a $5$ Hz cosine is $2.5$ periods, and the energy of what survives is $\int_{0}^{0.5}\cos^{2}(2\pi\cdot5t)\,dt$. Using $\cos^{2}\theta=\tfrac12(1+\cos2\theta)$ (Volume~2, Chapter~\ref{ch:trigonometry-angles}),
+\[
+  \int_{0}^{0.5}\tfrac12\bigl(1+\cos(2\pi\cdot10t)\bigr)dt=\tfrac14+\frac{\sin(2\pi\cdot10\cdot0.5)}{4\pi\cdot10}=\tfrac14+\frac{\sin10\pi}{40\pi}=\tfrac14,
+\]
+since $\sin10\pi=0$. The lab integral gives $0.2500$. \emph{Agreed.}
+
+\textbf{Derivation: the product of two cosines.} Let $A$ and $B$ be two angles. The angle-sum identities (Volume~2, Chapter~\ref{ch:trigonometry-angles}) give
+\begin{align*}
+  \cos(A-B)&=\cos A\cos B+\sin A\sin B,\\
+  \cos(A+B)&=\cos A\cos B-\sin A\sin B.
+\end{align*}
+Adding the two lines, the sine terms cancel and $\cos(A-B)+\cos(A+B)=2\cos A\cos B$, so
+\begin{equation}
+  \cos A\cos B=\tfrac12\bigl[\cos(A-B)+\cos(A+B)\bigr].
+  \label{eq:op-prodcos}
+\end{equation}
+
+\textbf{Interpretation and numerical example.} With $A=2\pi f_1t$ and $B=2\pi f_2t$, the product of two sinusoids is a sum of two sinusoids at the \emph{difference} frequency $|f_2-f_1|$ and the \emph{sum} frequency $f_1+f_2$. Neither $f_1$ nor $f_2$ appears. For $f_1=3$ Hz and $f_2=5$ Hz the product equals $\tfrac12[\cos(2\pi\cdot2t)+\cos(2\pi\cdot8t)]$; over $2001$ test times the lab finds a largest difference of $7.0\times10^{-15}$, which is rounding error.
+
+\textbf{Sanity check.} Put $B=A$: equation~\eqref{eq:op-prodcos} gives $\cos^{2}A=\tfrac12[1+\cos2A]$, the identity used in the gate calculation: the difference frequency is $0$ (a constant) and the sum frequency is $2f$. \emph{Agreed.} A second check: at $t=0$ both sides equal $1$ (LHS $1\cdot1$, RHS $\tfrac12(1+1)$).
+
+\begin{keyresult}
+\textbf{Product of sinusoids.} $\cos A\cos B=\tfrac12[\cos(A-B)+\cos(A+B)]$. Multiplying two sinusoids creates the sum and the difference of their frequencies. This is how a radio mixer shifts a signal from one frequency to another; later volumes return to it.
+\end{keyresult}
+
+\begin{commonmistake}
+Treating multiplication like addition. Adding two sinusoids of frequencies $f_1$ and $f_2$ leaves the two frequencies unchanged; \emph{multiplying} them produces two \emph{new} ones. Chapters~\ref{ch:linear-and-nonlinear-systems} and~\ref{ch:time-invariant-and-time-varying-systems} show that a system which creates new frequencies must be nonlinear or time-varying.
+\end{commonmistake}
+
+\section{Differentiation and Accumulation}
+\label{sec:op-diff}
+
+\textbf{The problem it solves.} Sometimes we need how fast a signal is changing (a slope), or its running total. In continuous time these are the derivative and the integral; in discrete time they are the first difference and the running sum.
+
+\textbf{Definitions.}
+\begin{align}
+  \text{CT:}\quad & y(t)=\frac{dx}{dt},\qquad w(t)=\int_{-\infty}^{t}x(\tau)\,d\tau,\label{eq:op-ctdiff}\\
+  \text{DT:}\quad & y[n]=x[n]-x[n-1],\qquad w[n]=\sum_{k=-\infty}^{n}x[k].\label{eq:op-dtdiff}
+\end{align}
+The sequence $y[n]$ is the \emph{first difference} (the DT stand-in for a slope, the change per sample) and $w[n]$ is the \emph{running sum} or \emph{accumulation}.
+
+\textbf{Derivative of a sinusoid.} From Volume~2, $\frac{d}{dt}A\cos(\omega t)=-A\omega\sin(\omega t)=A\omega\cos(\omega t+90^{\circ})$. Differentiating multiplies the amplitude by $\omega=2\pi f$ and advances the phase by $90^{\circ}$. For $x=\sin2\pi t$ at $t=0.1$ the central-difference estimate $\bigl[x(t+h)-x(t-h)\bigr]/(2h)$ with $h=10^{-6}$ gives $5.08320$, and $2\pi\cos(2\pi\cdot0.1)=5.08320$ (lab). \emph{Agreed.}
+
+\textbf{Derivation: difference and running sum undo each other.} Apply the running sum to the first difference of a sequence that is zero for $n<0$:
+\begin{align*}
+  \sum_{k=-\infty}^{n}\bigl(x[k]-x[k-1]\bigr)&=\sum_{k=0}^{n}x[k]-\sum_{k=0}^{n}x[k-1] &&(x[k]=0\text{ for }k<0)\\
+  &=\sum_{k=0}^{n}x[k]-\sum_{m=-1}^{n-1}x[m] &&(m=k-1)\\
+  &=x[n]-x[-1]=x[n]. &&\text{(all middle terms cancel)}
+\end{align*}
+The terms cancel in pairs (a ``telescoping'' sum), leaving only the last term.
+
+\textbf{Numerical example.} For $x[n]=1,3,2,5,4$ ($n=0,\ldots,4$) the lab gives the differences $1,2,-1,3,-1$ and the running sum of those differences $1,3,2,5,4$: the original sequence again. \emph{Agreed.} In the other order, the difference of a running sum also returns $x$, because $w[n]-w[n-1]=x[n]$ term by term.
+
+\textbf{Connection with Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}.} Equation~\eqref{eq:op-dtdiff} applied to the unit step gives $u[n]-u[n-1]=\delta[n]$, and applied to the impulse's running sum gives back $u[n]$ (the formulas in Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}). In continuous time, a step smoothed so that it rises over a short time $\varepsilon$ has a derivative that is a pulse of height $1/\varepsilon$ and width $\varepsilon$: exactly the narrow pulse $p_\varepsilon$ that defined the impulse. This is why the derivative of a sharp edge is a spike.
+
+\begin{keyresult}
+\textbf{Differentiation and accumulation.} $\frac{d}{dt}A\cos(\omega t)=A\omega\cos(\omega t+90^{\circ})$. In discrete time the first difference $x[n]-x[n-1]$ and the running sum $\sum_{k\le n}x[k]$ undo each other.
+\end{keyresult}
+
+\begin{chemlens}
+A running sum is a material balance: the total in a tank is the running sum of (inflow minus outflow) per time step, and the change per step is the first difference of the level. A level sensor and a flow meter carry the same information in two forms, which is precisely the statement above. \emph{Where the analogy fails:} a real tank cannot hold a negative amount, so its running sum is limited; the mathematical accumulator is not.
+\end{chemlens}
+
+\section{Order Matters}
+\label{sec:op-order}
+
+Several operations in a row do not always commute. Scaling by $2$ then offsetting by $1$ gives $y=2x+1$; offsetting by $1$ then scaling by $2$ gives $y=2(x+1)=2x+2$. For $x=1$ these are $3$ and $4$. A gain followed by a delay equals a delay followed by the same gain (Chapter~\ref{ch:introduction-to-systems}), but in general one must keep the order of the operations written. Operations that act on the time axis will add more such cases in Chapter~\ref{ch:time-shifting-scaling-and-reversal}.
+
+\section{Communication Use: Signal Plus Noise}
+\label{sec:op-comm}
+
+A received signal is the sum of the wanted signal and noise, $r(t)=s(t)+n(t)$, as in Chapter~\ref{ch:what-is-a-signal-mathematically}. By equation~\eqref{eq:op-esum} (in its power form),
+\[
+  P_{r}=P_{s}+P_{n}+2\langle s,n\rangle_{\text{avg}}.
+\]
+The cross term is the average of $s(t)n(t)$. Noise is unrelated to the signal, so this average is close to zero for a long window, and Chapters~29 and~31 explain why. The lab adds noise of standard deviation $0.3$ to $3\cos(2\pi\cdot5t)$ using $N=20000$ samples:
+\[
+  P_s=4.5000,\quad P_n=0.0897,\quad P_r=4.5917,\quad P_s+P_n=4.5897.
+\]
+The powers add to within $0.002$; the small gap is the cross term, which does not vanish exactly for a finite sample. The signal-to-noise ratio is
+\[
+  \mathrm{SNR}=10\log_{10}\frac{P_s}{P_n}=17.01\ \text{dB (lab)}.
+\]
+
+\textbf{An amplifier does not help.} Let the receiver apply a gain $a$ to everything it receives. By Section~\ref{sec:op-scale}, the signal power becomes $a^{2}P_s$ and the noise power $a^{2}P_n$, so
+\[
+  \mathrm{SNR}_{\text{out}}=10\log_{10}\frac{a^{2}P_s}{a^{2}P_n}=10\log_{10}\frac{P_s}{P_n}=\mathrm{SNR}_{\text{in}}.
+\]
+The gain cancels. \emph{Check:} $a=10$ multiplies both $4.5$ and $0.0897$ by $100$; the ratio is unchanged. An amplifier makes the signal louder but not cleaner; in practice it adds some noise of its own, which can only lower the SNR (the noise figure of Volume~2, Chapter~\ref{ch:rf-engineering}).
+
+\begin{keyresult}
+\textbf{Gain and SNR.} If a gain acts on both signal and noise, the SNR is unchanged. $r=s+n$ has $P_r\approx P_s+P_n$ when $s$ and $n$ are unrelated.
+\end{keyresult}
+
+\begin{techstatus}
+\textbf{Cable and path loss.} Attenuation is quoted in decibels because losses in a chain simply add in dB: a cable losing $3$ dB passes half the power ($10^{-3/10}\approx0.5$), and two such cables lose $6$ dB, a quarter. Link budgets for wireless systems are built on this additivity; later volumes use it.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:op-lab}
+
+\lstinputlisting[caption={Amplitude operations: scaling, offset, sums, products, differences and noise.},label={lst:op-operations}]{code/ch08_operations.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x(t) = cos(2 pi t); values of four signals at t = 0, 0.125, 0.25:
+  x        1.0000   0.7071   0.0000
+  2 x      2.0000   1.4142   0.0000
+  0.5 x    0.5000   0.3536   0.0000
+  -x      -1.0000  -0.7071   0.0000
+  x + 1    2.0000   1.7071   1.0000
+power of cos(2 pi t) + 1 over one period: 1.5000  (0.5 + 1 = 1.5)
+gain 2:   6.02 dB in amplitude,   6.02 dB in power
+gain 0.5:  -6.02 dB in amplitude,  -6.02 dB in power
+
+x = e^(-t) u(t): Ex = 0.50000;  3x: E = 4.50000;  9 Ex = 4.50000
+
+On 0 <= t <= 1:
+  cos, sin   Ex = 0.5000 Ey = 0.5000 <x,y> =  0.0000 E(x+y) = 1.0000  Ex+Ey+2<x,y> = 1.0000
+  cos, cos   Ex = 0.5000 Ey = 0.5000 <x,y> =  0.5000 E(x+y) = 2.0000  Ex+Ey+2<x,y> = 2.0000
+  cos, -cos  Ex = 0.5000 Ey = 0.5000 <x,y> = -0.5000 E(x+y) = 0.0000  Ex+Ey+2<x,y> = 0.0000
+
+cos(2 pi 3t) cos(2 pi 5t) vs (1/2)[cos(2 pi 2t) + cos(2 pi 8t)]: largest difference 7.0e-15
+gate (0 <= t < 0.5) times cos(2 pi 5t): E = 0.2500  (expected 0.25)
+
+x[n]        = [1, 3, 2, 5, 4]
+x[n]-x[n-1] = [1, 2, -1, 3, -1]
+running sum of that = [1, 3, 2, 5, 4]
+d/dt sin(2 pi t) at t = 0.1: 5.08320;  2 pi cos(2 pi 0.1) = 5.08320
+
+Ps = 4.5000  Pn = 0.0897  Pr = 4.5917  Ps + Pn = 4.5897
+SNR = 17.01 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Scaling: $y=ax$ gives $E_y=|a|^{2}\Ex{}$ and a gain of $20\log_{10}|a|$ dB; offset adds a constant, and for zero-mean $x$ adds its square to the power.
+    \item Sum: $E_{x_1+x_2}=E_{x_1}+E_{x_2}+2\langle x_1,x_2\rangle$; energies add only for orthogonal signals.
+    \item Product: $\cos A\cos B=\tfrac12[\cos(A-B)+\cos(A+B)]$, so multiplication creates sum and difference frequencies; a gate keeps one piece of a signal.
+    \item Difference $x[n]-x[n-1]$ and running sum undo each other; $\frac{d}{dt}A\cos\omega t=A\omega\cos(\omega t+90^\circ)$.
+    \item A gain applied to signal and noise together leaves the SNR unchanged.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A signal has energy $\Ex{}=8\ \mathrm{V^{2}s}$. Find the energy after a gain of $0.5$ and after inversion.
+
+\exercise[Warm-up] Express gains of $10$, $100$ and $0.1$ in decibels.
+
+\exercise[Calculation] Find the power of $4\cos(2\pi\cdot10t)+3$.
+
+\exercise[Calculation] $x_1(t)=\cos(2\pi t)$ and $x_2(t)=\cos(2\pi\cdot2t)$ on $0\le t\le1$. Using the identity $\cos A\cos B=\tfrac12[\cos(A-B)+\cos(A+B)]$, show that $\langle x_1,x_2\rangle=0$. What is $E_{x_1+x_2}$?
+
+\exercise[Calculation] Write $\cos(2\pi\cdot100t)\cos(2\pi\cdot90t)$ as a sum of two cosines and name the frequencies.
+
+\exercise[Calculation] Find the first difference and the running sum of $x[n]=2,-1,4,0,3$ ($n=0,\ldots,4$), and check that the running sum of the difference returns $x$.
+
+\exercise[Calculation] A signal of power $2$ V$^{2}$ is received in noise of power $0.02$ V$^{2}$. Find the SNR in dB, and again after a gain of $20$ dB.
+
+\exercise[Concept] Why does the cross term in equation~\eqref{eq:op-esum} vanish for $\cos2\pi t$ and $\sin2\pi t$ over one period, but not for $\cos2\pi t$ and itself?
+
+\exercise[Concept] Give an example in which scaling then offsetting differs from offsetting then scaling.
+
+\exercise[Lab] Modify the lab to add noise with standard deviation $0.6$ instead of $0.3$. Predict the new SNR first (by how many dB does it fall?) and then check.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{8.1:} $|0.5|^{2}\times8=2\ \mathrm{V^{2}s}$ after the gain; inversion leaves $8$.
+
+\textbf{8.2:} $20\log_{10}10=20$ dB; $20\log_{10}100=40$ dB; $20\log_{10}0.1=-20$ dB.
+
+\textbf{8.3:} The cosine has power $4^{2}/2=8$ and the mean is $0$, so $P=8+3^{2}=17$ V$^{2}$.
+
+\textbf{8.4:} $\cos A\cos B=\tfrac12[\cos(2\pi t)+\cos(6\pi t)]$ with $A=2\pi t$, $B=4\pi t$ (so $A-B=-2\pi t$, and $\cos$ is even). Each term integrates to $0$ over $0\le t\le1$ (a whole number of periods), so $\langle x_1,x_2\rangle=0$ and $E_{x_1+x_2}=\tfrac12+\tfrac12=1$.
+
+\textbf{8.5:} $\tfrac12[\cos(2\pi\cdot10t)+\cos(2\pi\cdot190t)]$: the difference frequency is $10$ Hz and the sum frequency is $190$ Hz.
+
+\textbf{8.6:} Difference: $2,-3,5,-4,3$. Running sum of that: $2,-1,4,0,3$. \emph{Agreed.} Running sum of $x$: $2,1,5,5,8$.
+
+\textbf{8.7:} $10\log_{10}(2/0.02)=20$ dB. After a gain of $20$ dB both powers are multiplied by $100$, so the SNR stays $20$ dB.
+
+\textbf{8.8:} For $\cos$ and $\sin$ the product $\cos\theta\sin\theta=\tfrac12\sin2\theta$ has equal positive and negative parts over a period, so its integral is $0$; for $\cos\cdot\cos=\cos^{2}\ge0$ the integral is $\tfrac12$.
+
+\textbf{8.9:} Take $x=1$: ``scale by $2$, then offset by $1$'' gives $3$, while ``offset by $1$, then scale by $2$'' gives $4$.
+
+\textbf{8.10:} Doubling the noise amplitude multiplies the noise power by $4$, so the SNR falls by $10\log_{10}4=6.02$ dB, from $17.01$ to $10.98$ dB (the lab with $0.6$ gives $P_n=0.3587$ and $10.98$ dB; the last digit differs from $17.01-6.02$ by rounding).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Operations on the dependent variable are covered in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The product of two sinusoids, which is the basis of frequency mixing, is treated for communications in \citet{haykin2001} and \citet{proakis2007}.
