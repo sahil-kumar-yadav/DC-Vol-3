@@ -30,12 +30,12 @@ Writing batches: 1-7, 8-14, 15-21, 22-27, 28-33, then the project.
 | 19 | Continuous-Time Fourier Transform | Draft |
 | 20 | Properties of Fourier Transform | Draft |
 | 21 | Frequency-Domain Analysis | Draft |
-| 22 | Sampling Theorem | Planned |
-| 23 | Aliasing and Anti-Aliasing | Planned |
-| 24 | Reconstruction of Signals | Planned |
-| 25 | Discrete-Time Fourier Transform | Planned |
-| 26 | Discrete Fourier Transform | Planned |
-| 27 | Fast Fourier Transform | Planned |
+| 22 | Sampling Theorem | Draft |
+| 23 | Aliasing and Anti-Aliasing | Draft |
+| 24 | Reconstruction of Signals | Draft |
+| 25 | Discrete-Time Fourier Transform | Draft |
+| 26 | Discrete Fourier Transform | Draft |
+| 27 | Fast Fourier Transform | Draft |
 | 28 | Z-Transform | Planned |
 | 29 | Correlation and Autocorrelation | Planned |
 | 30 | Energy Spectral Density and Power Spectral Density | Planned |

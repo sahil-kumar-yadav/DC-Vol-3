@@ -1,0 +1,268 @@
+\chapter{Discrete-Time Fourier Transform}
+\label{ch:discrete-time-fourier-transform}
+
+\begin{prerequisites}
+Chapter~\ref{ch:frequency-response} (the sum $H(\Omega)=\sum h[k]e^{-j\Omega k}$), Chapter~\ref{ch:continuous-time-fourier-transform} and~\ref{ch:properties-of-fourier-transform} (transform pair, properties, Rayleigh), Chapter~\ref{ch:sampling-theorem} (spectrum of a sampled signal), Chapter~\ref{ch:causality-and-stability} (the geometric sum).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the discrete-time Fourier transform (DTFT) of any sequence and its inverse.
+    \item Explain why $X(\Omega)$ is periodic with period $2\pi$.
+    \item Compute the DTFT of a finite pulse and of $a^nu[n]$.
+    \item Use the shift, symmetry, convolution and Parseval properties.
+    \item Relate $\Omega$ to the physical frequency of a sampled signal.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: A Spectrum for Lists of Numbers}
+\label{sec:dw-why}
+
+After sampling, a signal is a list $x[n]$. We want its spectrum without going back to the waveform. Chapter~\ref{ch:frequency-response} already met the right object: the frequency response of an LTI system is $H(\Omega)=\sum_kh[k]e^{-j\Omega k}$. We now apply the same sum to \emph{any} sequence and call it the \emph{discrete-time Fourier transform} (DTFT). It is the discrete counterpart of the transform of Chapter~\ref{ch:continuous-time-fourier-transform}, and it is the bridge to the computable transforms of the next chapters.
+
+\section{Definition and Inverse}
+\label{sec:dw-def}
+
+\begin{definition}[DTFT]
+For a sequence $x[n]$,
+\begin{equation}
+  X(\Omega)=\sum_{n=-\infty}^{\infty}x[n]\,e^{-j\Omega n}.
+  \label{eq:dw-analysis}
+\end{equation}
+$\Omega$ is the frequency in radians per sample.
+\end{definition}
+The sum converges to a finite value whenever $\sum|x[n]|<\infty$, since each term has magnitude $|x[n]|$ (the same condition as stability, Chapter~\ref{ch:impulse-response}).
+
+\textbf{Periodicity.} $e^{-j(\Omega+2\pi)n}=e^{-j\Omega n}e^{-j2\pi n}=e^{-j\Omega n}$ because $n$ is an integer. Hence
+\begin{equation}
+  X(\Omega+2\pi)=X(\Omega).
+  \label{eq:dw-period}
+\end{equation}
+\emph{The DTFT repeats every $2\pi$}, so one period, $-\pi\le\Omega\le\pi$, contains all the information. This is the aliasing of Chapter~\ref{ch:aliasing-and-anti-aliasing} seen from the sequence's side: tones differing by $2\pi$ in $\Omega$ (by $\fs$ in $f$) are the same sequence. Lab: with $x=[1,1,1,1,1]$ at $\Omega=0.7$, $X(0.7)$ and $X(0.7+2\pi)$ both equal $0.487741-2.827865j$. \emph{Agreed.}
+
+\textbf{Conjugate symmetry.} For real $x$, $X(-\Omega)=\sum x[n]e^{j\Omega n}=\overline{X(\Omega)}$, so $|X|$ is even. Lab: $X(-0.7)=0.487741+2.827865j$, the conjugate. \emph{Agreed.}
+
+\textbf{Derivation of the inverse.} Multiply \eqref{eq:dw-analysis} by $e^{j\Omega m}$ and integrate over one period, exchanging sum and integral:
+\[
+  \int_{-\pi}^{\pi}X(\Omega)e^{j\Omega m}d\Omega=\sum_nx[n]\int_{-\pi}^{\pi}e^{j\Omega(m-n)}d\Omega=2\pi\,x[m],
+\]
+because for an integer $k\ne0$, $\int_{-\pi}^{\pi}e^{j\Omega k}d\Omega=\bigl[e^{j\Omega k}/(jk)\bigr]_{-\pi}^{\pi}=0$ (the exponential has the same value at $\pm\pi$), while for $k=0$ the integral is $2\pi$. Hence
+\begin{equation}
+  x[n]=\frac1{2\pi}\int_{-\pi}^{\pi}X(\Omega)\,e^{j\Omega n}\,d\Omega.
+  \label{eq:dw-synthesis}
+\end{equation}
+This is a Fourier series in disguise: $X(\Omega)$ is periodic in $\Omega$, and the $x[n]$ are its series coefficients (Chapter~\ref{ch:fourier-series}, with the roles of time and frequency exchanged).
+
+\begin{keyresult}
+\textbf{DTFT pair.} $X(\Omega)=\sum x[n]e^{-j\Omega n}$, periodic with period $2\pi$; $x[n]=\frac1{2\pi}\int_{-\pi}^{\pi}X(\Omega)e^{j\Omega n}d\Omega$. The frequency response of Chapter~\ref{ch:frequency-response} is the DTFT of $h$.
+\end{keyresult}
+
+\section{Two Transforms}
+\label{sec:dw-examples}
+
+\paragraph{Finite pulse.} Let $x[n]=1$ for $n=0,\ldots,L-1$. The sum is geometric with ratio $e^{-j\Omega}$:
+\[
+  X(\Omega)=\sum_{n=0}^{L-1}e^{-j\Omega n}=\frac{1-e^{-j\Omega L}}{1-e^{-j\Omega}}
+  =\frac{e^{-j\Omega L/2}\bigl(e^{j\Omega L/2}-e^{-j\Omega L/2}\bigr)}{e^{-j\Omega/2}\bigl(e^{j\Omega/2}-e^{-j\Omega/2}\bigr)}
+  =e^{-j\Omega(L-1)/2}\,\frac{\sin(\Omega L/2)}{\sin(\Omega/2)}.
+\]
+(We factored $e^{-j\Omega L/2}$ from the numerator and $e^{-j\Omega/2}$ from the denominator.) The magnitude $|\sin(\Omega L/2)/\sin(\Omega/2)|$ is a periodic cousin of the sinc: it equals $L$ at $\Omega=0$ and first reaches zero at $\Omega=2\pi/L$. The phase is the linear term $-\Omega(L-1)/2$ (plus $\pi$ where the ratio is negative): the pulse is centred at $n=(L-1)/2$. The lab, for $L=5$:
+\begin{center}
+\begin{tabular}{rccc}
+\toprule
+$\Omega$ & $|X|$ (sum) & $|X|$ (closed form) & phase (deg)\\
+\midrule
+$0.5$ & $3.8358$ & $3.8358$ & $-57.30$\\
+$1.0$ & $1.2483$ & $1.2483$ & $-114.59$\\
+$2.0$ & $1.1396$ & $1.1396$ & $-49.18$\\
+$3.0$ & $0.9404$ & $0.9404$ & $16.23$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} Also $X(0)=5=\sum x$, and at $\Omega=2\pi/5=1.2566$ the lab gives $|X|=0$. Phase check at $\Omega=2$: $-2\times2=-4$ rad $=-229.18^\circ$; the ratio $\sin(5)/\sin(1)<0$ adds $180^\circ$, giving $-49.18^\circ$. \emph{Agreed.}
+
+\paragraph{Geometric sequence.} For $x[n]=a^nu[n]$, $|a|<1$: $X=\sum_{n\ge0}(ae^{-j\Omega})^n=\dfrac1{1-ae^{-j\Omega}}$, since $|ae^{-j\Omega}|=|a|<1$ makes the geometric series converge. For $a=0.8$ the lab (sum of $400$ terms against the formula) gives
+\begin{center}
+\begin{tabular}{rll}
+\toprule
+$\Omega$ & sum & formula\\
+\midrule
+$0$ & $5.00000$ & $5.00000$\\
+$\pi/2$ & $0.60976-0.48780j$ & $0.60976-0.48780j$\\
+$\pi$ & $0.55556$ & $0.55556$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} Note $X(0)=1/(1-0.8)=5$ is the sum of the sequence, and $X(\pi)=1/(1+0.8)$ is the sum of $x[n](-1)^n$: low-pass behaviour (\cref{fig:dw-mag}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.47\linewidth,height=4.6cm,xlabel={$\Omega$},ylabel={$|X(\Omega)|$},
+  xmin=-3.1416,xmax=3.1416,ymin=0,ymax=5.5,axis lines=left,
+  xtick={-3.1416,0,3.1416},xticklabels={$-\pi$,$0$,$\pi$},
+  title={\small pulse, $L=5$},every axis plot/.append style={thick}]
+\addplot[blue,domain=-3.14159:3.14159,samples=400]{abs(sin(deg(2.5*x))/sin(deg(x/2)))};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.1cm,width=0.47\linewidth,height=4.6cm,
+  xlabel={$\Omega$},xmin=-3.1416,xmax=3.1416,ymin=0,ymax=5.5,axis lines=left,
+  xtick={-3.1416,0,3.1416},xticklabels={$-\pi$,$0$,$\pi$},
+  title={\small $0.8^nu[n]$},every axis plot/.append style={thick}]
+\addplot[red,domain=-3.14159:3.14159,samples=400]{1/sqrt(1.64-1.6*cos(deg(x)))};
+\end{axis}
+\end{tikzpicture}
+\caption{Magnitude of the DTFT over one period. Left: a five-sample pulse (zeros at $\pm2\pi/5$ and $\pm4\pi/5$). Right: the geometric sequence $0.8^nu[n]$, a low-pass shape.}
+\label{fig:dw-mag}
+\end{figure}
+
+\paragraph{Check of the inverse.} The lab evaluates \eqref{eq:dw-synthesis} by a Riemann sum ($4000$ points) for $x[n]=0.8^nu[n]$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$n$ & recovered & true\\
+\midrule
+$0$ & $1.00000$ & $1.00000$\\
+$1$ & $0.80000$ & $0.80000$\\
+$2$ & $0.64000$ & $0.64000$\\
+$5$ & $0.32768$ & $0.32768$\\
+$-1$ & $0.00000$ & $0.00000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed,} including $x[-1]=0$ for the causal sequence.
+
+\section{Properties}
+\label{sec:dw-prop}
+
+\textbf{Linearity and shift.} Linearity follows from the sum. For $y[n]=x[n-n_0]$, put $m=n-n_0$: $Y=\sum x[m]e^{-j\Omega(m+n_0)}=e^{-j\Omega n_0}X$. Lab: delaying the five-point pulse by three samples at $\Omega=1.3$ gives $Y/X=-0.72593+0.68777j=e^{-j3.9}$, the value $e^{-j\Omega n_0}$ with $n_0=3$. \emph{Agreed.}
+
+\textbf{Convolution.} For $y=x*h$, $Y(\Omega)=X(\Omega)H(\Omega)$. The proof is the one of Chapter~\ref{ch:frequency-response} (put $n=k+m$ in the double sum).
+
+\textbf{Parseval.} Write one factor of $|x|^2$ with \eqref{eq:dw-synthesis}:
+\begin{align*}
+  \sum_n|x[n]|^2&=\sum_nx[n]\,\frac1{2\pi}\int_{-\pi}^{\pi}\overline{X(\Omega)}\,e^{-j\Omega n}d\Omega\\
+  &=\frac1{2\pi}\int_{-\pi}^{\pi}\overline{X(\Omega)}\Bigl[\sum_nx[n]e^{-j\Omega n}\Bigr]d\Omega=\frac1{2\pi}\int_{-\pi}^{\pi}|X|^2d\Omega.
+\end{align*}
+Lab: for $0.8^nu[n]$, $\sum|x|^2=2.77778$ and $\frac1{2\pi}\int|X|^2=2.77778$, equal to the exact $1/(1-0.64)=2.77778$ (geometric series with ratio $0.64$). \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{DTFT properties.} Shift: $e^{-j\Omega n_0}X$. Convolution: $x*h\leftrightarrow XH$. Real $x$: $X(-\Omega)=\overline{X(\Omega)}$. Parseval: $\sum|x|^2=\frac1{2\pi}\int_{-\pi}^{\pi}|X|^2d\Omega$.
+\end{keyresult}
+
+\section{Relation to Physical Frequency}
+\label{sec:dw-sampling}
+
+A tone $\cos(2\pi f_0t)$ sampled at $\fs$ has $\Omega=2\pi f_0/\fs$ (Chapter~\ref{ch:continuous-time-and-discrete-time-signals}). The frequency response of a digital filter at $\Omega$ therefore applies to the physical frequency $f=\Omega\fs/2\pi$. With $\fs=8$ kHz: $f=1$ kHz is $\Omega=0.7854$ rad/sample ($\pi/4$), and $\Omega=\pi$ is $f=4000$ Hz $=\fs/2$. The sampled-signal formula \eqref{eq:sm-replicas} becomes simple: $X_s(f)=\sum x[n]e^{-j2\pi fn/\fs}=X(\Omega)$ at $\Omega=2\pi f/\fs$, and its repetition every $\fs$ is the $2\pi$ periodicity of \eqref{eq:dw-period}.
+
+\begin{chemlens}
+A digital filter on a sampled process signal, such as a moving average on a temperature reading, has a response $H(\Omega)$ that repeats every $2\pi$; converting to physical frequency requires knowing the sampling interval. A smoothing that removes ``noise above $0.1$ cycles per sample'' removes different physical frequencies if the historian changes its logging interval from $1$ s to $10$ s. \emph{Where the analogy fails:} the digital response says nothing about what happened between samples; the physical process may contain higher frequencies that were aliased on the way in (Chapter~\ref{ch:aliasing-and-anti-aliasing}).
+\end{chemlens}
+
+\begin{commonmistake}
+Treating $\Omega$ and $f$ as interchangeable. $\Omega$ is dimensionless (radians per \emph{sample}) and only meaningful together with $\fs$. The DTFT is periodic in $\Omega$; the continuous transform is not periodic in $f$.
+\end{commonmistake}
+
+\begin{techstatus}
+Digital filters in receivers and equalisers are specified by $H(\Omega)$ over one period; baseband processing works throughout with sample-based frequencies and converts to hertz only at the interfaces \citep{proakis2007,oppenheim2010}.
+\end{techstatus}
+
+\textbf{The next step.} $X(\Omega)$ is a continuous function of $\Omega$, so a computer cannot store it. It can store its values at $N$ equally spaced points. That is the discrete Fourier transform of Chapter~26.
+
+\section{A Short Computer Lab}
+\label{sec:dw-lab}
+
+\lstinputlisting[caption={DTFT of a pulse and of a decaying exponential; periodicity, inverse, shift, Parseval.},label={lst:dw-dtft}]{code/ch25_dtft.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+rectangular pulse of length 5: DTFT sum vs closed form
+      W         |X| sum   |X| closed    phase sum (deg)
+    0.500      3.8358     3.8358       -57.30
+    1.000      1.2483     1.2483      -114.59
+    2.000      1.1396     1.1396       -49.18
+    3.000      0.9404     0.9404        16.23
+   X(0) = sum of x = 5.0 ; first zero at W = 2 pi / 5 = 1.2566
+   |X| at the zero: 0.0
+
+x[n] = 0.8^n u[n]: sum vs 1/(1 - 0.8 e^{-jW})
+  W = 0.0000:  5.00000+0.00000j   5.00000+0.00000j
+  W = 1.5708:  0.60976-0.48780j   0.60976-0.48780j
+  W = 3.1416:  0.55556+0.00000j   0.55556+0.00000j
+
+X(W + 2 pi) = X(W): 0.487741-2.827865j 0.487741-2.827865j
+X(-W) = conj X(W):   0.487741+2.827865j 0.487741+2.827865j
+
+inverse x[n] = (1/2pi) integral of X e^{jWn} over one period
+   n    recovered    true
+   0     1.00000    1.00000
+   1     0.80000    0.80000
+   2     0.64000    0.64000
+   5     0.32768    0.32768
+  -1     0.00000    0.00000
+
+delay by 3: |X| unchanged, phase moves by -3 W
+  X delayed / X = -0.72593+0.68777j  e^{-j3W} = -0.72593+0.68777j
+energy sum |x|^2 = 2.77778   (1/2pi) integral |X|^2 = 2.77778   exact 1/(1-0.64) = 2.77778
+
+fs = 8 kHz: f = 1000 Hz is W = 0.7854 rad/sample; W = pi is f = 4000.0 Hz
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $X(\Omega)=\sum x[n]e^{-j\Omega n}$; period $2\pi$; $x[n]=\frac1{2\pi}\int_{-\pi}^{\pi}X e^{j\Omega n}d\Omega$.
+    \item Pulse of length $L$: $e^{-j\Omega(L-1)/2}\sin(\Omega L/2)/\sin(\Omega/2)$; $a^nu[n]$: $1/(1-ae^{-j\Omega})$.
+    \item Shift: $e^{-j\Omega n_0}X$; convolution $\to$ product; Parseval $\sum|x|^2=\frac1{2\pi}\int|X|^2$.
+    \item $\Omega=2\pi f/\fs$; $\Omega=\pi$ is $f=\fs/2$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the DTFT of $\delta[n-2]$ and its magnitude.
+
+\exercise[Warm-up] Find $X(\Omega)$ for $x=[1,1]$ ($n=0,1$) and the frequency at which it is zero.
+
+\exercise[Calculation] Find $X(0)$ and $X(\pi)$ for $x[n]=0.5^nu[n]$.
+
+\exercise[Calculation] Find $X(0)$ and $X(\pi)$ for $x[n]=(-0.5)^nu[n]$ and comment.
+
+\exercise[Calculation] Use Parseval to find $\sum_n|0.5^nu[n]|^2$ and verify by direct summation.
+
+\exercise[Calculation] At $\fs=10$ kHz, find $\Omega$ for $2$ kHz.
+
+\exercise[Calculation] Find $x[n]$ if $X(\Omega)=2\cos\Omega$.
+
+\exercise[Concept] Why is the DTFT periodic when the continuous transform is not?
+
+\exercise[Concept] Why can the DTFT not be computed exactly on a computer?
+
+\exercise[Lab] For the five-point pulse, predict $|X|$ at $\Omega=4\pi/5$ and check it.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{25.1:} $e^{-j2\Omega}$, magnitude $1$ for every $\Omega$.
+
+\textbf{25.2:} $X=1+e^{-j\Omega}=e^{-j\Omega/2}\,2\cos(\Omega/2)$; zero at $\Omega=\pi$.
+
+\textbf{25.3:} $X=1/(1-0.5e^{-j\Omega})$: $X(0)=2$, $X(\pi)=1/1.5=0.6667$.
+
+\textbf{25.4:} $X=1/(1+0.5e^{-j\Omega})$: $X(0)=1/1.5=0.6667$, $X(\pi)=1/(1-0.5)=2$. A high-pass shape: the alternating sign favours $\Omega=\pi$.
+
+\textbf{25.5:} Direct: $\sum0.25^n=1/(1-0.25)=1.3333$; Parseval gives the same since $\frac1{2\pi}\int\frac{d\Omega}{1.25-\cos\Omega}=\frac1{\sqrt{1.25^2-1}}=1.3333$ (the standard integral quoted; the direct sum is the check).
+
+\textbf{25.6:} $\Omega=2\pi\cdot2/10=1.2566$ rad/sample ($0.4\pi$).
+
+\textbf{25.7:} $2\cos\Omega=e^{j\Omega}+e^{-j\Omega}$, so $x[-1]=1$, $x[1]=1$, zero elsewhere.
+
+\textbf{25.8:} $e^{-j\Omega n}$ is the same for $\Omega$ and $\Omega+2\pi$ when $n$ is an integer; time is only defined at integers. In continuous time every real $t$ is allowed, and no such repetition occurs.
+
+\textbf{25.9:} It is a function of a continuous variable $\Omega$ and the sum may have infinitely many terms.
+
+\textbf{25.10:} $\Omega L/2=(4\pi/5)(5/2)=2\pi$, so the numerator $\sin(2\pi)=0$: $|X|=0$ (the second zero).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The DTFT is developed in \citet{oppenheim2010}, \citet{oppenheim1997}, \citet{mcclellan2003} and \citet{smith1997}.

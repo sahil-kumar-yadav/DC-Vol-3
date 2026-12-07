@@ -1,0 +1,238 @@
+\chapter{Reconstruction of Signals}
+\label{ch:reconstruction-of-signals}
+
+\begin{prerequisites}
+Chapter~\ref{ch:sampling-theorem} (sinc interpolation, replicas), Chapter~\ref{ch:impulse-response} and~\ref{ch:convolution} (output as a sum of shifted impulse responses), Chapter~\ref{ch:continuous-time-fourier-transform} (rectangle and sinc), Chapter~\ref{ch:frequency-response} (frequency response, linear phase).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Explain why the ideal sinc reconstruction cannot be built.
+    \item Derive the frequency response of the zero-order hold and its droop and delay.
+    \item Compare zero-order hold, linear interpolation and sinc interpolation by their errors.
+    \item Explain the role of the analogue reconstruction filter and its image rejection.
+    \item Design a simple digital compensator for the hold's droop.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: From Numbers Back to a Waveform}
+\label{sec:rk-why}
+
+At the end of a digital chain, the list of numbers must become a voltage again: a loudspeaker, a transmitter antenna or a valve needs a continuous signal. The sampling theorem says how, using sinc pulses, but a sinc stretches over all time and starts before the sample that causes it (Chapter~\ref{ch:sampling-theorem}). A real converter cannot do that. This chapter studies what it does instead, how close it gets, and how to repair the difference.
+
+\section{The Zero-Order Hold}
+\label{sec:rk-zoh}
+
+\textbf{Definition.} A \emph{digital-to-analogue converter} (DAC) holds each sample value constant for one sampling interval:
+\[
+  y(t)=x[n]\quad\text{for }n\Ts\le t<(n+1)\Ts.
+\]
+This is a \emph{zero-order hold} (ZOH), a staircase. It is the sum $y(t)=\sum_nx[n]\,r(t-n\Ts)$ of copies of the rectangle $r(t)=1$ for $0\le t<\Ts$, so by Chapter~\ref{ch:impulse-response} it is the response of an LTI system with $h(t)=r(t)$ to the impulse train $\sum x[n]\delta(t-n\Ts)$.
+
+\textbf{Frequency response.} By Chapter~\ref{ch:frequency-response},
+\[
+  H_{\mathrm{ZOH}}(f)=\int_0^{\Ts}e^{-j2\pi ft}dt=\frac{1-e^{-j2\pi f\Ts}}{j2\pi f}
+  =\frac{e^{-j\pi f\Ts}\bigl(e^{j\pi f\Ts}-e^{-j\pi f\Ts}\bigr)}{j2\pi f}
+  =\Ts\,\sinc(f\Ts)\,e^{-j\pi f\Ts},
+\]
+where we factored $e^{-j\pi f\Ts}$ out of the numerator and used $e^{j\theta}-e^{-j\theta}=2j\sin\theta$.
+\begin{equation}
+  H_{\mathrm{ZOH}}(f)=\Ts\,\sinc\!\left(\frac f{\fs}\right)e^{-j\pi f/\fs}.
+  \label{eq:rk-zoh}
+\end{equation}
+The ideal reconstruction filter of Chapter~\ref{ch:sampling-theorem} was $\Ts\,\mathrm{rect}(f/\fs)$. The hold differs from it in three ways: it \emph{droops} (the factor $\sinc(f/\fs)$ falls below $1$ as $f$ rises), it \emph{delays} the output by $\Ts/2$ (the linear phase $-\pi f\Ts=-2\pi f(\Ts/2)$), and it \emph{passes images} (it is not zero above $\fs/2$).
+
+\textbf{Numerical check: droop.} The lab prints $|\sinc(f/\fs)|$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$f/\fs$ & gain & dB\\
+\midrule
+$0.05$ & $0.9959$ & $-0.04$\\
+$0.10$ & $0.9836$ & $-0.14$\\
+$0.25$ & $0.9003$ & $-0.91$\\
+$0.40$ & $0.7568$ & $-2.42$\\
+$0.50$ & $0.6366$ & $-3.92$\\
+$0.90$ & $0.1093$ & $-19.23$\\
+$1.00$ & $0.0000$ & $-\infty$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At the folding frequency $f=\fs/2$ the gain is $\sinc(\tfrac12)=2/\pi=0.6366$, i.e.\ $-3.92$ dB. The nulls at multiples of $\fs$ are where $\sin(\pi f/\fs)=0$. \emph{Sanity check:} as $f\to0$, $\sinc\to1$, the DC gain is unchanged. \emph{Agreed.}
+
+\textbf{Images.} A tone at $1$ kHz sampled at $\fs=8$ kHz has copies of its spectrum at $7$ kHz, $9$ kHz and so on (Chapter~\ref{ch:sampling-theorem}). The hold gains are $0.9745$ at $1$ kHz and $0.1392$ at $7$ kHz, so the first image is $-16.90$ dB relative to the wanted tone: attenuated by the hold, but not removed. A staircase output still shows the image as its steps. The remedy is an analogue low-pass \emph{reconstruction filter} after the DAC, the counterpart of the anti-alias filter (Chapter~\ref{ch:aliasing-and-anti-aliasing}), and oversampling makes it easier for the same reason.
+
+\begin{keyresult}
+\textbf{Zero-order hold.} $H_{\mathrm{ZOH}}(f)=\Ts\sinc(f/\fs)e^{-j\pi f/\fs}$: droop $\sinc(f/\fs)$ ($-3.92$ dB at $\fs/2$), delay $\Ts/2$, and images only partly attenuated.
+\end{keyresult}
+
+\section{Interpolation and Its Error}
+\label{sec:rk-interp}
+
+Besides the hold, two common reconstructions are \emph{linear interpolation} (join consecutive samples by straight lines; it needs the next sample and so is non-causal, or delayed by one interval) and \emph{sinc interpolation} (Chapter~\ref{ch:sampling-theorem}, truncated). The lab reconstructs $x(t)=\sin(2\pi t+0.5)$ ($f_0=1$ Hz) at $60$ test times for four sampling rates and reports the largest error:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$\fs$ (Hz) & $f_0/\fs$ & zero-order & linear & sinc ($601$ terms)\\
+\midrule
+$5$ & $0.200$ & $1.1070$ & $0.1877$ & $0.0007$\\
+$10$ & $0.100$ & $0.5734$ & $0.0485$ & $0.0003$\\
+$20$ & $0.050$ & $0.3016$ & $0.0116$ & $0.0002$\\
+$40$ & $0.025$ & $0.1449$ & $0.0031$ & $0.0003$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Three facts stand out. (i) Halving $f_0/\fs$ roughly halves the hold error ($0.5734\to0.3016\to0.1449$). (ii) It roughly quarters the linear error ($0.0485\to0.0116\to0.0031$). (iii) The sinc error is tiny at every rate above Nyquist (here $f_0/\fs\le0.2$, far below the limit $0.5$) and is limited only by the truncation.
+
+\textbf{Why those rates.} For a unit-amplitude sinusoid of angular frequency $\omega=2\pi f_0$, the slope satisfies $|x'|\le\omega$, so within one interval the value moves by at most $\omega\Ts$: the hold error is at most $\omega\Ts=2\pi f_0/\fs$ (the lab: $0.6283$, $0.3142$, $0.1571$ for $\fs=10,20,40$, above the measured $0.5734$, $0.3016$, $0.1449$). For linear interpolation the standard result, quoted without proof, is an error of at most $\tfrac18\Ts^2\max|x''|=\tfrac18(\omega\Ts)^2$ (the lab: $0.0493$, $0.0123$, $0.0031$ against measured $0.0485$, $0.0116$, $0.0031$). \emph{Agreed:} the measurements stay inside the bounds and follow their scaling.
+
+\begin{keyresult}
+\textbf{Interpolation errors} (unit sinusoid): hold $\lesssim2\pi f_0/\fs$; linear $\lesssim\tfrac18(2\pi f_0/\fs)^2$; sinc interpolation: exact above Nyquist (limited in practice by truncation).
+\end{keyresult}
+
+\section{Compensating the Droop}
+\label{sec:rk-comp}
+
+Because the droop is known, a \emph{digital} filter placed before the DAC can cancel most of it. Use the three-tap filter $h=[-a,\ 1+2a,\ -a]$. Its response (Chapter~\ref{ch:frequency-response}) is
+\[
+  H(\Omega)=-a\,e^{j\Omega}+(1+2a)-a\,e^{-j\Omega}=1+2a-2a\cos\Omega,
+\]
+real, because the taps are symmetric about the middle one (that middle tap is at the centre, so there is only a delay of one sample which we ignore). At $\Omega=2\pi f/\fs$ it rises from $1$ at DC to $1+4a$ at $\Omega=\pi$. Choose $a$ so that the product with the hold exactly cancels at $f=\fs/4$ ($\Omega=\pi/2$, $\cos\Omega=0$): $(1+2a)\times0.9003=1$, so $a=\tfrac12\bigl(1/0.9003-1\bigr)=0.0554$. The lab:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$f/\fs$ & hold & compensator & product\\
+\midrule
+$0.05$ & $0.9959$ & $1.0054$ & $1.0013$\\
+$0.10$ & $0.9836$ & $1.0212$ & $1.0044$\\
+$0.20$ & $0.9355$ & $1.0766$ & $1.0071$\\
+$0.25$ & $0.9003$ & $1.1108$ & $1.0001$\\
+$0.30$ & $0.8584$ & $1.1450$ & $0.9829$\\
+$0.40$ & $0.7568$ & $1.2004$ & $0.9085$\\
+$0.50$ & $0.6366$ & $1.2216$ & $0.7777$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Up to $f=\fs/4$ the combined gain stays within $0.8\%$ of $1$ (against $10\%$ droop for the hold alone); beyond that the three taps no longer follow the droop. \emph{Agreed:} a simple fix works over the useful part of the band, which is another reason to keep the signal bandwidth well below $\fs/2$.
+
+\begin{chemlens}
+A control valve driven by a digital controller is a zero-order hold: the controller computes a new position every sample and the valve stays there until the next. The hold's delay of $\Ts/2$ adds to the phase lag the loop must tolerate, which is why discrete controllers are tuned with the sampling interval in mind. \emph{Where the analogy fails:} a valve has its own slow dynamics, much slower than $\Ts$, so the staircase is smoothed by the actuator itself; in communications the DAC output is smoothed only by a designed filter.
+\end{chemlens}
+
+\begin{commonmistake}
+Ignoring the hold's delay and droop in a link budget or filter design. At $f=\fs/2$ the droop alone is $3.9$ dB; a signal using most of the band must be pre-compensated.
+\end{commonmistake}
+
+\section{Communication Use}
+\label{sec:rk-comm}
+
+A transmitter's DAC converts the digital baseband waveform into a voltage whose images (copies at $\fs\pm f$) would be radiated as out-of-band emissions if left unfiltered; the analogue reconstruction filter and the hold's own zeros keep them within the spectral mask. Choosing $\fs$ several times the signal bandwidth moves the first image far from the wanted band and lets a gentle filter suffice, exactly as for the anti-alias filter.
+
+\begin{techstatus}
+Practical DACs are specified by their sampling rate, resolution, droop and image levels; high-rate converters in modern transmitters output several samples per symbol so that the hold's droop and images matter little \citep{proakis2007,itu2160}.
+\end{techstatus}
+
+\textbf{Later volumes go further.} Digital interpolation filters that raise the sample rate before the DAC, and the design of the analogue filter, belong to later volumes; this chapter shows only why they exist.
+
+\section{A Short Computer Lab}
+\label{sec:rk-lab}
+
+\lstinputlisting[caption={Zero-order hold droop, three reconstructions and a droop compensator.},label={lst:rk-reconstruction}]{code/ch24_reconstruction.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+zero-order hold gain |sinc(f/fs)|
+    f/fs     gain    dB
+    0.05    0.9959    -0.04
+    0.10    0.9836    -0.14
+    0.25    0.9003    -0.91
+    0.40    0.7568    -2.42
+    0.50    0.6366    -3.92
+    0.90    0.1093   -19.23
+    1.00    0.0000     -inf
+
+max error over 60 test times for x = sin(2 pi t + 0.5)
+    fs    f0/fs   zero-order   linear    sinc (601 terms)
+    5.0   0.200      1.1070     0.1877     0.0007
+   10.0   0.100      0.5734     0.0485     0.0003
+   20.0   0.050      0.3016     0.0116     0.0002
+   40.0   0.025      0.1449     0.0031     0.0003
+
+bounds: ZOH 2 pi f0/fs, linear (1/8)(2 pi f0/fs)^2
+  fs =   10: ZOH 0.6283   linear 0.0493
+  fs =   20: ZOH 0.3142   linear 0.0123
+  fs =   40: ZOH 0.1571   linear 0.0031
+
+fs = 8 kHz, tone 1 kHz; its first image is at 7 kHz
+  hold gain at 1 kHz 0.9745, at 7 kHz 0.1392, image -16.90 dB below the tone
+
+3-tap compensator [-a, 1+2a, -a], a = 0.0554: gain 1 + 2a - 2a cos(W)
+    f/fs    hold    comp    product
+    0.05  0.9959  1.0054   1.0013
+    0.10  0.9836  1.0212   1.0044
+    0.20  0.9355  1.0766   1.0071
+    0.25  0.9003  1.1108   1.0001
+    0.30  0.8584  1.1450   0.9829
+    0.40  0.7568  1.2004   0.9085
+    0.50  0.6366  1.2216   0.7777
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Ideal sinc reconstruction is non-causal and infinite; real DACs hold values.
+    \item $H_{\mathrm{ZOH}}(f)=\Ts\sinc(f/\fs)e^{-j\pi f/\fs}$: droop ($-3.92$ dB at $\fs/2$), delay $\Ts/2$, partial image rejection.
+    \item Errors for a unit sinusoid: hold $\approx2\pi f_0/\fs$, linear $\approx\tfrac18(2\pi f_0/\fs)^2$.
+    \item An analogue reconstruction filter removes images; a digital filter $[-a,1+2a,-a]$ cancels most of the droop.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] By how much does a zero-order hold delay the signal at $\fs=8$ kHz?
+
+\exercise[Warm-up] What is the hold gain in dB at $f=\fs/2$?
+
+\exercise[Calculation] Find the hold gain at $f=0.25\,\fs$ in dB.
+
+\exercise[Calculation] Bound the hold error for a unit $1$ kHz sinusoid sampled at $8$ kHz.
+
+\exercise[Calculation] Bound the linear-interpolation error for the same signal.
+
+\exercise[Calculation] Samples $x[0]=0$, $x[1]=1$ with $\Ts=1$: find the hold and linear-interpolation outputs at $t=0.25$.
+
+\exercise[Calculation] Find the compensator coefficient $a$ that cancels the droop at $f/\fs=0.2$.
+
+\exercise[Concept] Why can the ideal sinc reconstruction filter not be built?
+
+\exercise[Concept] Why is the hold's output delayed by $\Ts/2$ and not $\Ts$?
+
+\exercise[Lab] Predict the lab's hold error for $\fs=40$ Hz (using the bound) and compare with the table.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{24.1:} $\Ts/2=\tfrac12\cdot\tfrac1{8000}=62.5\ \mu$s.
+
+\textbf{24.2:} $20\log_{10}(2/\pi)=-3.92$ dB.
+
+\textbf{24.3:} $\sinc(0.25)=\sin(\pi/4)/(\pi/4)=0.9003$, i.e.\ $-0.91$ dB.
+
+\textbf{24.4:} $2\pi f_0/\fs=2\pi/8=0.7854$.
+
+\textbf{24.5:} $\tfrac18(0.7854)^2=0.0771$.
+
+\textbf{24.6:} Hold: $x[0]=0$. Linear: $0+0.25(1-0)=0.25$.
+
+\textbf{24.7:} $\sinc(0.2)=0.9355$; require $0.9355\bigl(1+2a(1-\cos72^\circ)\bigr)=1$, so $2a(0.6910)=0.0690$ and $a=0.0499$.
+
+\textbf{24.8:} The sinc starts at $t=-\infty$ and ends at $+\infty$: it is non-causal (it responds before the sample) and infinitely long.
+
+\textbf{24.9:} The linear phase $-\pi f\Ts$ equals $-2\pi f\cdot(\Ts/2)$: the staircase's average height lags the samples by half an interval (a rectangle of length $\Ts$ has its centre at $\Ts/2$).
+
+\textbf{24.10:} The bound is $2\pi/40=0.157$; the lab found $0.1449$, below it.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Practical reconstruction is covered in \citet{oppenheim2010}, \citet{lathi2018}, \citet{mcclellan2003} and \citet{smith1997}.

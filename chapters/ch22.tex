@@ -1,0 +1,258 @@
+\chapter{Sampling Theorem}
+\label{ch:sampling-theorem}
+
+\begin{prerequisites}
+Chapter~\ref{ch:continuous-time-and-discrete-time-signals} (sampling $x[n]=x(n\Ts)$), Chapter~\ref{ch:fourier-series} (Fourier series), Chapters~\ref{ch:continuous-time-fourier-transform} and~\ref{ch:properties-of-fourier-transform} (transform, frequency shift, convolution theorem), Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} (impulse and sifting).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Model ideal sampling as multiplication by an impulse train and find the spectrum of the result.
+    \item Show that sampling makes copies of the spectrum, spaced by $\fs$.
+    \item State the sampling theorem and the Nyquist rate, and say why $\fs>2B$ keeps the copies apart.
+    \item Derive the sinc interpolation formula that rebuilds the signal from its samples.
+    \item Explain what goes wrong when $\fs<2B$.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Can a List of Numbers Replace a Waveform?}
+\label{sec:sm-why}
+
+Every digital system begins by measuring a continuous waveform at regular instants and keeping only the list of values. That seems to throw away everything between the instants. The sampling theorem says that, for signals with limited bandwidth, nothing is lost: the list contains the whole waveform. This single fact is what allows telephones, audio, radio and measurement instruments to be digital. It also tells us how fast we must sample, a number that sets the cost of every converter and every processor downstream.
+
+\section{The Spectrum of a Sampled Signal}
+\label{sec:sm-spectrum}
+
+\textbf{Terms.} The \emph{sampling interval} is $\Ts$ and the \emph{sampling rate} is $\fs=1/\Ts$. A signal is \emph{band-limited} to $B$ if $X(f)=0$ for $|f|>B$. The \emph{impulse train} is $p(t)=\sum_{n=-\infty}^{\infty}\delta(t-n\Ts)$.
+
+\textbf{Model.} Multiplying $x(t)$ by $p(t)$ keeps only the values at the sampling instants:
+\[
+  x_s(t)=x(t)\,p(t)=\sum_nx(n\Ts)\,\delta(t-n\Ts),
+\]
+by the sifting property (Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}). This is a mathematical device: its impulse weights are the samples $x[n]$.
+
+\textbf{Derivation of $X_s(f)$.} \emph{Step 1: the series of the train.} The train has period $\Ts$, so Chapter~\ref{ch:fourier-series} gives $p(t)=\sum_kc_ke^{j2\pi k\fs t}$ with
+\[
+  c_k=\frac1{\Ts}\int_{-\Ts/2}^{\Ts/2}\delta(t)\,e^{-j2\pi k\fs t}\,dt=\frac1{\Ts}=\fs\quad\text{for every }k,
+\]
+because only the impulse at $t=0$ lies in one period and sifting gives $e^{0}=1$. \emph{Step 2: multiply.}
+\[
+  x_s(t)=\fs\sum_kx(t)\,e^{j2\pi k\fs t}.
+\]
+\emph{Step 3: frequency shift.} By Chapter~\ref{ch:properties-of-fourier-transform}, $x(t)e^{j2\pi f_0t}\leftrightarrow X(f-f_0)$. Hence
+\begin{equation}
+  X_s(f)=\fs\sum_{k=-\infty}^{\infty}X(f-k\fs).
+  \label{eq:sm-replicas}
+\end{equation}
+\emph{Sampling makes copies of the spectrum of $x$ at every multiple of $\fs$, each scaled by $\fs$.} Equivalently, $X_s(f)=\sum_nx(n\Ts)e^{-j2\pi fn\Ts}$, the transform of the weighted impulses.
+
+\textbf{Numerical check.} Take $x(t)=e^{-a|t|}$ with $a=20$, whose transform is $X(f)=2a/(a^2+(2\pi f)^2)$ (Chapter~\ref{ch:continuous-time-fourier-transform}), and sample at $\fs=200$ Hz. The lab compares the sum of samples $\sum_nx(n\Ts)e^{-j2\pi fn\Ts}$ with $\fs\sum_kX(f-k\fs)$:
+\begin{center}
+\begin{tabular}{rcc}
+\toprule
+$f$ (Hz) & sum of samples & $\fs\sum_kX(f-k\fs)$\\
+\midrule
+$0$ & $20.0167$ & $20.0167$\\
+$30$ & $0.2401$ & $0.2401$\\
+$80$ & $0.0552$ & $0.0552$\\
+$100$ & $0.0500$ & $0.0500$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} (This $x$ is not strictly band-limited, so the copies overlap slightly; equation \eqref{eq:sm-replicas} still holds exactly.)
+
+\begin{keyresult}
+\textbf{Spectrum of a sampled signal.} $X_s(f)=\fs\sum_kX(f-k\fs)$: the original spectrum repeated every $\fs$.
+\end{keyresult}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=4.2cm,xlabel={$f/B$},ylabel={$X_s(f)/\fs$},
+  xmin=-4.5,xmax=4.5,ymin=0,ymax=1.35,axis lines=left,xtick={-3,0,3},
+  title={\small $\fs=3B$: copies apart},every axis plot/.append style={thick}]
+\addplot[blue,domain=-4.5:4.5,samples=400]{max(0,1-abs(x))+max(0,1-abs(x-3))+max(0,1-abs(x+3))};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=0.9cm,width=0.5\linewidth,height=4.2cm,
+  xlabel={$f/B$},xmin=-4.5,xmax=4.5,ymin=0,ymax=1.35,axis lines=left,xtick={-1.5,0,1.5},
+  xticklabels={$-1.5$,$0$,$1.5$},title={\small $\fs=1.5B$: copies overlap},every axis plot/.append style={thick}]
+\addplot[red,domain=-4.5:4.5,samples=600]{max(0,1-abs(x))+max(0,1-abs(x-1.5))+max(0,1-abs(x+1.5))+max(0,1-abs(x-3))+max(0,1-abs(x+3))};
+\end{axis}
+\end{tikzpicture}
+\caption{Spectrum of a sampled signal whose original spectrum is a triangle of half-width $B$. Left: $\fs=3B$, the copies do not touch. Right: $\fs=1.5B$ (below $2B$), neighbouring copies overlap and add.}
+\label{fig:sm-replicas}
+\end{figure}
+
+\section{The Sampling Theorem}
+\label{sec:sm-theorem}
+
+\Cref{fig:sm-replicas} shows the two cases. The copy centred at $0$ occupies $-B<f<B$; the next occupies $\fs-B<f<\fs+B$. They do not touch when $B<\fs-B$, that is
+\begin{equation}
+  \fs>2B.
+  \label{eq:sm-nyquist}
+\end{equation}
+When they do not touch, the baseband copy is intact and can be isolated by an ideal low-pass filter. When they overlap, the overlapped region contains a sum of two parts and cannot be separated again (Chapter~\ref{ch:aliasing-and-anti-aliasing}).
+
+\begin{definition}[Sampling theorem]
+A signal band-limited to $B$ is completely determined by its samples taken at $\fs>2B$. The minimum rate $2B$ is the \emph{Nyquist rate}; the frequency $\fs/2$ is the \emph{Nyquist frequency} or folding frequency.
+\end{definition}
+
+\textbf{Derivation of the recovery formula.} Pass $x_s(t)$ through an ideal low-pass filter $H(f)=\Ts$ for $|f|<\fs/2$ and $0$ otherwise. The gain $\Ts$ cancels the factor $\fs$ of \eqref{eq:sm-replicas}, and the cut-off at $\fs/2$ lies between $B$ and $\fs-B$ (since $\fs>2B$). So the output spectrum is exactly $X(f)$. The impulse response of this filter is the inverse transform
+\[
+  h(t)=\int_{-\fs/2}^{\fs/2}\Ts\,e^{j2\pi ft}df=\Ts\,\frac{e^{j\pi\fs t}-e^{-j\pi\fs t}}{j2\pi t}=\frac{\sin(\pi\fs t)}{\pi\fs t}=\sinc\!\left(\frac t{\Ts}\right).
+\]
+Each impulse $x(n\Ts)\delta(t-n\Ts)$ of $x_s$ produces $x(n\Ts)\,h(t-n\Ts)$, and by linearity
+\begin{equation}
+  x(t)=\sum_{n=-\infty}^{\infty}x(n\Ts)\,\sinc\!\left(\frac{t-n\Ts}{\Ts}\right).
+  \label{eq:sm-interp}
+\end{equation}
+\textbf{Sanity checks.} At $t=m\Ts$, $\sinc(m-n)=1$ for $n=m$ and $0$ for every other integer $n$ (the zeros of the sinc, Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}), so the formula returns $x(m\Ts)$: it reproduces the samples. \emph{Agreed.} Between samples each sinc contributes a little, and together they fill in the waveform.
+
+\textbf{Numerical test.} The lab takes $x(t)=\sin(2\pi3t)+0.5\cos(2\pi7t+0.4)$, with $B=7$ Hz, so the Nyquist rate is $14$ Hz. It rebuilds $x$ from samples using $2N+1$ terms of \eqref{eq:sm-interp} and reports the largest error at $40$ test times:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$\fs$ (Hz) & terms $2N+1$ & max error\\
+\midrule
+$20$ & $201$ & $0.0009$\\
+$20$ & $801$ & $0.0001$\\
+$20$ & $3201$ & $0.0000$\\
+$14.5$ & $801$ & $0.0033$\\
+$16$ & $801$ & $0.0002$\\
+$40$ & $801$ & $0.0001$\\
+$10$ & $801$ & $0.9980$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The error shrinks as more terms are used (the infinite sum is cut off) and is small for every rate above $14$ Hz, though a rate only just above Nyquist ($14.5$) needs more terms for the same accuracy. At $10$ Hz, below the Nyquist rate, the error is $0.998$: of the size of the signal itself. \emph{Agreed with the theorem.}
+
+\begin{keyresult}
+\textbf{Sampling theorem.} If $X(f)=0$ for $|f|>B$ and $\fs>2B$, then $x(t)=\sum_nx(n\Ts)\sinc\bigl((t-n\Ts)/\Ts\bigr)$.
+\end{keyresult}
+
+\begin{commonmistake}
+Saying that ``twice the highest frequency'' is enough for any signal. The theorem needs the \emph{whole} spectrum inside $|f|<B$. Sampling at exactly $2B$ can fail: $\sin(\pi\fs t)$ has frequency $\fs/2=B$ but all its samples $\sin(\pi n)$ are zero. That is why \eqref{eq:sm-nyquist} is a strict inequality.
+\end{commonmistake}
+
+\section{Practical Rates}
+\label{sec:sm-practice}
+
+Real signals are not exactly band-limited, so engineers \emph{choose} the bandwidth $B$ that matters and remove everything above it before sampling (Chapter~\ref{ch:aliasing-and-anti-aliasing}), then sample at a rate above $2B$ with some margin. The lab lists the minimum rate $2B$:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+signal & $B$ (Hz) & $2B$ (Hz)\\
+\midrule
+telephone speech & $4\,000$ & $8\,000$\\
+CD audio & $20\,000$ & $40\,000$\\
+$1$ Mbit/s NRZ (main lobe) & $1\,000\,000$ & $2\,000\,000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Telephone systems use $8$ kHz exactly, with speech limited to about $3.4$ kHz and the rest of the margin consumed by filter slopes; compact-disc audio uses $44.1$ kHz for a band of about $20$ kHz (rates quoted from the standards, not derived here \citep{itug711}). The margin above $2B$ exists because the ideal filter of the derivation cannot be built (Chapter~\ref{ch:reconstruction-of-signals}).
+
+\begin{chemlens}
+A process historian logging a temperature every second is a sampler with $\fs=1$ Hz. Slow drifts and step changes are captured; but a pump pulsating at $3$ Hz is not, and appears in the log as a slow wave at $1$ Hz or $0$ Hz in a trend (Chapter~\ref{ch:aliasing-and-anti-aliasing}). \emph{Where the analogy fails:} many process variables are not band-limited in any strict sense, and an instrument's own lag (a thermowell, a sensor time constant) acts as a crude low-pass filter. The theorem tells what is possible; it does not say that a lagging sensor has already satisfied it.
+\end{chemlens}
+
+\begin{techstatus}
+Every analogue-to-digital converter in a transmitter or receiver applies this theorem; the sampling rate is chosen from the bandwidth of the signal after filtering. Mobile receivers sample at many times the bandwidth of one channel, so that simple filters suffice \citep{proakis2007,itu2160}.
+\end{techstatus}
+
+\textbf{A later chapter goes further.} Chapter~\ref{ch:reconstruction-of-signals} shows how practical converters approximate the ideal sinc filter, and Volume~4 starts from the sampled values.
+
+\section{A Short Computer Lab}
+\label{sec:sm-lab}
+
+\lstinputlisting[caption={Samples of tones, sinc reconstruction, replicas of the spectrum.},label={lst:sm-sampling}]{code/ch22_sampling_theorem.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+samples of cos(2 pi f n / fs) at fs = 8000 Hz for three tones
+  f =   1000 Hz: [1.0, 0.7071, 0.0, -0.7071, -1.0, -0.7071]
+  f =   7000 Hz: [1.0, 0.7071, 0.0, -0.7071, -1.0, -0.7071]
+  f =   9000 Hz: [1.0, 0.7071, 0.0, -0.7071, -1.0, -0.7071]
+f = 1000, 7000 = fs - 1000, 9000 = fs + 1000 give identical samples
+
+sinc reconstruction, B = 7 Hz: max error at 40 test times
+  fs (Hz)  terms (2N+1)   max |x - x_hat|
+    20.0        201        0.0009
+    20.0        801        0.0001
+    20.0       3201        0.0000
+    14.5        801        0.0033
+    16.0        801        0.0002
+    40.0        801        0.0001
+    10.0        801        0.9980
+
+minimum rate 2B for some bandwidths (Hz):
+  telephone speech         B =       4000  2B =       8000
+  CD audio                 B =      20000  2B =      40000
+  1 Mbit/s NRZ main lobe   B =    1000000  2B =    2000000
+
+sampled-signal spectrum vs fs * sum_k X(f - k fs), fs = 200 Hz
+     f      sum of samples   fs*sum_k X(f-k fs)
+     0.0       20.0167           20.0167
+    30.0        0.2401            0.2401
+    80.0        0.0552            0.0552
+   100.0        0.0500            0.0500
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Ideal sampling: $x_s=x\cdot p$, $p$ the impulse train; $X_s(f)=\fs\sum_kX(f-k\fs)$.
+    \item No overlap iff $\fs>2B$; $2B$ is the Nyquist rate, $\fs/2$ the folding frequency.
+    \item Recovery: ideal low-pass of gain $\Ts$ and cut-off $\fs/2$, giving $x(t)=\sum x(n\Ts)\sinc((t-n\Ts)/\Ts)$.
+    \item Below $2B$ the copies overlap and the information is lost.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] What is the Nyquist rate for a signal band-limited to $3.4$ kHz?
+
+\exercise[Warm-up] A signal is sampled at $100$ Hz. What is the largest bandwidth that can be reconstructed?
+
+\exercise[Calculation] Find the minimum sampling rate for $x(t)=\cos(2\pi100t)+\cos(2\pi250t)$.
+
+\exercise[Calculation] Find the minimum sampling rate for $5\cos(2\pi40t)\sin(2\pi10t)$.
+
+\exercise[Calculation] A signal with $X(f)=0$ for $|f|>30$ Hz is sampled at $100$ Hz. Between which frequencies does the first copy of the spectrum lie?
+
+\exercise[Calculation] $x(t)=\sinc(2t)$ has $X(f)=\tfrac12$ for $|f|<1$ and $0$ otherwise. Sample at $\fs=2$ Hz and apply \eqref{eq:sm-interp}.
+
+\exercise[Calculation] How many samples describe one hour of audio sampled at $44.1$ kHz?
+
+\exercise[Concept] Why can a pulse of finite duration not be exactly band-limited?
+
+\exercise[Concept] Why does the ideal reconstruction filter have gain $\Ts$ and not $1$?
+
+\exercise[Lab] In the lab, set the sampling rate of the reconstruction to $12$ Hz (below $14$ Hz) and predict qualitatively what happens, then check.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{22.1:} $2\times3.4=6.8$ kHz.
+
+\textbf{22.2:} $B<\fs/2=50$ Hz.
+
+\textbf{22.3:} Highest frequency $250$ Hz, so $\fs>500$ Hz.
+
+\textbf{22.4:} $\sin A\cos B=\tfrac12[\sin(A+B)+\sin(A-B)]$ with $A=2\pi10t$, $B=2\pi40t$ gives $2.5[\sin(2\pi50t)+\sin(-2\pi30t)]$, so the frequencies are $50$ and $30$ Hz: $B=50$ Hz and $\fs>100$ Hz.
+
+\textbf{22.5:} The copy centred at $\fs=100$ Hz occupies $70<f<130$ Hz (and its mirror $-130<f<-70$). It does not touch the baseband copy $|f|<30$.
+
+\textbf{22.6:} $x(n/2)=\sinc(n)=\delta[n]$, so the sum is $\sum\delta[n]\sinc(2t-n)=\sinc(2t)$: recovered exactly. Here $\fs=2B$ exactly, which the theorem does not cover in general, but this particular signal happens to survive (its spectrum has no impulse at $|f|=B$).
+
+\textbf{22.7:} $44\,100\times3600=158\,760\,000$.
+
+\textbf{22.8:} A time-limited signal has a transform of infinite extent (Chapter~\ref{ch:continuous-time-fourier-transform}: the rectangle gives a sinc whose lobes never end).
+
+\textbf{22.9:} Sampling multiplied the spectrum by $\fs$ in \eqref{eq:sm-replicas}; the gain $\Ts=1/\fs$ undoes it.
+
+\textbf{22.10:} The $7$ Hz component cannot be told from a $12-7=5$ Hz tone; the reconstruction contains a $5$ Hz tone in its place and the maximum error is about $0.95$ (computed with the lab's code), far above the $0.0001$ of the correct rates.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Sampling is treated in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}; the history of the theorem is tied to \citet{nyquist1928} and \citet{shannon1949}.

@@ -1,0 +1,243 @@
+\chapter{Discrete Fourier Transform}
+\label{ch:discrete-fourier-transform}
+
+\begin{prerequisites}
+Chapter~\ref{ch:discrete-time-fourier-transform} (the DTFT, periodicity, properties), Chapter~\ref{ch:fourier-series} (orthogonality of exponentials), Chapter~\ref{ch:convolution} (convolution of finite lists), Chapter~\ref{ch:aliasing-and-anti-aliasing} (frequency axis of sampled data).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the $N$-point DFT and its inverse, and compute small ones by hand.
+    \item Explain the DFT as $N$ equally spaced samples of the DTFT.
+    \item Map DFT bin numbers to frequencies in hertz and state the frequency resolution.
+    \item Explain spectral leakage and the effect of a window; explain zero padding.
+    \item State the relation between DFT products and \emph{circular} convolution, and when it equals linear convolution.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: The Transform a Computer Can Actually Compute}
+\label{sec:dd-why}
+
+The DTFT of Chapter~\ref{ch:discrete-time-fourier-transform} is a continuous function of $\Omega$ and may need infinitely many samples of $x$. A computer has a finite list of $N$ numbers and can store only finitely many outputs. The \emph{discrete Fourier transform} (DFT) maps $N$ numbers to $N$ numbers and is the transform used in every spectrum analyser, in every modem and in most of numerical signal processing. It is also the heart of OFDM, the modulation of Volume~8.
+
+\section{Definition and Inverse}
+\label{sec:dd-def}
+
+\begin{definition}[DFT]
+For $x[0],\ldots,x[N-1]$ and $W_N=e^{-j2\pi/N}$,
+\begin{equation}
+  X[k]=\sum_{n=0}^{N-1}x[n]\,e^{-j2\pi kn/N}=\sum_{n=0}^{N-1}x[n]\,W_N^{kn},\qquad k=0,\ldots,N-1.
+  \label{eq:dd-dft}
+\end{equation}
+\end{definition}
+
+\textbf{Link to the DTFT.} If $x$ is zero outside $0\le n\le N-1$, its DTFT is $X(\Omega)=\sum_{n=0}^{N-1}x[n]e^{-j\Omega n}$. Evaluating it at $\Omega_k=2\pi k/N$ gives exactly \eqref{eq:dd-dft}:
+\[
+  X[k]=X(\Omega)\big|_{\Omega=2\pi k/N}.
+\]
+\emph{The DFT is $N$ equally spaced samples of the DTFT over one period.} The lab (a list of eight numbers, $N=8$) finds the largest difference between $X[k]$ and the DTFT at $2\pi k/8$ to be $0$ to printed precision. \emph{Agreed.}
+
+\textbf{Derivation of the inverse.} \emph{Step 1 (orthogonality).} For integers $n,m$ with $0\le n,m<N$, $r=e^{j2\pi(n-m)/N}$:
+\[
+  \sum_{k=0}^{N-1}r^k=\begin{cases}N,&n=m\ (r=1),\\[1mm] \dfrac{1-r^N}{1-r}=0,&n\ne m,\end{cases}
+\]
+since $r^N=e^{j2\pi(n-m)}=1$ and $r\ne1$ when $n\ne m$. \emph{Step 2.} Multiply \eqref{eq:dd-dft} by $e^{j2\pi km/N}$ and sum over $k$:
+\[
+  \sum_kX[k]e^{j2\pi km/N}=\sum_nx[n]\sum_ke^{j2\pi k(m-n)/N}=N\,x[m].
+\]
+Therefore
+\begin{equation}
+  x[n]=\frac1N\sum_{k=0}^{N-1}X[k]\,e^{j2\pi kn/N}.
+  \label{eq:dd-idft}
+\end{equation}
+
+\textbf{Numerical example.} Let $N=4$ and $x=1,2,3,4$. Here $W_4=e^{-j\pi/2}=-j$, so $W_4^2=-1$ and $W_4^3=j$. Then
+\begin{align*}
+  X[0]&=1+2+3+4=10,\\
+  X[1]&=1+2(-j)+3(-1)+4(j)=-2+2j,\\
+  X[2]&=1+2(-1)+3(1)+4(-1)=-2,\\
+  X[3]&=1+2(j)+3(-1)+4(-j)=-2-2j.
+\end{align*}
+The lab agrees, and the inverse \eqref{eq:dd-idft} restores $x$ with largest error $7.1\times10^{-16}$. \emph{Agreed.} Sanity checks: $X[0]=\sum x$ is the DC term, and for real $x$ we have $X[N-k]=\overline{X[k]}$ (here $X[3]=\overline{X[1]}$, which the lab confirms as true), since $e^{-j2\pi(N-k)n/N}=e^{j2\pi kn/N}$.
+
+\begin{keyresult}
+\textbf{DFT pair.} $X[k]=\sum_{n=0}^{N-1}x[n]e^{-j2\pi kn/N}$; $x[n]=\frac1N\sum_kX[k]e^{j2\pi kn/N}$. $X[k]$ samples the DTFT at $\Omega=2\pi k/N$; for real $x$, $X[N-k]=\overline{X[k]}$.
+\end{keyresult}
+
+\section{Bins, Resolution and Leakage}
+\label{sec:dd-leak}
+
+\textbf{The frequency axis.} Bin $k$ corresponds to $\Omega=2\pi k/N$, that is, to the physical frequency (Chapter~\ref{ch:discrete-time-fourier-transform})
+\[
+  f_k=\frac{k\,\fs}{N},\qquad\text{spacing }\Delta f=\frac{\fs}{N}.
+\]
+Bin $N/2$ is the folding frequency $\fs/2$; bins above $N/2$ represent negative frequencies. For $\fs=8$ kHz and $N=64$: $\Delta f=125$ Hz, $1$ kHz is bin $8$ and bin $32$ is $4000$ Hz (lab). The resolution $\fs/N=1/(N\Ts)$ is the inverse of the observation time: to separate close tones you need a longer record.
+
+\textbf{A tone on a bin.} With $N=16$ and $x[n]=\cos(2\pi3n/16)$ (exactly $3$ cycles in the window), the lab gives $|X[3]|=8$ (and $|X[13]|=8$), all other bins $0$. The reason: $\cos=\tfrac12(e^{j2\pi3n/16}+e^{-j2\pi3n/16})$ and orthogonality \eqref{eq:dd-idft} give $X[3]=N/2=8$. \emph{Agreed.}
+
+\textbf{A tone between bins.} With $3.5$ cycles in the window the lab finds, for $k=0,\ldots,8$:
+\begin{center}
+{\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+$k$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8\\
+\midrule
+rectangular & 1.00 & 1.13 & 1.71 & 5.03 & 5.22 & 1.89 & 1.27 & 1.06 & 1.00\\
+Hann window & 0.00 & 0.08 & 0.67 & 3.40 & 3.39 & 0.68 & 0.09 & 0.02 & 0.00\\
+\bottomrule
+\end{tabular}}
+\end{center}
+The energy spreads over all bins: \emph{spectral leakage}. The cause: the DFT treats the $N$ samples as one period of a repeating signal; a tone with $3.5$ cycles has a jump where the copy ends and the next begins, and a jump contains all frequencies (Chapter~\ref{ch:fourier-series}). The peak is also lower, at $5.22$ against $8$ ($-3.70$ dB), because the tone lies between two bins (the ``picket-fence'' effect).
+
+\textbf{Windowing.} Multiplying $x[n]$ by the Hann window $w[n]=\tfrac12\bigl(1-\cos(2\pi n/N)\bigr)$, which tapers to zero at both ends, removes the jump. The lab: bin $7$ relative to the peak is $-13.9$ dB for the rectangular window and $-42.7$ dB with Hann. The price is a broader peak (two bins with value $3.4$) and lower height.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.4\linewidth,height=4.4cm,xlabel={bin $k$},ylabel={$|X[k]|$},
+  xmin=-0.5,xmax=8.5,ymin=0,ymax=9,axis lines=left,title={\small on bin (3 cycles)},
+  xtick={0,2,4,6,8}]
+\addplot+[ycomb,thick,mark=*,mark size=1.5pt,blue] coordinates {(0,0)(1,0)(2,0)(3,8)(4,0)(5,0)(6,0)(7,0)(8,0)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.2cm,width=0.5\linewidth,height=4.4cm,
+  xlabel={bin $k$},xmin=-0.5,xmax=8.5,ymin=0,ymax=9,axis lines=left,
+  title={\small between bins (3.5 cycles)},xtick={0,2,4,6,8}]
+\addplot+[ycomb,thick,mark=*,mark size=1.5pt,blue] coordinates {(0,1.0)(1,1.1295)(2,1.7051)(3,5.0254)(4,5.2225)(5,1.886)(6,1.2705)(7,1.0569)(8,1.0)};
+\addplot+[ycomb,thick,mark=square*,mark size=1.5pt,red] coordinates {(0,0)(1,0.0827)(2,0.672)(3,3.3987)(4,3.3944)(5,0.6779)(6,0.0934)(7,0.0249)(8,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{$16$-point DFT magnitudes. Left: a cosine with exactly $3$ cycles gives one line. Right: a cosine with $3.5$ cycles leaks into all bins (blue, rectangular window); a Hann window (red) cuts the far leakage at the cost of a broader peak.}
+\label{fig:dd-leak}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Frequency axis and leakage.} $f_k=k\fs/N$, resolution $\fs/N$. Tones not periodic in the window leak; a taper such as the Hann window reduces far leakage (here $-13.9\to-42.7$ dB) while broadening the main lobe.
+\end{keyresult}
+
+\section{Zero Padding}
+\label{sec:dd-pad}
+
+Appending zeros to $x$ before the DFT gives more samples of the \emph{same} DTFT, at a finer spacing $2\pi/N'$. The lab takes the pulse $[1,1,1,1,1]$: with $N=5$, $|X|=[5,0,0,0,0]$ (zeros at the other bins, the sampling of Chapter~\ref{ch:discrete-time-fourier-transform}'s pulse at its zeros); with $20$ points $|X[0..10]|=5.0,\ 4.5201,\ 3.2361,\ 1.5575,\ 0.0,\ 1.0,\ 1.2361,\ 0.7936,\ 0.0,\ 0.7159,\ 1.0$. Every fourth value equals the $5$-point list (confirmed), and the first zero at $k=4$ is $\Omega=2\pi\cdot4/20=2\pi/5$, as in Chapter~\ref{ch:discrete-time-fourier-transform}. \emph{Agreed.} Zero padding reveals the \emph{shape} of the DTFT between the $N$-point samples; it does not add new information and does not improve the ability to separate two close tones (that needs a longer record).
+
+\section{Circular Convolution}
+\label{sec:dd-circ}
+
+For the DTFT, $Y=XH$ corresponds to linear convolution. The DFT samples the DTFT, so multiplying DFTs gives a convolution that \emph{wraps around}: the \emph{circular convolution}
+\[
+  y[n]=\sum_{m=0}^{N-1}x[m]\,h[(n-m)\bmod N].
+\]
+The lab uses $x=[1,2,3,4]$ and $h=[1,1]$, whose linear convolution has length $5$: $[1,3,5,7,4]$. The $4$-point DFT product gives $[5,3,5,7]$: the fifth value $4$ has wrapped around onto $n=0$ ($1+4=5$). With both lists zero-padded to $N=8$ the product gives $[1,3,5,7,4,0,0,0]$, the linear convolution. \emph{Rule:} if $N\ge N_x+N_h-1$, circular and linear convolution agree. (Lab, Chapter~27: lengths $100$ and $29$ use $N=128$.) This rule is how long filters are applied by DFT, and, with a ``cyclic prefix'', how OFDM turns a channel's linear convolution into circular convolution (Volume~8).
+
+\section{Parseval for the DFT}
+\label{sec:dd-parseval}
+
+From \eqref{eq:dd-idft} and orthogonality, $\sum_n|x[n]|^2=\frac1N\sum_k|X[k]|^2$ (the same proof as Chapter~\ref{ch:discrete-time-fourier-transform}, with sums). The lab: $20.250000$ and $20.250000$ for the $8$-point list. \emph{Agreed.}
+
+\begin{chemlens}
+A spectrum analyser applied to a vibration record from a pump or compressor is a DFT with leakage: a pulsation frequency that does not fit an integer number of cycles in the record spreads over several bins, and a nearby weaker tone can be hidden under its skirts unless a window is used. The resolution $\fs/N$ tells how long to record to separate two machines running at close speeds. \emph{Where the analogy fails:} the DFT assumes the record is one period of a repeating signal; for a process that drifts or changes speed during the record, a single DFT smears the peak, and a spectrogram of short windows is more appropriate.
+\end{chemlens}
+
+\begin{commonmistake}
+Reading bins above $N/2$ as high frequencies. For a real signal they are mirror images (negative frequencies) of bins below $N/2$, with $X[N-k]=\overline{X[k]}$. Another frequent error is to expect the DFT product to give linear convolution without zero padding.
+\end{commonmistake}
+
+\begin{techstatus}
+OFDM systems, including the ones in modern wireless standards, apply an inverse DFT at the transmitter and a DFT at the receiver, with sizes from a few hundred to thousands of points; the speed requirement is why the FFT of Chapter~27 matters \citep{threegpp2026,itu2160}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:dd-lab}
+
+\lstinputlisting[caption={A hand-written DFT: inverse, link to the DTFT, leakage, zero padding, circular convolution.},label={lst:dd-dft}]{code/ch26_dft.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x = [1.0, 2.0, 3.0, 4.0]
+X[k] = [(10+0j), (-2+2j), (-2+0j), (-2-2j)]
+max |idft(X) - x| = 7.1e-16
+real input: X[N-k] = conj X[k]: True
+
+N = 8: X[k] against the DTFT at W = 2 pi k / 8, largest difference: 0.0e+00
+
+cos with 3 cycles in N = 16 samples: |X[k]|, k = 0..8
+   [0.0, 0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+3.5 cycles (between bins 3 and 4):
+   [1.0, 1.1295, 1.7051, 5.0254, 5.2225, 1.886, 1.2705, 1.0569, 1.0]
+same with a Hann window:
+   [0.0, 0.0827, 0.672, 3.3987, 3.3944, 0.6779, 0.0934, 0.0249, 0.0]
+bin 7 relative to the peak: rectangular -13.9 dB, Hann -42.7 dB
+
+pulse of length 5, N = 5 and N = 20 (zero padded): |X|
+  N = 5 : [5.0, 0.0, 0.0, 0.0, 0.0]
+  N = 20: [5.0, 4.5201, 3.2361, 1.5575, 0.0, 1.0, 1.2361, 0.7936, 0.0, 0.7159, 1.0]
+  every 4th value of the N = 20 list equals the N = 5 list: True
+
+x = [1.0, 2.0, 3.0, 4.0]  h = [1.0, 1.0]
+linear convolution : [1.0, 3.0, 5.0, 7.0, 4.0]
+DFT product (N = 4): [5.0, 3.0, 5.0, 7.0]
+DFT product (N = 8): [1.0, 3.0, 5.0, 7.0, 4.0, 0.0, 0.0, 0.0]
+
+Parseval: sum |x|^2 = 20.250000, (1/N) sum |X|^2 = 20.250000
+fs = 8 kHz, N = 64: bin spacing 125.0 Hz; 1 kHz is bin 8; bin 32 is 4000 Hz
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $X[k]=\sum_{n=0}^{N-1}x[n]e^{-j2\pi kn/N}$, $x[n]=\frac1N\sum X[k]e^{j2\pi kn/N}$; $X[k]$ samples the DTFT at $2\pi k/N$.
+    \item $f_k=k\fs/N$; resolution $\fs/N$; real $x$: $X[N-k]=\overline{X[k]}$.
+    \item Leakage for tones not periodic in the window; windows trade main-lobe width for far leakage.
+    \item Zero padding interpolates, it does not add resolution.
+    \item DFT products give circular convolution; $N\ge N_x+N_h-1$ makes it linear. $\sum|x|^2=\frac1N\sum|X|^2$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find the $4$-point DFT of $[1,0,0,0]$.
+
+\exercise[Warm-up] Find the $4$-point DFT of $[1,1,1,1]$.
+
+\exercise[Calculation] Find the $4$-point DFT of $[1,0,-1,0]$.
+
+\exercise[Calculation] With $N=8$ and $\fs=16$ kHz, what is the frequency of bin $3$ and the bin spacing?
+
+\exercise[Calculation] What record length (in seconds) gives a resolution of $1$ Hz at $\fs=8$ kHz, and how large is $N$?
+
+\exercise[Calculation] Find the circular convolution of $[1,2,0,0]$ and $[1,-1,0,0]$ (period $4$).
+
+\exercise[Calculation] What is the smallest power of two $N$ that makes the DFT product equal the linear convolution of lengths $100$ and $29$?
+
+\exercise[Concept] Why does a tone with a non-integer number of cycles in the window leak?
+
+\exercise[Concept] Does zero padding let you separate two tones $0.3$ bin apart? Explain.
+
+\exercise[Lab] For $N=16$, predict $|X[3]|$ for $\cos(2\pi3n/16)$ and for $2\cos(2\pi3n/16)$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{26.1:} $X[k]=x[0]=1$ for all $k$: $[1,1,1,1]$.
+
+\textbf{26.2:} $X[0]=4$; for $k\ne0$ the sum $\sum_ne^{-j2\pi kn/4}=0$ by orthogonality: $[4,0,0,0]$.
+
+\textbf{26.3:} $X[k]=1-e^{-j\pi k}=1-(-1)^k$: $[0,2,0,2]$. (Check: $\sum x=0$, so $X[0]=0$.)
+
+\textbf{26.4:} $f_3=3\cdot16/8=6$ kHz; spacing $2$ kHz.
+
+\textbf{26.5:} $\Delta f=\fs/N=1$ Hz gives $N=8000$ and a record of $N/\fs=1$ s (the inverse of the resolution).
+
+\textbf{26.6:} The linear convolution is $(1+2z)(1-z)=1+z-2z^2$, length $3\le4$, so no wrap: $[1,1,-2,0]$.
+
+\textbf{26.7:} $N\ge100+29-1=128$, and $128$ is a power of two.
+
+\textbf{26.8:} The DFT assumes the window repeats; a non-integer number of cycles leaves a jump at the join, and a jump has energy at all frequencies.
+
+\textbf{26.9:} No. Zero padding gives finer samples of the same DTFT; two tones $0.3$ bin apart of the original grid produce one merged main lobe in the DTFT itself, so a longer record is needed.
+
+\textbf{26.10:} $8$ for the first; $16$ for the second (linearity).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The DFT and windowing are treated in \citet{oppenheim2010}, \citet{smith1997} (very practical), \citet{mcclellan2003} and \citet{proakis2007}.

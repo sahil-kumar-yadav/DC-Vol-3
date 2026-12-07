@@ -1,0 +1,234 @@
+\chapter{Fast Fourier Transform}
+\label{ch:fast-fourier-transform}
+
+\begin{prerequisites}
+Chapter~\ref{ch:discrete-fourier-transform} (DFT, inverse, circular convolution), Chapter~\ref{ch:convolution} (convolution), a little algebra with the exponentials $W_N=e^{-j2\pi/N}$.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive the radix-2 decimation-in-time FFT from the DFT.
+    \item Draw and use the butterfly.
+    \item Count multiplications: $N^2$ for the DFT and $\tfrac N2\log_2N$ for the FFT.
+    \item Use the FFT for fast convolution and for the inverse transform.
+    \item Read a spectrum from FFT output, including amplitudes.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Why a Million Operations Is Too Many}
+\label{sec:ff-why}
+
+The DFT of Chapter~\ref{ch:discrete-fourier-transform} needs $N$ multiplications for each of $N$ outputs: $N^2$ in all. For $N=1024$ that is $1\,048\,576$ complex multiplications for one spectrum. A receiver that must transform thousands of blocks per second cannot afford this. The \emph{fast Fourier transform} (FFT) computes exactly the same numbers with about $5\,120$ multiplications for $N=1024$. It is not an approximation, only a rearrangement of the sum, and it is among the most important algorithms in engineering.
+
+\section{Derivation of the Radix-2 FFT}
+\label{sec:ff-derive}
+
+Let $N$ be even, $W_N=e^{-j2\pi/N}$. Split the sum \eqref{eq:dd-dft} into even-numbered samples $n=2m$ and odd-numbered samples $n=2m+1$, $m=0,\ldots,N/2-1$:
+\[
+  X[k]=\sum_{m=0}^{N/2-1}x[2m]\,W_N^{2mk}+W_N^{k}\sum_{m=0}^{N/2-1}x[2m+1]\,W_N^{2mk}.
+\]
+Now $W_N^2=e^{-j2\pi/(N/2)}=W_{N/2}$. So each sum is itself an $N/2$-point DFT:
+\begin{equation}
+  X[k]=E[k]+W_N^{k}\,O[k],\qquad E=\mathrm{DFT}_{N/2}\{x[0],x[2],\ldots\},\ \ O=\mathrm{DFT}_{N/2}\{x[1],x[3],\ldots\}.
+  \label{eq:ff-split}
+\end{equation}
+This holds for $k=0,\ldots,N-1$, but $E[k]$ and $O[k]$ repeat with period $N/2$ (the exponent $W_{N/2}^{mk}$ is unchanged when $k\to k+N/2$). Also $W_N^{k+N/2}=W_N^kW_N^{N/2}=-W_N^k$ because $W_N^{N/2}=e^{-j\pi}=-1$. So for $k=0,\ldots,N/2-1$:
+\begin{equation}
+  X[k]=E[k]+W_N^kO[k],\qquad X[k+\tfrac N2]=E[k]-W_N^kO[k].
+  \label{eq:ff-butterfly}
+\end{equation}
+One multiplication $W_N^kO[k]$ produces \emph{two} outputs: this pair of equations is the \emph{butterfly}. Applying the same split to $E$ and $O$, and so on, until the pieces have one sample (a $1$-point DFT is the sample itself), gives the FFT; it requires $N$ to be a power of two.
+
+\textbf{Example, $N=4$.} For $x=1,2,3,4$ the even samples are $1,3$ and the odd samples $2,4$. Two-point DFTs: $E=[1+3,\ 1-3]=[4,-2]$, $O=[2+4,\ 2-4]=[6,-2]$ (the lab prints exactly these). The twiddle factor is $W_4^1=e^{-j\pi/2}=-j$. By \eqref{eq:ff-butterfly}:
+\begin{align*}
+  X[0]&=E[0]+O[0]=10, & X[2]&=E[0]-O[0]=-2,\\
+  X[1]&=E[1]+(-j)O[1]=-2+2j, & X[3]&=E[1]-(-j)O[1]=-2-2j.
+\end{align*}
+These equal the DFT computed directly in Chapter~\ref{ch:discrete-fourier-transform}. \emph{Agreed.} \Cref{fig:ff-butterfly} draws this as a signal-flow graph.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=stealth]
+\foreach \y/\l in {3/{$x[0]$},2/{$x[2]$},1/{$x[1]$},0/{$x[3]$}} { \node[left] at (0,\y) {\l}; \fill (0,\y) circle (1.5pt); }
+\foreach \y/\l in {3/{$E[0]$},2/{$E[1]$}} { \fill (3.5,\y) circle (1.5pt); \node[above right,font=\scriptsize,fill=white,inner sep=1pt] at (3.5,\y) {\l}; }
+\foreach \y/\l in {1/{$O[0]$},0/{$O[1]$}} { \fill (3.5,\y) circle (1.5pt); \node[below left,font=\scriptsize,fill=white,inner sep=1pt] at (3.5,\y) {\l}; }
+\foreach \y/\l in {3/{$X[0]$},2/{$X[1]$},1/{$X[2]$},0/{$X[3]$}} { \node[right] at (7,\y) {\l}; \fill (7,\y) circle (1.5pt); }
+% stage 1
+\draw[->] (0,3)--(3.5,3); \draw[->] (0,2)--(3.5,3);
+\draw[->] (0,3)--(3.5,2); \draw[->] (0,2)--(3.5,2) node[pos=0.35,below,font=\scriptsize]{$-1$};
+\draw[->] (0,1)--(3.5,1); \draw[->] (0,0)--(3.5,1);
+\draw[->] (0,1)--(3.5,0); \draw[->] (0,0)--(3.5,0) node[pos=0.35,below,font=\scriptsize]{$-1$};
+% stage 2
+\draw[->] (3.5,3)--(7,3); \draw[->] (3.5,1)--(7,3);
+\draw[->] (3.5,3)--(7,1); \draw[->] (3.5,1)--(7,1) node[pos=0.75,below,font=\scriptsize,fill=white,inner sep=1pt]{$-1$};
+\draw[->] (3.5,2)--(7,2); \draw[->] (3.5,0)--(7,2) node[pos=0.75,above,font=\scriptsize,fill=white,inner sep=1pt]{$W_4^{1}$};
+\draw[->] (3.5,2)--(7,0); \draw[->] (3.5,0)--(7,0) node[pos=0.75,below,font=\scriptsize,fill=white,inner sep=1pt]{$-W_4^{1}$};
+\end{tikzpicture}
+\caption{Signal-flow graph of the $4$-point FFT. Stage 1: two $2$-point DFTs on the even samples ($x[0],x[2]$) and the odd samples ($x[1],x[3]$). Stage 2: butterflies combine them with the twiddle factor $W_4^1=-j$ on the $O[1]$ branch. Each node adds its incoming arrows (scaled by the labels, unlabelled means $1$).}
+\label{fig:ff-butterfly}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Radix-2 FFT.} $X[k]=E[k]+W_N^kO[k]$ and $X[k+N/2]=E[k]-W_N^kO[k]$, with $E,O$ the $N/2$-point DFTs of the even and odd samples.
+\end{keyresult}
+
+\section{Counting the Work}
+\label{sec:ff-count}
+
+\textbf{Derivation.} Let $M(N)$ be the number of complex multiplications. One level uses two $N/2$-point FFTs and $N/2$ butterflies (one multiplication each): $M(N)=2M(N/2)+N/2$, with $M(1)=0$. Unrolling: $M(N)=2\bigl[2M(N/4)+N/4\bigr]+N/2=4M(N/4)+2\cdot\tfrac N2$, and after $s$ levels $M(N)=2^sM(N/2^s)+s\tfrac N2$. Stop when $N/2^s=1$, i.e.\ $s=\log_2N$:
+\begin{equation}
+  M(N)=\frac N2\log_2N,\qquad\text{against }N^2\text{ for the direct DFT.}
+  \label{eq:ff-count}
+\end{equation}
+\textbf{Numerical check.} The lab counts the multiplications actually performed by its recursive FFT:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & direct $N^2$ & FFT counted & $\tfrac N2\log_2N$ & speed-up\\
+\midrule
+$8$ & $64$ & $12$ & $12$ & $5.3$\\
+$64$ & $4\,096$ & $192$ & $192$ & $21.3$\\
+$1024$ & $1\,048\,576$ & $5\,120$ & $5\,120$ & $204.8$\\
+$4096$ & $16\,777\,216$ & $24\,576$ & $24\,576$ & $682.7$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed exactly.} The gain grows with $N$ (the ratio is $2N/\log_2N$). (The count includes the trivial multiplications by $W^0=1$; careful implementations skip them.)
+
+\textbf{Accuracy.} The FFT and DFT agree: the largest difference on random complex inputs is $6.0\times10^{-15}$ ($N=8$), $2.1\times10^{-13}$ ($N=64$) and $1.7\times10^{-12}$ ($N=256$). The growth reflects rounding in the long direct sums of the DFT used as reference. \emph{Agreed to rounding.}
+
+\begin{keyresult}
+\textbf{Cost.} Direct DFT: $N^2$; FFT: $\tfrac N2\log_2N$ complex multiplications; the results are identical to rounding.
+\end{keyresult}
+
+\section{Uses: Inverse, Fast Convolution, Spectrum}
+\label{sec:ff-uses}
+
+\textbf{Inverse by the same routine.} From \eqref{eq:dd-idft}, $x[n]=\frac1N\sum_kX[k]W_N^{-kn}$. Taking the conjugate of both sides of $\sum_k\overline{X[k]}W_N^{kn}$ shows
+\[
+  x=\frac1N\,\overline{\mathrm{FFT}\{\overline{X}\}},
+\]
+so one FFT routine serves both directions: conjugate the input, transform, conjugate the output and divide by $N$.
+
+\textbf{Fast convolution.} By Chapter~\ref{ch:discrete-fourier-transform}, with $N\ge N_x+N_h-1$ the DFT product gives the linear convolution. The lab convolves random lists of lengths $100$ and $29$ using $128$-point FFTs ($100+29-1=128$): the largest difference from the direct convolution is $1.8\times10^{-15}$. \emph{Agreed.} Costs: the direct method needs $100\times29=2900$ multiplications; the FFT route needs three $128$-point FFTs ($\tfrac{128}2\cdot7=448$ each) and $128$ products: $3\times448+128=1472$ complex multiplications. For these small sizes the gain is modest, and complex multiplications cost more than real ones; for filters of thousands of taps the advantage is large.
+
+\textbf{Reading a spectrum.} A real cosine of amplitude $A$ with an exact number of cycles in the window gives $|X[k]|=AN/2$ at its bin (Chapter~\ref{ch:discrete-fourier-transform}), so $A=2|X[k]|/N$. The lab: two tones, $1$ kHz ($A=1$) and $2.5$ kHz ($A=0.5$), $N=256$, $\fs=8$ kHz (bin spacing $31.25$ Hz). The two largest bins are
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+bin & frequency & amplitude $2|X|/N$\\
+\midrule
+$32$ & $1000.0$ Hz & $1.0000$\\
+$80$ & $2500.0$ Hz & $0.5000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} Both tones fall exactly on bins ($1000/31.25=32$, $2500/31.25=80$), so there is no leakage; otherwise Chapter~\ref{ch:discrete-fourier-transform} applies.
+
+\begin{chemlens}
+A process-monitoring system that transforms vibration blocks on every pump in a plant relies on the FFT: ten thousand blocks of $4096$ points would need $1.7\times10^{11}$ multiplications by the direct DFT and $2.5\times10^{8}$ by the FFT. \emph{Where the analogy fails:} the speed-up does not make a bad measurement better; leakage, aliasing and the choice of record length (Chapter~\ref{ch:discrete-fourier-transform}) still determine the quality of the spectrum.
+\end{chemlens}
+
+\begin{commonmistake}
+Using the FFT on a length that is not a power of two without padding or a mixed-radix routine, and forgetting the factor $1/N$ in the inverse, which makes the round trip return $N\,x[n]$.
+\end{commonmistake}
+
+\begin{techstatus}
+The FFT (in Cooley--Tukey form and its relatives) runs in every OFDM modem, with block sizes from a few tens to thousands of points; wireless standards specify the transform sizes and the processing must complete within a symbol duration \citep{threegpp2026,itu2160}. Other fast algorithms exist for lengths that are not powers of two; they are not covered here.
+\end{techstatus}
+
+\textbf{Later volumes go further.} Volume~8 uses the DFT and FFT inside OFDM; algorithms for general lengths and real-valued inputs are standard refinements \citep{oppenheim2010}.
+
+\section{A Short Computer Lab}
+\label{sec:ff-lab}
+
+\lstinputlisting[caption={A recursive radix-2 FFT: butterfly, operation counts, fast convolution, a spectrum.},label={lst:ff-fft}]{code/ch27_fft.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x = [1.0, 2.0, 3.0, 4.0]  even samples [1.0, 3.0]  odd samples [2.0, 4.0]
+2-point transforms: E = [(4+0j), (-2+0j)]  O = [(6+0j), (-2+0j)]
+twiddle W_4^1 = e^{-j pi/2} = -1j
+X = E + W O, E - W O: [(10+0j), (-2+2j), (-2+0j), (-2-2j)]
+matches the DFT of Chapter 26: [(10+0j), (-2+2j), (-2+0j), (-2-2j)]
+
+largest |FFT - DFT| for random inputs
+  N =    8: 6.0e-15
+  N =   64: 2.1e-13
+  N =  256: 1.7e-12
+
+complex multiplications: direct N^2 against FFT (N/2) log2 N
+      N     direct N^2   FFT counted   (N/2)log2 N   speed-up
+      8           64            12            12        5.3
+     64         4096           192           192       21.3
+   1024      1048576          5120          5120      204.8
+   4096     16777216         24576         24576      682.7
+
+convolution of lengths 100 and 29 through 128-point FFTs:
+  largest difference from direct convolution: 1.8e-15
+  direct multiplications 2900; FFT route 3 x 448 + 128 = 1472
+
+two tones, 1 kHz (A = 1) and 2.5 kHz (A = 0.5), N = 256, fs = 8 kHz
+  bin  32 =  1000.0 Hz, amplitude 2|X|/N = 1.0000
+  bin  80 =  2500.0 Hz, amplitude 2|X|/N = 0.5000
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Splitting into even and odd samples: $X[k]=E[k]+W_N^kO[k]$, $X[k+N/2]=E[k]-W_N^kO[k]$.
+    \item Cost $\tfrac N2\log_2N$ against $N^2$, for identical results.
+    \item Inverse: $x=\frac1N\overline{\mathrm{FFT}\{\overline X\}}$. Fast convolution needs $N\ge N_x+N_h-1$.
+    \item Amplitude of an on-bin real tone: $2|X[k]|/N$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] How many butterfly stages does a $1024$-point FFT have, and how many multiplications?
+
+\exercise[Warm-up] By what factor does the FFT reduce the work for $N=64$?
+
+\exercise[Calculation] Find the $4$-point FFT of $[1,0,1,0]$ using \eqref{eq:ff-butterfly}.
+
+\exercise[Calculation] Find the $4$-point FFT of $[1,1,2,0]$ using \eqref{eq:ff-butterfly}, and check $X[1]$ directly.
+
+\exercise[Calculation] Compute $(N/2)\log_2N$ and $N^2$ for $N=2^{16}$ and their ratio.
+
+\exercise[Calculation] A $1000$-sample signal is filtered by a $200$-tap FIR filter using the FFT. What is the smallest power-of-two $N$?
+
+\exercise[Concept] Why does splitting into even and odd samples halve the size of the problem?
+
+\exercise[Concept] Show that $W_N^{k+N/2}=-W_N^k$.
+
+\exercise[Concept] Why is the inverse FFT obtained from the forward routine by conjugation?
+
+\exercise[Lab] Predict the number of multiplications for $N=16$ and check with the lab's counter.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{27.1:} $\log_2 1024=10$ stages; $\tfrac{1024}2\cdot10=5120$ multiplications.
+
+\textbf{27.2:} $4096/192=21.3$.
+
+\textbf{27.3:} Even samples $1,1$: $E=[2,0]$; odd samples $0,0$: $O=[0,0]$. $X=[E[0]+O[0],\,E[1]+W O[1],\,E[0]-O[0],\,E[1]-WO[1]]=[2,0,2,0]$. Check: $X[k]=1+(-1)^k$.
+
+\textbf{27.4:} Even samples $1,2$: $E=[3,-1]$; odd samples $1,0$: $O=[1,1]$; $W_4^1=-j$. $X[0]=4$; $X[1]=-1+(-j)(1)=-1-j$; $X[2]=3-1=2$; $X[3]=-1+j$. Direct: $X[1]=1+1(-j)+2(-1)+0=-1-j$. \emph{Agreed.}
+
+\textbf{27.5:} $N/2\cdot\log_2N=32768\times16=524\,288$; $N^2=4\,294\,967\,296$; ratio $8192$.
+
+\textbf{27.6:} $N\ge1000+200-1=1199$, so $N=2048$.
+
+\textbf{27.7:} Each half has $N/2$ samples and its DFT costs $(N/2)^2$; two halves cost $N^2/2$, half of $N^2$, plus $N/2$ for the combination. Repeating the split gives the $\log_2N$ factor.
+
+\textbf{27.8:} $W_N^{N/2}=e^{-j2\pi(N/2)/N}=e^{-j\pi}=-1$, so $W_N^{k+N/2}=W_N^kW_N^{N/2}=-W_N^k$.
+
+\textbf{27.9:} From the inverse formula $x[n]=\frac1N\sum X[k]W_N^{-kn}$, the conjugate of $\sum\overline{X[k]}W_N^{kn}$ equals $\sum X[k]W_N^{-kn}$; so the same forward routine, applied to $\overline X$, then conjugated and divided by $N$, gives $x$.
+
+\textbf{27.10:} $\tfrac{16}2\log_216=8\times4=32$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The FFT is treated in \citet{oppenheim2010}, \citet{smith1997}, \citet{proakis2007} and \citet{mcclellan2003}; the original algorithm is due to Cooley and Tukey (1965), cited here without a bibliography entry.

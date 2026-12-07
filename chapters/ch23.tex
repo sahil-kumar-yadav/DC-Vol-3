@@ -1,0 +1,256 @@
+\chapter{Aliasing and Anti-Aliasing}
+\label{ch:aliasing-and-anti-aliasing}
+
+\begin{prerequisites}
+Chapter~\ref{ch:sampling-theorem} (replicas of the spectrum, the Nyquist rate), Chapter~\ref{ch:frequency-response} (frequency response of a filter), Chapter~\ref{ch:periodic-and-aperiodic-signals} (periodic signals and the discrete-time frequency $\Omega$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Explain why two different tones can give the same samples.
+    \item Compute the apparent (alias) frequency of a tone above $\fs/2$.
+    \item Describe aliasing as overlapping copies of the spectrum, with folding about $\fs/2$.
+    \item Explain why an anti-alias filter must come \emph{before} the sampler.
+    \item Estimate the filter order needed, and see how oversampling relaxes it.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: What Happens Below the Nyquist Rate}
+\label{sec:ax-why}
+
+Chapter~\ref{ch:sampling-theorem} proved that sampling above $2B$ loses nothing. Real signals, however, contain unwanted components above $B$: noise, interference, harmonics of a clock. Sampling does not remove them. It \emph{moves} them to low frequencies, where they land on top of the wanted signal and cannot be separated. This effect is \emph{aliasing}. It is the reason every converter has a filter in front of it.
+
+\begin{intuition}
+In films, a wheel turning fast can appear to turn slowly or backwards. The camera samples the scene $24$ times a second; if the wheel rotates nearly once per frame, successive frames show it only slightly displaced, and the eye reads the small displacement as the true motion. The same ambiguity affects any sampled waveform.
+\end{intuition}
+
+\section{Two Tones, One Set of Samples}
+\label{sec:ax-tones}
+
+\textbf{The problem.} Given samples of a cosine, which frequency produced them?
+
+\textbf{Derivation.} Sample $x(t)=\cos(2\pi ft+\phi)$ at $\fs$: $x[n]=\cos(2\pi fn/\fs+\phi)$. Replace $f$ by $f+m\fs$ for an integer $m$:
+\[
+  \cos\!\Bigl(2\pi\frac{(f+m\fs)n}{\fs}+\phi\Bigr)=\cos\!\bigl(2\pi fn/\fs+2\pi mn+\phi\bigr)=\cos\!\bigl(2\pi fn/\fs+\phi\bigr),
+\]
+because $mn$ is an integer and adding a multiple of $2\pi$ changes nothing. So \emph{all frequencies $f+m\fs$ give identical samples.} The lab lists the first six samples of tones at $1000$, $7000$ and $9000$ Hz with $\fs=8000$ Hz:
+\begin{center}
+\begin{tabular}{rl}
+\toprule
+$f$ & $x[0],\ldots,x[5]$\\
+\midrule
+$1000$ & $1.0,\ 0.7071,\ 0.0,\ -0.7071,\ -1.0,\ -0.7071$\\
+$7000$ & $1.0,\ 0.7071,\ 0.0,\ -0.7071,\ -1.0,\ -0.7071$\\
+$9000$ & $1.0,\ 0.7071,\ 0.0,\ -0.7071,\ -1.0,\ -0.7071$\\
+\bottomrule
+\end{tabular}
+\end{center}
+They are identical ($7000=8000-1000$ and $9000=8000+1000$; for a cosine also $\cos(-\theta)=\cos\theta$ lets $-1000+8000$ stand in for $1000$). Given only the samples, a reader assumes the lowest frequency consistent with them, in the range $0\le f\le\fs/2$. That is the \emph{apparent} or \emph{alias} frequency:
+\begin{equation}
+  f_a=\bigl|f-\fs\cdot\mathrm{round}(f/\fs)\bigr|,\qquad 0\le f_a\le\fs/2,
+  \label{eq:ax-alias}
+\end{equation}
+where round means the nearest integer. We use the \emph{nearest} multiple of $\fs$ because that choice puts $f-m\fs$ in $[-\fs/2,\fs/2]$, and the absolute value reflects a negative result (for a cosine, $\cos(-\theta)=\cos\theta$).
+
+\textbf{Numerical check.} The lab computes $f_a$ with \eqref{eq:ax-alias} and also finds the strongest bin of a $64$-point DFT of the samples (the DFT is introduced in Chapter~26; here it only serves as a frequency meter with resolution $\fs/64=125$ Hz):
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$f$ (Hz) & $f_a$ formula & DFT peak\\
+\midrule
+$1000$ & $1000$ & $1000$\\
+$3000$ & $3000$ & $3000$\\
+$3900$ & $3900$ & $3875$\\
+$5000$ & $3000$ & $3000$\\
+$7000$ & $1000$ & $1000$\\
+$8500$ & $500$ & $500$\\
+$9000$ & $1000$ & $1000$\\
+$12000$ & $4000$ & $4000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed;} the only difference ($3900$ against $3875$) is the $125$ Hz bin spacing of the meter, not an error of the formula.
+
+\textbf{Phase.} For a sine, $\sin(\theta)$ is odd, so a tone above $\fs/2$ whose alias lies at $-f_a$ (such as $7000=8000-1000$) comes out with its \emph{sign reversed}. The lab: $\sin$ samples at $1000$ Hz are $0.0,\ 0.7071,\ 1.0,\ 0.7071,\ 0.0$; at $7000$ Hz the same with opposite signs; at $9000$ Hz identical to the $1000$ Hz list. \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{Aliasing of a tone.} Samples cannot distinguish $f$ from $f+m\fs$. The apparent frequency is $f_a=|f-\fs\,\mathrm{round}(f/\fs)|\in[0,\fs/2]$. A tone at $\fs-f_0$ looks like a tone at $f_0$ with reversed phase.
+\end{keyresult}
+
+\section{Aliasing in the Spectrum: Folding}
+\label{sec:ax-fold}
+
+By \eqref{eq:sm-replicas} the sampled spectrum is $\fs\sum_kX(f-k\fs)$. A component of $x$ at frequency $f_1$ with $\fs/2<f_1<\fs$ has its first replica line (from $k=1$) at $f_1-\fs$, which is negative with magnitude $\fs-f_1<\fs/2$: inside the baseband, mirrored to $\fs-f_1$. Thus input frequencies above $\fs/2$ \emph{fold} back about $\fs/2$ (\cref{fig:ax-fold}): $5$ kHz becomes $8-5=3$ kHz, $7$ kHz becomes $1$ kHz, and $8$ kHz becomes $0$ (DC).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.85\linewidth,height=4.6cm,xlabel={input frequency $f$ (kHz)},
+  ylabel={apparent $f_a$ (kHz)},xmin=0,xmax=16,ymin=0,ymax=4.8,axis lines=left,
+  xtick={0,4,8,12,16},ytick={0,2,4},every axis plot/.append style={thick}]
+\addplot[blue,domain=0:16,samples=401]{abs(x-8*round(x/8))};
+\addplot[red,dashed,domain=0:4,samples=2]{x} node[pos=0.25,above left,font=\scriptsize]{$f_a=f$};
+\end{axis}
+\end{tikzpicture}
+\caption{Apparent frequency of a tone sampled at $\fs=8$ kHz. Up to $4$ kHz the tone appears at its true frequency; above that the apparent frequency folds back and forth between $0$ and $4$ kHz.}
+\label{fig:ax-fold}
+\end{figure}
+
+\textbf{Consequence.} After sampling, the alias is a genuine low-frequency tone in the list. No later processing, however clever, can tell whether a $1$ kHz component came from $1$ kHz, $7$ kHz or $9$ kHz. \emph{Aliasing cannot be undone after sampling.}
+
+\section{The Anti-Alias Filter}
+\label{sec:ax-filter}
+
+\textbf{The cure.} Remove the unwanted components \emph{before} sampling, with an analogue low-pass \emph{anti-alias filter}. It must pass the band of interest $|f|<f_b$ and suppress everything from $\fs-f_b$ upward, because those frequencies would fold into $[0,f_b]$.
+
+\textbf{A first-order filter is usually not enough.} The lab uses speech with $\fs=8$ kHz and $f_b=3.4$ kHz; an interferer at $5$ kHz aliases to $3$ kHz, inside the speech band. With the \emph{Butterworth} family, whose gain is $|H(f)|^2=1/\bigl(1+(f/f_c)^{2n}\bigr)$ for order $n$ and $-3$ dB point $f_c$ (quoted here, not derived), the attenuation at $5$ kHz for $f_c=3.4$ kHz is:
+\begin{center}
+\begin{tabular}{rr}
+\toprule
+order $n$ & gain at $5$ kHz (dB)\\
+\midrule
+$1$ & $-5.00$\\
+$2$ & $-7.54$\\
+$4$ & $-13.59$\\
+$8$ & $-26.81$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first-order case ($|H|^2=1/(1+(f/f_c)^2)$, the RC filter of Chapter~\ref{ch:frequency-response}) gives only $5$ dB. As a second example, a $7$ kHz interferer (alias $1$ kHz) next to a wanted $1$ kHz tone: the RC gains are $0.9594$ at $1$ kHz and $0.4369$ at $7$ kHz, so after the filter the interferer is still only $-6.83$ dB below the wanted tone and, once aliased, sits right on top of it.
+
+\textbf{How steep must the filter be?} The filter must go from passing $f_b$ to rejecting $\fs-f_b$ (the \emph{transition band} is $f_b\to\fs-f_b$). If $60$ dB of rejection is required, the lab finds the smallest Butterworth order for three sampling rates:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$\fs$ (kHz) & stop frequency $\fs-3.4$ kHz & order $n$\\
+\midrule
+$8$ & $4.6$ & $23$\\
+$16$ & $12.6$ & $6$\\
+$48$ & $44.6$ & $3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{The higher the sampling rate, the easier the analogue filter.} This is the idea of \emph{oversampling}: sample fast with a gentle analogue filter, then do the sharp filtering digitally and reduce the rate (Volume~4 onwards). A $23$rd-order analogue filter is very hard to build; a third-order one is routine.
+
+\begin{keyresult}
+\textbf{Anti-aliasing.} Filter before sampling: pass $|f|<f_b$ and reject $|f|>\fs-f_b$. The wider the gap $\fs-2f_b$ (the more oversampling), the lower the filter order needed.
+\end{keyresult}
+
+\begin{commonmistake}
+Filtering \emph{after} sampling to remove an alias. A digital filter sees only the samples, in which the alias is indistinguishable from a wanted tone at $f_a$. The only remedy is an analogue filter before the sampler.
+\end{commonmistake}
+
+\begin{chemlens}
+A pump pulsating at $3$ Hz, logged by a historian at $\fs=1$ Hz, gives $f_a=|3-1\cdot3|=0$: the pulsation looks like a constant offset. Logged at $2$ Hz it gives $|3-2\cdot2|=1$ Hz: a slow oscillation that does not exist. An engineer who trusts the trend might chase a slow disturbance that is only an alias. \emph{Where the analogy fails:} the sensor, a thermowell or a damping volume, often acts as an anti-alias filter by physical lag; the check is whether the lag attenuates the pulsation \emph{before} the sampler, not whether the plot ``looks smooth''.
+\end{chemlens}
+
+\section{Communication Use}
+\label{sec:ax-comm}
+
+A receiver with a wanted channel of bandwidth $B$ and strong neighbouring channels needs the neighbours attenuated before the converter; otherwise their energy lands on the wanted channel after sampling. Direct-sampling receivers therefore balance converter speed against filter steepness, exactly the trade-off of the table above. Aliasing is also used on purpose: \emph{bandpass sampling} deliberately places a high-frequency band into the baseband via an alias; its conditions are not derived here.
+
+\begin{techstatus}
+Telephone codecs (about $8$ kHz sampling) include an analogue band-limit before the converter; high-resolution audio uses oversampled converters so the analogue filter is simple, and the sharp filter is digital \citep{itug711,proakis2007}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ax-lab}
+
+\lstinputlisting[caption={Apparent frequency, phase reversal and anti-alias filter orders.},label={lst:ax-aliasing}]{code/ch23_aliasing.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+tone f sampled at fs = 8000 Hz: apparent frequency
+    f (Hz)   formula   DFT peak (N = 64)
+     1000    1000.0     1000.0
+     3000    3000.0     3000.0
+     3900    3900.0     3875.0
+     5000    3000.0     3000.0
+     7000    1000.0     1000.0
+     8500     500.0      500.0
+     9000    1000.0     1000.0
+    12000    4000.0     4000.0
+
+sin samples, n = 0..4
+  1000 Hz: [0.0, 0.7071, 1.0, 0.7071, 0.0]
+  7000 Hz: [0.0, -0.7071, -1.0, -0.7071, 0.0]  (= minus the 1000 Hz list)
+  9000 Hz: [0.0, 0.7071, 1.0, 0.7071, 0.0]  (= the 1000 Hz list)
+
+speech fs = 8 kHz, band edge 3.4 kHz (fc = 3.4 kHz, the -3 dB point)
+  an interferer at 5 kHz aliases to 3 kHz
+  order n   gain at 5 kHz (dB)
+      1         -5.00
+      2         -7.54
+      4        -13.59
+      8        -26.81
+
+order n of a Butterworth filter to reach 60 dB at the first alias
+  the first alias of the band edge 3.4 kHz is at fs - 3.4 kHz
+  fs =   8.0 kHz: stop at   4.6 kHz, n = 23
+  fs =  16.0 kHz: stop at  12.6 kHz, n = 6
+  fs =  48.0 kHz: stop at  44.6 kHz, n = 3
+
+tone 1 kHz (wanted) and tone 7 kHz (alias of 1 kHz), fs = 8 kHz
+  RC gains: 1 kHz 0.9594, 7 kHz 0.4369
+  interferer to signal after the filter: -6.83 dB
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Samples cannot tell $f$ from $f+m\fs$; $f_a=|f-\fs\,\mathrm{round}(f/\fs)|\in[0,\fs/2]$; frequencies fold about $\fs/2$.
+    \item A tone at $\fs-f_0$ looks like $f_0$ with reversed phase.
+    \item Aliasing cannot be undone after sampling; an analogue anti-alias filter must precede the sampler.
+    \item Oversampling lowers the order of that filter: for $60$ dB at $3.4$ kHz band edge, $n=23,6,3$ at $\fs=8,16,48$ kHz.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A $6$ kHz tone is sampled at $8$ kHz. What frequency appears?
+
+\exercise[Warm-up] A $10$ kHz tone is sampled at $8$ kHz. What frequency appears?
+
+\exercise[Calculation] With $\fs=1000$ Hz find the apparent frequency of tones at $1300$ Hz and $2600$ Hz.
+
+\exercise[Calculation] Which of $1,3,5,7,9$ kHz appear at $1$ kHz when $\fs=8$ kHz?
+
+\exercise[Calculation] A pump pulsates at $3$ Hz. What is the apparent frequency if a historian samples at $1$ Hz? At $2$ Hz?
+
+\exercise[Calculation] A third-order Butterworth filter with $f_c=3.4$ kHz is used before an $8$ kHz sampler. Find the gain at $5$ kHz in dB.
+
+\exercise[Calculation] How many Butterworth orders are needed for $40$ dB rejection at $4.6$ kHz when $f_c=3.4$ kHz?
+
+\exercise[Concept] Why can aliasing not be corrected after sampling?
+
+\exercise[Concept] Explain why oversampling reduces the cost of the anti-alias filter.
+
+\exercise[Lab] Predict the lab's apparent frequency for a $4500$ Hz tone at $\fs=8$ kHz and check it.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{23.1:} $|6000-8000|=2$ kHz.
+
+\textbf{23.2:} $|10000-8000|=2$ kHz.
+
+\textbf{23.3:} $1300$: round$(1.3)=1$, $|1300-1000|=300$ Hz. $2600$: round$(2.6)=3$, $|2600-3000|=400$ Hz.
+
+\textbf{23.4:} $1$, $7$ and $9$ kHz ($7=8-1$, $9=8+1$). The tones at $3$ and $5$ kHz appear at $3$ kHz.
+
+\textbf{23.5:} $\fs=1$: $|3-3|=0$ Hz (looks constant). $\fs=2$: $|3-4|=1$ Hz.
+
+\textbf{23.6:} $-10\log_{10}\bigl(1+(5/3.4)^6\bigr)=-10.46$ dB.
+
+\textbf{23.7:} The lab's rule gives $n=16$: it reaches $-42.0$ dB, while $n=15$ gives only $-39.4$ dB.
+
+\textbf{23.8:} After sampling a $1$ kHz component could have come from $1$, $7$ or $9$ kHz; the samples are identical, so no processing can choose.
+
+\textbf{23.9:} With $\fs$ much larger than $2f_b$ the stop frequency $\fs-f_b$ is far from the pass edge, so the filter may roll off slowly (low order).
+
+\textbf{23.10:} $\mathrm{round}(4500/8000)=\mathrm{round}(0.5625)=1$, so $f_a=|4500-8000|=3500$ Hz.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Aliasing and anti-alias design are treated in \citet{oppenheim1997}, \citet{mcclellan2003}, \citet{smith1997} and \citet{lathi2018}. Butterworth filter design, quoted here only for its gain formula, is covered in filter-design texts.
