@@ -1,0 +1,252 @@
+\chapter{Frequency-Domain Analysis}
+\label{ch:frequency-domain-analysis}
+
+\begin{prerequisites}
+Chapters~\ref{ch:frequency-response} (frequency response), \ref{ch:fourier-series} (Fourier series), \ref{ch:continuous-time-fourier-transform} and~\ref{ch:properties-of-fourier-transform} (the transform, the convolution theorem, differentiation).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Find the output of an LTI system as $Y=HX$, and invert it by partial fractions.
+    \item Get $H(\omega)$ directly from a differential equation.
+    \item Predict how a filter changes a pulse and a periodic wave from its frequency response.
+    \item State the conditions for distortionless transmission, including linear phase.
+    \item Design a simple equaliser and compute its noise penalty.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Analysis by Multiplication}
+\label{sec:fd-why}
+
+Chapters~\ref{ch:fourier-series}--\ref{ch:properties-of-fourier-transform} gave us spectra and the rule $Y=HX$. This chapter puts the pieces to work. The method has three steps: transform the input, multiply by $H$, and transform back. It replaces an integral (convolution) by a product, and it answers design questions in the language engineers use: bandwidth, attenuation and phase.
+
+\section{From a Differential Equation to \texorpdfstring{$H(\omega)$}{H(w)}}
+\label{sec:fd-ode}
+
+\textbf{The problem it solves.} A system is often given as a differential equation, not as $h$. Take $\tau\dot y+y=x$ (Chapter~\ref{ch:introduction-to-systems}). Transform both sides with the differentiation property \eqref{eq:fp-diff} and linearity:
+\[
+  \tau\,j\omega\,Y(\omega)+Y(\omega)=X(\omega)\quad\Longrightarrow\quad H(\omega)=\frac{Y(\omega)}{X(\omega)}=\frac1{1+j\omega\tau}.
+\]
+The differential equation has become algebra, and $H$ matches Chapters~\ref{ch:frequency-response} and~\ref{ch:continuous-time-fourier-transform}. In general, an equation with derivatives of $y$ and $x$ gives $H$ as a ratio of polynomials in $j\omega$.
+
+\textbf{Inverse by partial fractions.} Let $x=e^{-2t}u(t)$ drive an RC filter with $\tau=0.2$ s (so $1/\tau=5$). Then $X=1/(2+j\omega)$, $H=5/(5+j\omega)$ and
+\[
+  Y=\frac5{(2+j\omega)(5+j\omega)}=\frac53\Bigl[\frac1{2+j\omega}-\frac1{5+j\omega}\Bigr],
+\]
+which one verifies by combining the right side: $\frac1{2+s}-\frac1{5+s}=\frac{3}{(2+s)(5+s)}$ with $s=j\omega$. Each term is a known pair, so
+\[
+  y(t)=\tfrac53\bigl(e^{-2t}-e^{-5t}\bigr)u(t).
+\]
+The lab computes $y$ by convolution and by this formula: $t=0.1$: $0.3536$ against $0.3537$; $t=0.5$: $0.4763$ and $0.4763$; $t=1.0$: $0.2143$ and $0.2143$. \emph{Agreed} (the small difference at $0.1$ is the step $10^{-4}$ of the sum). Sanity: $y(0)=\frac53(1-1)=0$, as a filter output cannot jump when its input is finite; and for large $t$ the slower exponential $e^{-2t}$ (the input's) dominates.
+
+\begin{keyresult}
+\textbf{Method.} Transform, multiply, invert: $Y=HX$. For rational $Y$, use partial fractions and the pair $e^{-at}u\leftrightarrow1/(a+j\omega)$.
+\end{keyresult}
+
+\section{How a Filter Changes a Pulse}
+\label{sec:fd-pulse}
+
+A rectangular pulse of unit height and width $t_p=1$ ms is applied to the RC filter. The output rises as $1-e^{-t/RC}$ and at the end of the pulse reaches
+\[
+  y_{\text{peak}}=1-e^{-t_p/RC}.
+\]
+The lab finds the peak for three cutoff frequencies $f_c=1/(2\pi RC)$:
+\begin{center}
+\begin{tabular}{rrcc}
+\toprule
+$f_c$ (Hz) & $RC$ (ms) & peak (numerical) & $1-e^{-t_p/RC}$\\
+\midrule
+$1000$ & $0.159$ & $0.9981$ & $0.9981$\\
+$300$ & $0.531$ & $0.8482$ & $0.8482$\\
+$100$ & $1.592$ & $0.4665$ & $0.4665$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed.} In frequency terms, the pulse's spectrum has its first null at $1/t_p=1$ kHz (Chapter~\ref{ch:continuous-time-fourier-transform}); a filter with $f_c=1$ kHz passes most of it and the pulse reaches nearly full height, while a $100$ Hz filter removes most of the spectrum and the pulse is smeared and weakened to $47\%$. \emph{Rule of thumb: to pass a pulse of width $t_p$ with little distortion the filter bandwidth should be at least of the order of $1/t_p$.}
+
+\section{Periodic Input: A Square Wave Through a Filter}
+\label{sec:fd-square}
+
+A periodic input is a Fourier series, so by Chapter~\ref{ch:frequency-response} the output is the series with each harmonic multiplied by $H(k\omega_0)$:
+\[
+  y(t)=\sum_{k\text{ odd}}\frac4{\pi k}\,|H(k\omega_0)|\,\sin\bigl(k\omega_0t+\angle H(k\omega_0)\bigr).
+\]
+Take the square wave ($\pm1$) of Chapter~\ref{ch:fourier-series} with $f_0=100$ Hz and an RC filter with $RC=1$ ms ($f_c=159.15$ Hz). The harmonic gains are $|H(kf_0)|=0.8467,\ 0.4686,\ 0.3033,\ 0.2217$ for $k=1,3,5,7$: the higher harmonics, which form the sharp edges, are reduced most. The lab also simulates the circuit directly in the time domain (a step of $1\ \mu$s) and reads the output at times after $40$ periods, when the start-up is gone:
+\begin{center}
+\begin{tabular}{rcc}
+\toprule
+time in the period (s) & simulation & series\\
+\midrule
+$0.0010$ & $0.2692$ & $0.2692$\\
+$0.0025$ & $0.8369$ & $0.8369$\\
+$0.0040$ & $0.9636$ & $0.9636$\\
+$0.0075$ & $-0.8369$ & $-0.8369$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed to four decimals.} The $0.0075$ value is $-0.8369=-(0.0025\text{ value})$, as it must be: the response of a linear time-invariant system to a square wave that changes sign every half period also changes sign. The output is a square wave with rounded edges, with exponential rise and fall (\cref{fig:fd-square}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth,height=4.6cm,xlabel={$t$ (ms)},ylabel={amplitude},
+  xmin=0,xmax=20,ymin=-1.5,ymax=1.5,axis lines=left,xtick={0,5,10,15,20},ytick={-1,0,1},
+  every axis plot/.append style={thick}]
+\addplot[gray,dashed,samples=2,domain=0:5]{1};
+\addplot[gray,dashed,samples=2,domain=5:10]{-1};
+\addplot[gray,dashed,samples=2,domain=10:15]{1};
+\addplot[gray,dashed,samples=2,domain=15:20]{-1};
+\addplot[red,domain=0:20,samples=500]{4/pi*(sin(36*x-atan(0.6283))/sqrt(1+0.6283^2)+sin(108*x-atan(1.885))/(3*sqrt(1+1.885^2))+sin(180*x-atan(3.142))/(5*sqrt(1+3.142^2))+sin(252*x-atan(4.398))/(7*sqrt(1+4.398^2))+sin(324*x-atan(5.655))/(9*sqrt(1+5.655^2)))};
+\end{axis}
+\end{tikzpicture}
+\caption{The square wave (dashed) and its filtered version (red) through an RC filter with $f_c=159$ Hz, built from the first five odd harmonics. The edges are rounded and the waveform is delayed; the small ripples come from keeping only five harmonics.}
+\label{fig:fd-square}
+\end{figure}
+
+\section{Distortionless Transmission and Linear Phase}
+\label{sec:fd-dist}
+
+\textbf{Definition.} A system is \emph{distortionless} if its output is a scaled, delayed copy of the input, $y(t)=Kx(t-t_0)$. By the shift property the transform is $Y=Ke^{-j\omega t_0}X$, so
+\begin{equation}
+  H(\omega)=K\,e^{-j\omega t_0}:\qquad |H|=K\ (\text{constant}),\qquad \angle H=-\omega t_0\ (\text{linear in }\omega).
+  \label{eq:fd-dist}
+\end{equation}
+Two conditions: flat magnitude \emph{and} linear phase over the signal's band. The \emph{phase delay} of a tone at $\omega$ is $-\angle H(\omega)/\omega$; linear phase makes it the same $t_0$ for every frequency.
+
+\textbf{Numerical test.} Two tones at $1$ Hz and $3$ Hz pass an all-pass filter ($|H|=1$) in two versions. In (a) the phases are $-\omega t_0$ with $t_0=0.1$ s; in (b) both tones receive a phase of $-90^\circ$. The lab looks for the time shift $s$ that makes the output match $x(t-s)$ best and reports the smallest worst-case difference:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+case & smallest worst-case error\\
+\midrule
+(a) linear phase & $0.0000$\\
+(b) $-90^\circ$ on both tones & $0.9952$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In (b) the phase delays are $0.25/f_1=0.2500$ s and $0.25/f_3=0.0833$ s: the two tones are delayed by different times, so the waveform \emph{changes shape} even though no amplitude was altered. \emph{Agreed with the theory.} For a single tone any phase is just a delay; for a signal with several components only linear phase preserves its shape.
+
+\begin{keyresult}
+\textbf{Distortionless.} $H=Ke^{-j\omega t_0}$: constant magnitude and linear phase over the band. Equal-amplitude components with unequal delays distort the waveform.
+\end{keyresult}
+
+\section{Equalisation and the Noise Penalty}
+\label{sec:fd-eq}
+
+The echo channel of Chapter~\ref{ch:convolution}, $h_c=[1,0.5]$, has $H_c(\Omega)=1+0.5e^{-j\Omega}$ with $|H_c|=1.5,\ 1.118,\ 0.5$ at $\Omega=0,\pi/2,\pi$ (lab): it is not flat. An equaliser $H_e=1/H_c$ would make $H_cH_e=1$. Expanding by the geometric series, $\dfrac1{1+0.5e^{-j\Omega}}=\sum_{n\ge0}(-0.5)^ne^{-j\Omega n}$, so $h_e[n]=(-0.5)^nu[n]$, the equaliser of Chapter~\ref{ch:convolution}. With ten taps, at $\Omega=1$ the lab gives $H_cH_e=1.00082-0.00053j$, close to $1$ (the tail beyond ten taps is of size $0.5^{10}\approx10^{-3}$). \emph{Agreed.}
+
+\textbf{The cost.} Where $|H_c|$ is small ($0.5$ at $\Omega=\pi$) the equaliser has gain $1/0.5=2$. If noise $w[n]$ is added \emph{after} the channel, the equaliser amplifies it too. For white noise of variance $\sigma^2$ with independent samples, the output of a filter $h_e$ has variance (variances of independent terms add)
+\[
+  \sigma_{\text{out}}^2=\sigma^2\sum_nh_e[n]^2=\sigma^2\sum_{n\ge0}0.25^n=\frac{\sigma^2}{1-0.25}=1.3333\,\sigma^2,
+\]
+the \emph{noise gain}. The lab: $\sum h_e^2=1.33333$, and a simulation with $200000$ white samples of variance $1$ gives output variance $1.3390$. \emph{Agreed within statistical error.} So the equaliser removes ISI at the price of $10\log_{10}1.3333=1.25$ dB more noise. For a more distorting channel (an echo of $0.9$) the gain $1/(1-0.81)=5.26$ is much larger: strong channel nulls make full equalisation expensive.
+
+\begin{chemlens}
+Inverting a process model to compensate for a lag (``lead'' compensation or feed-forward control) has the same trade-off: the inverse boosts high frequencies, where the measurement noise lives, so aggressive compensation of a slow sensor produces noisy control action. \emph{Where the analogy fails:} in a chemical plant the model is never exact and the inverse of a transport delay does not exist as a causal system; the communication equaliser, by contrast, can often use a precise channel estimate (Chapter~\ref{ch:impulse-response}).
+\end{chemlens}
+
+\begin{commonmistake}
+Equalising by dividing by $H_c$ wherever $H_c$ is non-zero, ignoring that noise is amplified by $1/|H_c|$. The ``perfect'' inverse at a channel null has infinite gain.
+\end{commonmistake}
+
+\begin{techstatus}
+Modern receivers combine equalisation with other methods that avoid full inversion at spectral nulls, and multicarrier systems (Volume~8) split the band into narrow slices so that each needs only one complex gain correction \citep{proakis2007}.
+\end{techstatus}
+
+\textbf{Later volumes go further:} the filters here are only first-order; real systems use many-pole filters and optimisation of the equaliser. But the three facts of this chapter, $Y=HX$, linear phase, noise gain, remain the basis.
+
+\section{A Short Computer Lab}
+\label{sec:fd-lab}
+
+\lstinputlisting[caption={Filtering a pulse and a square wave; linear phase; an equaliser and its noise gain.},label={lst:fd-analysis}]{code/ch21_frequency_domain.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x = e^(-2t) u(t) through RC with tau = 0.2 s: y(t) by convolution and by (5/3)(e^-2t - e^-5t)
+  t = 0.1: 0.3536   0.3537
+  t = 0.5: 0.4763   0.4763
+  t = 1.0: 0.2143   0.2143
+
+pulse of width 1 ms through RC: peak output 1 - exp(-tp/RC)
+  fc =  1000 Hz: RC = 0.159 ms, peak 0.9981  (formula 0.9981)
+  fc =   300 Hz: RC = 0.531 ms, peak 0.8482  (formula 0.8482)
+  fc =   100 Hz: RC = 1.592 ms, peak 0.4665  (formula 0.4665)
+
+square wave, f0 = 100 Hz, RC = 1 ms (fc = 159.15 Hz):  harmonic gains |H(k f0)|
+  k = 1, 3, 5, 7: [0.8467, 0.4686, 0.3033, 0.2217]
+  t after 0.4 s       simulation   Fourier series
+    0.0010 s            0.2692        0.2692
+    0.0025 s            0.8369        0.8369
+    0.0040 s            0.9636        0.9636
+    0.0075 s           -0.8369       -0.8369
+
+two tones (1 Hz and 3 Hz) through an all-pass filter; smallest max |y(t) - x(t - s)| over shifts s:
+  phases -w t0 (linear):    0.0000
+  phases -90 deg on both:   0.9952
+  phase delays of the two tones in case (b): 0.2500 s and 0.0833 s
+
+channel H_c = 1 + 0.5 e^{-jW}: |H_c| at W = 0, pi/2, pi: [1.5, 1.118, 0.5]
+H_c H_e at W = 1 with 10 taps: 1.00082-0.00053j   (should be 1)
+noise gain: sum of h_e^2 = 1.33333   (1/(1 - 0.25) = 1.33333)
+white noise of variance 1 through the equaliser: output variance 1.3390
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $Y(\omega)=H(\omega)X(\omega)$; $H$ from the ODE by $d/dt\to j\omega$; invert by partial fractions.
+    \item A filter must pass about $1/t_p$ to preserve a pulse of width $t_p$; filtering a periodic wave multiplies each harmonic by $H(k\omega_0)$.
+    \item Distortionless: $H=Ke^{-j\omega t_0}$ (flat magnitude and linear phase).
+    \item Equalising $1/H_c$ removes ISI but multiplies noise power by $\sum h_e^2$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] From $\tau\dot y+y=x$ derive $H(\omega)$. Evaluate $|H|$ at $\omega=1/\tau$.
+
+\exercise[Warm-up] Is $H=2e^{-j0.3\omega}$ distortionless? What are $K$ and $t_0$?
+
+\exercise[Calculation] Find $y(t)$ for $x=e^{-t}u(t)$ through $H=1/(1+j\omega\,0.5)$.
+
+\exercise[Calculation] A $1$ ms pulse passes an RC filter with $RC=0.5$ ms. Find the peak of the output.
+
+\exercise[Calculation] A square wave of $f_0=1$ kHz passes an RC filter with $f_c=3$ kHz. Find $|H|$ for the fundamental and the third harmonic.
+
+\exercise[Calculation] Two tones with phase shifts $-\pi/4$ and $-\pi/2$ at $f_1=1$ and $f_2=2$ Hz. Are they delayed equally?
+
+\exercise[Calculation] An echo channel $[1,0.8]$ has the equaliser $(-0.8)^nu[n]$. Find the noise gain and its value in dB.
+
+\exercise[Concept] Why can a signal with only one frequency never suffer phase distortion?
+
+\exercise[Concept] Why does filtering a square wave with a low-pass filter round its corners?
+
+\exercise[Lab] In the lab change the channel to $[1,0.9]$ and predict the noise gain.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{21.1:} $H=1/(1+j\omega\tau)$; at $\omega=1/\tau$, $|H|=1/\sqrt2=0.7071$.
+
+\textbf{21.2:} Yes: $|H|=2$ and phase $-0.3\omega$ is linear, so $K=2$, $t_0=0.3$.
+
+\textbf{21.3:} $Y=\dfrac1{(1+j\omega)(1+j0.5\omega)}=\dfrac{2}{(1+j\omega)(2+j\omega)}=2\Bigl[\dfrac1{1+j\omega}-\dfrac1{2+j\omega}\Bigr]$, so $y=2(e^{-t}-e^{-2t})u(t)$. Check: $y(0)=0$.
+
+\textbf{21.4:} $1-e^{-1/0.5}=1-e^{-2}=0.8647$.
+
+\textbf{21.5:} $|H|=1/\sqrt{1+(f/f_c)^2}$: fundamental $1/\sqrt{1+1/9}=0.9487$; third harmonic $1/\sqrt2=0.7071$.
+
+\textbf{21.6:} From $-\pi/4=-2\pi(1)t_0$ we get $t_0=0.125$ s, and from $-\pi/2=-2\pi(2)t_0$ also $t_0=0.125$ s. Yes, equal: the phase is linear.
+
+\textbf{21.7:} $\sum0.64^n=1/(1-0.64)=2.7778$; $10\log_{10}2.7778=4.44$ dB.
+
+\textbf{21.8:} A single tone passes through $H$ as a scaled, shifted sinusoid; any phase is equivalent to a delay.
+
+\textbf{21.9:} The sharp edges consist of the high harmonics, which the filter attenuates.
+
+\textbf{21.10:} $1/(1-0.81)=5.263$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Filtering in the frequency domain, group delay and equalisation are treated in \citet{haykin2001}, \citet{proakis2007}, \citet{oppenheim1997} and \citet{lathi2018}.

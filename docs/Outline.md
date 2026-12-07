@@ -23,13 +23,13 @@ Writing batches: 1-7, 8-14, 15-21, 22-27, 28-33, then the project.
 | 12 | Time-Invariant and Time-Varying Systems | Draft |
 | 13 | Causality and Stability | Draft |
 | 14 | Linear Time-Invariant Systems | Draft |
-| 15 | Impulse Response | Planned |
-| 16 | Convolution | Planned |
-| 17 | Frequency Response | Planned |
-| 18 | Fourier Series | Planned |
-| 19 | Continuous-Time Fourier Transform | Planned |
-| 20 | Properties of Fourier Transform | Planned |
-| 21 | Frequency-Domain Analysis | Planned |
+| 15 | Impulse Response | Draft |
+| 16 | Convolution | Draft |
+| 17 | Frequency Response | Draft |
+| 18 | Fourier Series | Draft |
+| 19 | Continuous-Time Fourier Transform | Draft |
+| 20 | Properties of Fourier Transform | Draft |
+| 21 | Frequency-Domain Analysis | Draft |
 | 22 | Sampling Theorem | Planned |
 | 23 | Aliasing and Anti-Aliasing | Planned |
 | 24 | Reconstruction of Signals | Planned |

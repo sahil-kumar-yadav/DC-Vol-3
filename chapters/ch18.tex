@@ -1,0 +1,291 @@
+\chapter{Fourier Series}
+\label{ch:fourier-series}
+
+\begin{prerequisites}
+Chapter~\ref{ch:periodic-and-aperiodic-signals} (period), Chapter~\ref{ch:even-and-odd-signals} (symmetry), Chapter~\ref{ch:energy-and-power-signals} (power), Chapter~\ref{ch:frequency-response} (complex exponentials through LTI systems); from Volume~2, the orthogonality of sinusoids over a period.
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write a periodic signal as a sum of harmonically related complex exponentials.
+    \item Derive the coefficient formula from orthogonality.
+    \item Compute the series of a square wave and a rectangular pulse train, and draw their line spectra.
+    \item State Parseval's relation and use it as a check.
+    \item Explain the Gibbs overshoot and the effect of even or odd symmetry.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Building Any Periodic Signal from Tones}
+\label{sec:fs-why}
+
+Chapter~\ref{ch:frequency-response} found that an LTI system handles each complex exponential by a simple multiplication. If every signal could be assembled from complex exponentials, then every output would follow from $H$ alone. For \emph{periodic} signals this is exactly true, and the assembly rule is the \emph{Fourier series}. It is also the reason digital waveforms have a ``bandwidth'': a square clock is not one frequency but a whole family.
+
+\section{The Series and the Coefficient Formula}
+\label{sec:fs-def}
+
+\textbf{Terms.} Let $x(t)$ have period $T_0$ and fundamental frequency $f_0=1/T_0$. The \emph{harmonics} are the exponentials $e^{j2\pi kf_0t}$, $k=0,\pm1,\pm2,\ldots$; $k=1$ is the \emph{fundamental}. The Fourier series claims
+\begin{equation}
+  x(t)=\sum_{k=-\infty}^{\infty}c_k\,e^{j2\pi kf_0t}.
+  \label{eq:fs-synth}
+\end{equation}
+
+\textbf{Derivation of $c_k$.} \emph{Step 1 (orthogonality).} For integers $k\ne m$, integrate one period:
+\[
+  \int_0^{T_0}e^{j2\pi(k-m)f_0t}\,dt=\frac{e^{j2\pi(k-m)}-1}{j2\pi(k-m)f_0}=0,
+\]
+because $e^{j2\pi n}=1$ for every integer $n$. For $k=m$ the integrand is $1$ and the integral is $T_0$. Compactly,
+\begin{equation}
+  \int_0^{T_0}e^{j2\pi kf_0t}\,e^{-j2\pi mf_0t}\,dt=T_0\,\delta_{km}.
+  \label{eq:fs-orth}
+\end{equation}
+\emph{Step 2.} Multiply \eqref{eq:fs-synth} by $e^{-j2\pi mf_0t}$ and integrate over one period, exchanging sum and integral (assumed allowed):
+\[
+  \int_0^{T_0}x(t)e^{-j2\pi mf_0t}dt=\sum_kc_k\int_0^{T_0}e^{j2\pi(k-m)f_0t}dt=c_mT_0,
+\]
+since only $k=m$ survives by \eqref{eq:fs-orth}. Hence
+\begin{equation}
+  c_k=\frac1{T_0}\int_0^{T_0}x(t)\,e^{-j2\pi kf_0t}\,dt.
+  \label{eq:fs-analysis}
+\end{equation}
+This is a \emph{projection}: $c_k$ measures how much of the $k$th harmonic is in $x$, as a dot product with that harmonic.
+
+\textbf{Interpretation.} $c_0$ is the average (DC) value. For real $x$, conjugating \eqref{eq:fs-analysis} gives $c_{-k}=\overline{c_k}$, so harmonics come in conjugate pairs $c_ke^{j2\pi kf_0t}+\overline{c_k}e^{-j2\pi kf_0t}=2|c_k|\cos(2\pi kf_0t+\angle c_k)$: each harmonic is a real cosine of amplitude $2|c_k|$ and phase $\angle c_k$.
+
+\begin{keyresult}
+\textbf{Fourier series.} $x(t)=\sum_kc_ke^{j2\pi kf_0t}$ with $c_k=\frac1{T_0}\int_{T_0}x(t)e^{-j2\pi kf_0t}dt$. For real $x$: $c_{-k}=\overline{c_k}$ and harmonic $k$ has amplitude $2|c_k|$.
+\end{keyresult}
+
+\section{Example: The Square Wave}
+\label{sec:fs-square}
+
+Let $x(t)=+1$ for $0<t<\tfrac12T_0$ and $-1$ for $\tfrac12T_0<t<T_0$. Take $T_0=1$ s, $f_0=1$ Hz. For $k\ne0$:
+\begin{align*}
+  c_k&=\int_0^{1/2}e^{-j2\pi kt}dt-\int_{1/2}^{1}e^{-j2\pi kt}dt\\
+     &=\frac{1-e^{-j\pi k}}{j2\pi k}-\frac{e^{-j\pi k}-1}{j2\pi k}=\frac{2\bigl(1-e^{-j\pi k}\bigr)}{j2\pi k}.
+\end{align*}
+(using $e^{-j2\pi k}=1$). Now $e^{-j\pi k}=(-1)^k$: for even $k$ the bracket is $0$; for odd $k$ it is $2$. Therefore
+\begin{equation}
+  c_k=\begin{cases}\dfrac{2}{j\pi k}=-\dfrac{j\,2}{\pi k}, & k\text{ odd},\\[2mm] 0,&k\text{ even}.\end{cases}
+  \label{eq:fs-square}
+\end{equation}
+Also $c_0=0$ (equal positive and negative areas). The lab prints, for $k=1,3,5,7$, the values $-0.6366j$, $-0.2122j$, $-0.1273j$, $-0.0909j$, and zero for even $k$, matching $2/(\pi k)=0.6366,\ 0.2122,\ 0.1273,\ 0.0909$. Combining conjugate pairs,
+\[
+  x(t)=\frac4\pi\Bigl(\sin2\pi t+\tfrac13\sin6\pi t+\tfrac15\sin10\pi t+\cdots\Bigr).
+\]
+
+\textbf{Sanity check.} At $t=\tfrac14$ every sine is $\pm1$: $\sin(\pi/2)=1$, $\sin(3\pi/2)=-1$, and so on, so $x(\tfrac14)=\frac4\pi(1-\frac13+\frac15-\cdots)=\frac4\pi\cdot\frac\pi4=1$, using the Leibniz series (quoted without proof). \emph{Agreed with the value $1$ of the square wave.} The lab's partial sums to harmonic $K$ at $t=0.25$:
+\begin{center}
+\begin{tabular}{rrrrrrr}
+\toprule
+$K$ & $1$ & $3$ & $5$ & $9$ & $49$ & $999$\\
+\midrule
+$x_K(0.25)$ & $1.2732$ & $0.8488$ & $1.1035$ & $1.0631$ & $1.0127$ & $0.9994$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The partial sums wander about $1$ and converge to it.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.52\linewidth,height=4.8cm,xlabel={$t$ (s)},ylabel={$x_K(t)$},
+  xmin=0,xmax=1,ymin=-1.5,ymax=1.5,axis lines=left,xtick={0,0.5,1},ytick={-1,0,1},
+  every axis plot/.append style={thick}]
+\addplot[gray,dashed,samples=2,domain=0:0.5]{1};
+\addplot[gray,dashed,samples=2,domain=0.5:1]{-1};
+\addplot[blue,domain=0:1,samples=200]{4/pi*(sin(360*x)+sin(1080*x)/3)};
+\addplot[red,domain=0:1,samples=400]{4/pi*(sin(360*x)+sin(1080*x)/3+sin(1800*x)/5+sin(2520*x)/7+sin(3240*x)/9)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.5cm,width=0.38\linewidth,height=4.8cm,
+  xlabel={harmonic $k$},ylabel={$|c_k|$},xmin=-8.5,xmax=8.5,ymin=0,ymax=0.75,axis lines=left,
+  xtick={-7,-3,0,3,7}]
+\addplot+[ycomb,thick,mark=*,mark size=1.5pt,blue,samples at={-7,-5,-3,-1,1,3,5,7}]{2/(pi*abs(x))};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: partial sums of the square wave with harmonics up to $3$ (blue) and $9$ (red); dashed: the square wave. Right: its line spectrum $|c_k|=2/(\pi|k|)$ for odd $k$.}
+\label{fig:fs-square}
+\end{figure}
+
+\paragraph{The Gibbs overshoot.} Near the jump the partial sums overshoot and the overshoot does \emph{not} shrink as $K$ grows. The lab finds the maximum of $x_K$ near $t=0$:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$K$ & $9$ & $49$ & $199$ & $799$\\
+\midrule
+max & $1.1823$ & $1.1791$ & $1.1790$ & $1.1790$\\
+\bottomrule
+\end{tabular}
+\end{center}
+It settles at $1.179$, about $9\%$ of the full jump (from $-1$ to $+1$), the \emph{Gibbs phenomenon}. The overshoot gets narrower, so its energy tends to zero, but its height stays. (We quote without proof that the limit is $\frac2\pi\mathrm{Si}(\pi)=1.1790$, where $\mathrm{Si}(\pi)=\int_0^\pi\frac{\sin u}u\,du$.) Practical meaning: filtering a square wave with a sharp cutoff produces ringing at the edges.
+
+\begin{keyresult}
+\textbf{Square wave.} $c_k=-j\,2/(\pi k)$ for odd $k$, $0$ for even $k$; $x=\frac4\pi\sum_{k\text{ odd}}\frac{\sin2\pi kf_0t}k$. Amplitudes fall as $1/k$. Gibbs: the overshoot near a jump tends to $\approx9\%$ of the jump.
+\end{keyresult}
+
+\section{Parseval's Relation}
+\label{sec:fs-parseval}
+
+Chapter~\ref{ch:energy-and-power-signals} defined power $P=\frac1{T_0}\int_{T_0}|x|^2dt$. Substitute \eqref{eq:fs-synth} for one factor and its conjugate for the other:
+\[
+  P=\frac1{T_0}\int_{T_0}x(t)\sum_k\overline{c_k}\,e^{-j2\pi kf_0t}\,dt=\sum_k\overline{c_k}\Bigl[\frac1{T_0}\int_{T_0}x(t)e^{-j2\pi kf_0t}dt\Bigr]=\sum_k|c_k|^2,
+\]
+using \eqref{eq:fs-analysis}. Hence \emph{the power is the sum of the powers of the harmonics}:
+\begin{equation}
+  \frac1{T_0}\int_{T_0}|x(t)|^2dt=\sum_{k=-\infty}^{\infty}|c_k|^2.
+  \label{eq:fs-parseval}
+\end{equation}
+
+\textbf{Numerical check.} The square wave has power $1$. Summing $|c_k|^2$ over $|k|\le K$ (odd $k$): $K=1$ gives $0.81057$, $K=3$ gives $0.90063$, $K=5$ gives $0.93306$, $K=99$ gives $0.99595$ and $K=999$ gives $0.99959$, approaching $1$. \emph{Agreed.} (Exactly, $\sum|c_k|^2=\frac8{\pi^2}\sum_{k\text{ odd}>0}\frac1{k^2}=\frac8{\pi^2}\cdot\frac{\pi^2}8=1$, using the quoted value $\sum_{\text{odd}}1/k^2=\pi^2/8$.) The fundamental alone carries $81\%$ of the power, and the first three harmonics $93\%$: this is the basis of choosing a bandwidth that keeps ``most'' of a signal.
+
+\begin{keyresult}
+\textbf{Parseval (series).} $P=\sum_k|c_k|^2$; the power of a periodic signal is the sum of the harmonic powers.
+\end{keyresult}
+
+\section{Example: Rectangular Pulse Train}
+\label{sec:fs-pulse}
+
+Let $x(t)=A$ for $|t|<\tau/2$ within each period $T_0$ and $0$ otherwise (a digital pulse train with duty cycle $\tau/T_0$). Integrating over $-T_0/2<t<T_0/2$:
+\begin{align*}
+  c_k&=\frac1{T_0}\int_{-\tau/2}^{\tau/2}Ae^{-j2\pi kf_0t}dt=\frac{A}{T_0}\cdot\frac{e^{j\pi kf_0\tau}-e^{-j\pi kf_0\tau}}{j2\pi kf_0}\\
+     &=\frac{A}{T_0}\cdot\frac{\sin(\pi kf_0\tau)}{\pi kf_0}=A\frac{\tau}{T_0}\,\frac{\sin(\pi kf_0\tau)}{\pi kf_0\tau}=A\,\frac\tau{T_0}\,\sinc(kf_0\tau).
+\end{align*}
+with $\sinc\,x=\sin(\pi x)/(\pi x)$ (Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}). So the lines lie under a sinc-shaped envelope with first zero at $f=1/\tau$.
+
+\textbf{Numerical example.} $A=1$, $\tau=0.2$, $T_0=1$: $c_k=0.2\,\sinc(0.2k)$. The lab's numerical integration gives $c_0,\ldots,c_7=0.2,\ 0.1871,\ 0.1514,\ 0.1009,\ 0.0468,\ 0.0000,\ -0.0312,\ -0.0432$, identical to the formula; $c_5=0$ because $0.2\times5=1$ is a zero of the sinc. \emph{Agreed.} For Parseval, $\sum_{|k|\le1000}|c_k|^2=0.19990$ against the power $\frac1{T_0}\int|x|^2=A^2\tau/T_0=0.2$. \emph{Agreed to the truncation.}
+
+\textbf{Sanity checks.} As $\tau\to T_0$ the pulse becomes the constant $A$: $c_0=A$ and $c_k=A\,\sinc(k)=0$ for $k\ne0$. \emph{Agreed.} As $\tau\to0$ with $A\tau$ fixed, $c_k\to A\tau/T_0$ for all $k$: a flat spectrum, the impulse train.
+
+\begin{keyresult}
+\textbf{Pulse train.} $c_k=\dfrac{A\tau}{T_0}\sinc(kf_0\tau)$; spectral zeros at multiples of $1/\tau$; a narrower pulse spreads over a wider band.
+\end{keyresult}
+
+\section{Symmetry and a Communication Use}
+\label{sec:fs-sym}
+
+\textbf{Even and odd.} If $x$ is real and even, $c_k=\frac1{T_0}\int x\cos(2\pi kf_0t)dt-j\frac1{T_0}\int x\sin(\cdot)dt$, and the sine integral of an odd integrand over a symmetric period vanishes (Chapter~\ref{ch:even-and-odd-signals}): the $c_k$ are real. If $x$ is real and odd, the cosine integral vanishes and the $c_k$ are purely imaginary, as for the square wave above. The lab tests an even triangle wave (largest sine coefficient $5.0\times10^{-17}$, mean $0.2500$) and an odd square wave (largest cosine coefficient $2.3\times10^{-16}$). \emph{Agreed to rounding.}
+
+\textbf{Bandwidth of digital signals.} A periodic bit pattern such as an alternating $1,0$ clock is a pulse train with $\tau=T_0/2$ (or a square wave): its energy sits at odd harmonics of the clock frequency with amplitudes falling as $1/k$. An implementation that carries only the first few harmonics (a low-pass channel) rounds and smears the edges. That is why interconnects and cables are specified up to several times the clock frequency.
+
+\begin{chemlens}
+A periodic feed disturbance, for example a pump pulsing with a fixed period, can be decomposed into harmonics, and a linear unit responds to each harmonic separately, with the frequency response of Chapter~\ref{ch:frequency-response}; this is how engineers predict which pulsation frequencies a damping vessel removes. \emph{Where the analogy fails:} the superposition of harmonic responses holds only if the unit is linear; a valve or a reaction with strong nonlinearity mixes harmonics and then the separate-harmonic picture breaks, as in Chapter~\ref{ch:linear-and-nonlinear-systems}.
+\end{chemlens}
+
+\begin{techstatus}
+Real instruments (spectrum analysers) display exactly such line spectra for periodic signals; clock harmonics are a major source of electromagnetic interference, which standards limit per frequency band \citep{itu2160}.
+\end{techstatus}
+
+\textbf{Going further.} This chapter treats only periodic signals and does not prove convergence; later volumes use the series without redoing it. Chapter~19 removes the periodicity.
+
+\section{A Short Computer Lab}
+\label{sec:fs-lab}
+
+\lstinputlisting[caption={Fourier coefficients, partial sums, Gibbs overshoot and Parseval.},label={lst:fs-series}]{code/ch18_fourier_series.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+square wave (+1 on 0 < t < 0.5, -1 on 0.5 < t < 1), T0 = 1 s:
+   k      Re c_k      Im c_k     exact 2/(j pi k)
+   0      0.0000      0.0000     0
+   1      0.0000     -0.6366     -0.6366j
+   2      0.0000      0.0000     0
+   3      0.0000     -0.2122     -0.2122j
+   4      0.0000      0.0000     0
+   5      0.0000     -0.1273     -0.1273j
+   6      0.0000      0.0000     0
+   7      0.0000     -0.0909     -0.0909j
+
+partial sums S_K(0.25) = (4/pi) sum over odd k <= K of sin(k w0 t)/k:
+  K =    1: 1.2732
+  K =    3: 0.8488
+  K =    5: 1.1035
+  K =    9: 1.0631
+  K =   49: 1.0127
+  K =  999: 0.9994
+
+largest value of S_K near the jump at t = 0 (the wave equals 1 there):
+  K =    9: 1.1823
+  K =   49: 1.1791
+  K =  199: 1.1790
+  K =  799: 1.1790
+
+sum of |c_k|^2 over |k| <= K (square wave power is 1):
+  K =    1: 0.81057
+  K =    3: 0.90063
+  K =    5: 0.93306
+  K =   99: 0.99595
+  K =  999: 0.99959
+
+pulse train (A = 1, width 0.2 s, T0 = 1 s): c_k and (A tau/T0) sinc(k tau/T0)
+  k = 0:   0.2000  (imag 0.0000)   formula   0.2000
+  k = 1:   0.1871  (imag 0.0000)   formula   0.1871
+  k = 2:   0.1514  (imag 0.0000)   formula   0.1514
+  k = 3:   0.1009  (imag 0.0000)   formula   0.1009
+  k = 4:   0.0468  (imag 0.0000)   formula   0.0468
+  k = 5:   0.0000  (imag 0.0000)   formula   0.0000
+  k = 6:  -0.0312  (imag 0.0000)   formula  -0.0312
+  k = 7:  -0.0432  (imag 0.0000)   formula  -0.0432
+sum |c_k|^2 for |k| <= 1000 = 0.19990;  A^2 tau/T0 = 0.20000
+
+even triangle wave: largest |b_k| (k = 1..7) = 5.0e-17;  a_0 = 0.2500
+odd square wave:     largest |a_k| (k = 1..7) = 2.3e-16
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $x=\sum c_ke^{j2\pi kf_0t}$, $c_k=\frac1{T_0}\int_{T_0}xe^{-j2\pi kf_0t}dt$ by orthogonality; real $x$: $c_{-k}=\overline{c_k}$, amplitude $2|c_k|$.
+    \item Square wave: $c_k=-j2/(\pi k)$, odd $k$; pulse train: $c_k=\frac{A\tau}{T_0}\sinc(kf_0\tau)$.
+    \item Parseval: $P=\sum|c_k|^2$. Gibbs: overshoot $\approx9\%$ stays.
+    \item Even real signals have real $c_k$; odd real signals have imaginary $c_k$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $c_0,c_1,c_{-1}$ of $x(t)=3+2\cos(2\pi t)$.
+
+\exercise[Warm-up] The pulse train has $A=1$, $\tau=1$ ms, $T_0=5$ ms. Find $c_0$ and the first spectral zero in Hz.
+
+\exercise[Calculation] Find $c_k$ of $x(t)=\sin(2\pi t)$ with $T_0=1$ s and verify Parseval.
+
+\exercise[Calculation] The square wave has harmonics at odd $k$. How many harmonics are needed to carry at least $90\%$ of its power?
+
+\exercise[Calculation] For the pulse train of Exercise 18.2, compute $c_1$ and $c_5$.
+
+\exercise[Calculation] Using Parseval, find the power of $x(t)=1+\cos(2\pi t)+\frac12\cos(4\pi t)$.
+
+\exercise[Concept] Why do the $c_k$ of a real even signal come out real?
+
+\exercise[Concept] Why does halving $\tau$ in a pulse train double the bandwidth of the main lobe?
+
+\exercise[Concept] Does Gibbs overshoot mean the series fails to converge at the jump?
+
+\exercise[Lab] Change the lab square wave to amplitude $2$. What are the new $c_1$ and the new power?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{18.1:} $c_0=3$; $2\cos=e^{j2\pi t}+e^{-j2\pi t}$ so $c_1=c_{-1}=1$.
+
+\textbf{18.2:} $c_0=A\tau/T_0=0.2$. $f_0=200$ Hz; the first zero at $1/\tau=1000$ Hz (the fifth harmonic).
+
+\textbf{18.3:} $\sin(2\pi t)=\frac1{2j}(e^{j2\pi t}-e^{-j2\pi t})$, so $c_1=\frac1{2j}=-0.5j$, $c_{-1}=0.5j$. Power: $|c_1|^2+|c_{-1}|^2=0.5$; direct: $\frac12$. \emph{Agreed.}
+
+\textbf{18.4:} From the lab values the cumulative power is $0.8106$ for $k=\pm1$ and $0.9006$ for $k=\pm1,\pm3$. So the harmonics $k=1$ and $k=3$ already carry $90.06\%>90\%$: two harmonics suffice.
+
+\textbf{18.5:} $c_1=0.2\,\sinc(0.2)=0.1871$ and $c_5=0.2\,\sinc(1)=0$.
+
+\textbf{18.6:} $P=1^2+2\cdot(0.5)^2+2\cdot(0.25)^2=1+0.5+0.125=1.625$.
+
+\textbf{18.7:} The sine part of the integral $\int x\sin$ is an odd function integrated over a symmetric interval: zero. Only the cosine part remains and is real.
+
+\textbf{18.8:} The first zero of the sinc envelope is at $1/\tau$; halving $\tau$ doubles it.
+
+\textbf{18.9:} No: at the jump the series converges (to the midpoint, $0$ for our square wave). The overshoot is a feature of every finite partial sum, not of the limit.
+
+\textbf{18.10:} $c_1=-j\,4/\pi=-1.2732j$; power $=4$ (the power scales as the square of the amplitude).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Fourier series for engineers are treated in \citet{oppenheim1997}, \citet{lathi2018}, \citet{kreyszig2011} and \citet{haykin2001}. The convergence conditions and the Gibbs limit proof, which this chapter only quotes, are found in standard analysis texts.

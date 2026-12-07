@@ -5,7 +5,7 @@ One Overleaf/LaTeX project. It assumes only Volumes 1 and 2 (information and bit
 mathematics and physics for communication engineers) and teaches signals, systems and
 Fourier methods from the beginning, so a chemical engineer can follow it.
 
-**Status:** Volume 3: Chapters 1-14 drafted (of 33, plus the end-of-volume project); Batch 2 (Chapters 8-14) complete. See [`docs/Outline.md`](docs/Outline.md).
+**Status:** Volume 3: Chapters 1-21 drafted (of 33, plus the end-of-volume project); Batch 3 (Chapters 15-21) complete. See [`docs/Outline.md`](docs/Outline.md).
 
 ## Build
 

@@ -1,0 +1,263 @@
+\chapter{Frequency Response}
+\label{ch:frequency-response}
+
+\begin{prerequisites}
+Chapters~\ref{ch:impulse-response} and~\ref{ch:convolution} (impulse response and convolution); from Volume~2, Chapter~\ref{ch:differential-equations} (phasors and the RC frequency response $H(j\omega)=1/(1+j\omega RC)$).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Show that a complex exponential is passed by an LTI system with only a complex gain.
+    \item Define the frequency response $H(\omega)$ or $H(\Omega)$ from $h$, and read magnitude and phase from it.
+    \item Predict the output for a cosine input without convolving.
+    \item Show that an LTI system never creates new frequencies, and that a cascade multiplies responses.
+    \item Explain linear phase, and why a delay has unit magnitude.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: A Faster Route Than Convolution}
+\label{sec:fr-why}
+
+Convolution gives the output for any input, but it is laborious and hides how a system treats tones of different pitch. Many real questions are about frequency: does the filter pass the speech band, does the cable attenuate the high-rate signal, does the channel distort the carrier? Chapter~\ref{ch:linear-and-nonlinear-systems} showed that a nonlinear system \emph{creates} new frequencies. This chapter shows that an LTI system does not, and that it treats each frequency by a simple multiplication.
+
+\section{The Eigenfunction Property}
+\label{sec:fr-eigen}
+
+\textbf{Terms.} A \emph{complex exponential} is $e^{j\omega t}=\cos\omega t+j\sin\omega t$ (continuous time) or $e^{j\Omega n}$ (discrete time, $\Omega$ in rad/sample); the real cosine is half the sum of two of them, $\cos\omega t=\tfrac12(e^{j\omega t}+e^{-j\omega t})$, as the phasors of Volume~2 use.
+
+\textbf{Derivation (discrete time).} Let $x[n]=e^{j\Omega n}$ for all $n$. Using \eqref{eq:ir-conv} with $x[n-k]=e^{j\Omega(n-k)}=e^{j\Omega n}e^{-j\Omega k}$:
+\begin{align}
+  y[n]&=\sum_{k}h[k]\,x[n-k]=\sum_kh[k]\,e^{j\Omega n}e^{-j\Omega k}\nonumber\\
+      &=e^{j\Omega n}\sum_kh[k]\,e^{-j\Omega k}=H(\Omega)\,e^{j\Omega n}.
+  \label{eq:fr-eigen}
+\end{align}
+The input came out as itself times one number, which does not depend on $n$:
+\begin{equation}
+  H(\Omega)=\sum_{k=-\infty}^{\infty}h[k]\,e^{-j\Omega k}.
+  \label{eq:fr-hd}
+\end{equation}
+In continuous time the same steps with $x(t-\tau)=e^{j\omega t}e^{-j\omega\tau}$ give
+\begin{equation}
+  H(\omega)=\int_{-\infty}^{\infty}h(\tau)\,e^{-j\omega\tau}\,d\tau,\qquad y(t)=H(\omega)\,e^{j\omega t}.
+  \label{eq:fr-hc}
+\end{equation}
+A function that a system returns unchanged except for a constant factor is an \emph{eigenfunction}; the factor is the \emph{eigenvalue}. Complex exponentials are the eigenfunctions of every LTI system, and $H$ lists the eigenvalues. $H$ is the \emph{frequency response}. (The sum in \eqref{eq:fr-hd} converges when $h$ is absolutely summable, i.e.\ the system is stable. We name it a transform in Chapter~25.)
+
+\textbf{Check against Volume~2.} For the RC filter $h(t)=\frac1\tau e^{-t/\tau}u(t)$ with $\tau=RC$: $H(\omega)=\frac1\tau\int_0^\infty e^{-(1/\tau+j\omega)t}dt=\frac1\tau\cdot\frac{1}{1/\tau+j\omega}=\frac{1}{1+j\omega\tau}$, which is the phasor result of Volume~2. The lab evaluates the integral numerically for $\tau=1$ ms ($f_c=1/(2\pi\tau)=159.15$ Hz):
+\begin{center}
+\begin{tabular}{rcccc}
+\toprule
+$f$ & $|H|$ (integral) & $|H|$ (formula) & phase (int.) & phase (formula)\\
+\midrule
+$0.1f_c$ & $0.9950$ & $0.9950$ & $-5.71^\circ$ & $-5.71^\circ$\\
+$f_c$ & $0.7071$ & $0.7071$ & $-45.00^\circ$ & $-45.00^\circ$\\
+$10f_c$ & $0.0995$ & $0.0995$ & $-84.29^\circ$ & $-84.29^\circ$\\
+$100f_c$ & $0.0100$ & $0.0100$ & $-89.43^\circ$ & $-89.43^\circ$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed:} the impulse response and the phasor method describe the same system.
+
+\begin{keyresult}
+\textbf{Frequency response.} For LTI systems, $e^{j\Omega n}\to H(\Omega)e^{j\Omega n}$ with $H(\Omega)=\sum h[k]e^{-j\Omega k}$, and $e^{j\omega t}\to H(\omega)e^{j\omega t}$ with $H(\omega)=\int h(\tau)e^{-j\omega\tau}d\tau$.
+\end{keyresult}
+
+\section{Magnitude and Phase; Cosine Inputs}
+\label{sec:fr-cos}
+
+Write $H=|H|e^{j\angle H}$. Then $e^{j\Omega n}\to|H|e^{j(\Omega n+\angle H)}$: the magnitude scales the amplitude and the angle shifts the phase.
+
+\textbf{Real input.} If $h$ is real, then $H(-\Omega)=\sum h[k]e^{+j\Omega k}=\overline{H(\Omega)}$ (the conjugate). Take $x[n]=\cos(\Omega n+\phi)=\tfrac12e^{j\phi}e^{j\Omega n}+\tfrac12e^{-j\phi}e^{-j\Omega n}$. By linearity and \eqref{eq:fr-eigen},
+\[
+  y[n]=\tfrac12e^{j\phi}H(\Omega)e^{j\Omega n}+\tfrac12e^{-j\phi}\overline{H(\Omega)}e^{-j\Omega n}
+  =|H(\Omega)|\cos\bigl(\Omega n+\phi+\angle H(\Omega)\bigr),
+\]
+since the two terms are conjugates, and a number plus its conjugate is twice its real part. \emph{A cosine in gives a cosine of the same frequency out, scaled by $|H|$ and shifted by $\angle H$. No new frequency appears.} This closes the question left open in Chapters~\ref{ch:linear-and-nonlinear-systems} and~\ref{ch:linear-time-invariant-systems}: an LTI system, for sinusoidal input, never creates frequencies.
+
+\textbf{Example: moving average.} For $h=[\tfrac13,\tfrac13,\tfrac13]$ ($k=0,1,2$):
+\begin{align*}
+  H(\Omega)&=\tfrac13\bigl(1+e^{-j\Omega}+e^{-j2\Omega}\bigr)=\tfrac13e^{-j\Omega}\bigl(e^{j\Omega}+1+e^{-j\Omega}\bigr)\\
+  &=\tfrac13e^{-j\Omega}(1+2\cos\Omega),
+\end{align*}
+where we factored out the middle term $e^{-j\Omega}$ and used $e^{j\Omega}+e^{-j\Omega}=2\cos\Omega$. So $|H|=|1+2\cos\Omega|/3$ and the phase is $-\Omega$ (plus $\pi$ when $1+2\cos\Omega<0$). The lab:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$\Omega$ & $|H|$ & $|1+2\cos\Omega|/3$ & phase\\
+\midrule
+$0$ & $1.0000$ & $1.0000$ & $0^\circ$\\
+$\pi/3$ & $0.6667$ & $0.6667$ & $-60^\circ$\\
+$2\pi/3$ & $0.0000$ & $0.0000$ & undefined\\
+$\pi$ & $0.3333$ & $0.3333$ & $0^\circ$\\
+\bottomrule
+\end{tabular}
+\end{center}
+At $\Omega=2\pi/3$ the response is zero: a cosine with period $3$ samples is wiped out by the three-point average, since any three consecutive values sum to zero. The phase of a zero is undefined, which is why the lab prints that word. At $\Omega=\pi$, $H=-\tfrac13e^{-j\pi}=+\tfrac13$.
+
+\textbf{Test by driving.} The lab applies $x[n]=\cos(\Omega n+0.3)$ to the systems and measures amplitude and phase of the output (from its tail):
+\begin{center}
+\begin{tabular}{lrcccc}
+\toprule
+system & $\Omega$ & $A$ meas. & $A$ pred. & phase meas. & phase pred.\\
+\midrule
+moving average & $\pi/3$ & $0.6667$ & $0.6667$ & $-42.81^\circ$ & $-42.81^\circ$\\
+moving average & $\pi/2$ & $0.3333$ & $0.3333$ & $-72.81^\circ$ & $-72.81^\circ$\\
+$y=0.8y[n-1]+0.2x$ & $\pi/2$ & $0.1562$ & $0.1562$ & $-21.47^\circ$ & $-21.47^\circ$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The predicted phase is $0.3$ rad $=17.19^\circ$ plus $\angle H$ (for $\pi/3$: $17.19-60=-42.81^\circ$). \emph{All agree.}
+
+\begin{keyresult}
+\textbf{Sinusoidal response.} For real $h$: $\cos(\Omega n+\phi)\to|H(\Omega)|\cos(\Omega n+\phi+\angle H(\Omega))$, and $H(-\Omega)=\overline{H(\Omega)}$. LTI systems create no new frequencies.
+\end{keyresult}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.47\linewidth,height=4.6cm,xlabel={$\Omega$ (rad/sample)},ylabel={$|H|$},
+  xmin=0,xmax=3.1416,ymin=0,ymax=1.2,axis lines=left,
+  xtick={0,1.0472,2.0944,3.1416},xticklabels={$0$,$\pi/3$,$2\pi/3$,$\pi$},
+  title={\small moving average (3)},every axis plot/.append style={thick}]
+\addplot[blue,domain=0:3.1416,samples=100]{abs(1+2*cos(deg(x)))/3};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.1cm,width=0.47\linewidth,height=4.6cm,
+  xlabel={$\Omega$ (rad/sample)},ylabel={$|H|$},
+  xmin=0,xmax=3.1416,ymin=0,ymax=1.2,axis lines=left,
+  xtick={0,1.5708,3.1416},xticklabels={$0$,$\pi/2$,$\pi$},
+  title={\small $y=0.8y[n-1]+0.2x$},every axis plot/.append style={thick}]
+\addplot[red,domain=0:3.1416,samples=100]{0.2/sqrt(1.64-1.6*cos(deg(x)))};
+\end{axis}
+\end{tikzpicture}
+\caption{Magnitude responses of two discrete-time systems. The three-point average has a null at $2\pi/3$; the first-order recursion is a low-pass filter.}
+\label{fig:fr-mag}
+\end{figure}
+
+\section{Delay, Cascade and Linear Phase}
+\label{sec:fr-delay}
+
+\textbf{Delay.} For $h[n]=\delta[n-k_0]$, $H(\Omega)=e^{-j\Omega k_0}$: $|H|=1$ and $\angle H=-\Omega k_0$. A pure delay changes no amplitude, and its phase falls \emph{linearly} with frequency. The lab prints for $k_0=3$, $\Omega=0.4$: $|H|=1.0000$, phase $-1.2000$ rad $=-\Omega k_0$. A phase that is a straight line in $\Omega$ is called \emph{linear phase}; it means every frequency is delayed by the same time $k_0$ (Chapter~21).
+
+\textbf{Cascade.} By Chapter~\ref{ch:convolution} the cascade has $h=h_1*h_2$. Applying \eqref{eq:fr-hd} to the convolution and exchanging sums,
+\[
+  H(\Omega)=\sum_n\sum_kh_1[k]h_2[n-k]e^{-j\Omega n}
+  =\sum_kh_1[k]e^{-j\Omega k}\sum_mh_2[m]e^{-j\Omega m}=H_1(\Omega)H_2(\Omega),
+\]
+using $n=k+m$. \emph{Convolution in time becomes multiplication in frequency.} The lab for the moving average followed by the difference at $\Omega=1$: $H_1H_2=0.66333+0.04704j$ and $H$ of $h_1*h_2=[\frac13,0,0,-\frac13]$ is the same, $0.66333+0.04704j$. \emph{Agreed.}
+
+\textbf{Symmetry check.} With $\Omega=0.7$ the lab gives $H(-0.7)=0.64494+0.54322j=\overline{H(0.7)}$. \emph{Agreed.}
+
+\textbf{A recursive example.} For $y[n]=0.8y[n-1]+0.2x[n]$ with $h=0.2\times0.8^nu[n]$, the geometric sum gives $H(\Omega)=0.2\sum_n(0.8e^{-j\Omega})^n=\dfrac{0.2}{1-0.8e^{-j\Omega}}$ (the series converges since $|0.8e^{-j\Omega}|<1$). At $\Omega=0,\pi/2,\pi$: $|H|=0.2/0.2=1.0$; $0.2/\sqrt{1.64}=0.1562$; $0.2/1.8=0.1111$. The lab agrees, and \cref{fig:fr-mag} shows the low-pass shape: unit gain at DC, strongly reduced high frequencies.
+
+\begin{keyresult}
+\textbf{Cascade and delay.} $H=H_1H_2$ for a cascade. A delay of $k_0$ has $|H|=1$ and phase $-\Omega k_0$ (linear phase).
+\end{keyresult}
+
+\begin{chemlens}
+Passing a sinusoidal concentration through a mixing tank is a frequency-response experiment: if the inlet concentration oscillates at $\omega$, the outlet oscillates at the same $\omega$ with amplitude ratio $1/\sqrt{1+\omega^2\tau^2}$ and phase lag $\arctan\omega\tau$, exactly $H$ above. Slow oscillations pass; fast ones are damped, so a tank is a low-pass filter on concentration. \emph{Where the analogy fails:} real vessels are only approximately linear and the inlet cannot be modulated over all frequencies; and in process control, the phase lag matters for feedback stability in a way the amplitude ratio alone does not show.
+\end{chemlens}
+
+\section{Communication Use}
+\label{sec:fr-comm}
+
+A channel's frequency response tells how it treats each part of a signal's spectrum. For the echo channel $h=[1,\ 0.5]$ of Chapter~\ref{ch:convolution}, $H(\Omega)=1+0.5e^{-j\Omega}$, and the lab (Chapter~21) gives $|H|=1.5,\ 1.118,\ 0.5$ at $\Omega=0,\pi/2,\pi$: the channel favours low frequencies. A signal that changes quickly (high $\Omega$) is attenuated more, which smears the pulses in time, the frequency-domain view of intersymbol interference. Two requirements for a channel to be \emph{distortionless} are developed in Chapter~21: $|H|$ constant and phase linear over the signal's band.
+
+\begin{techstatus}
+Cables, fibres, copper loops and wireless paths are routinely specified by their frequency responses (insertion loss versus frequency, group delay) rather than impulse responses, because tolerances are naturally expressed per frequency band \citep{itu2160,proakis2007}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:fr-lab}
+
+\lstinputlisting[caption={Frequency response from the impulse response, tested with sinusoids.},label={lst:fr-frequency}]{code/ch17_frequency_response.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+RC = 1 ms, fc = 159.15 Hz: |H| and phase from the integral, and from 1/(1 + j w tau)
+      f        |H| num   |H| exact   phase num   phase exact
+    0.1 fc     0.9950     0.9950      -5.71       -5.71
+      1 fc     0.7071     0.7071     -45.00      -45.00
+     10 fc     0.0995     0.0995     -84.29      -84.29
+    100 fc     0.0100     0.0100     -89.43      -89.43
+
+moving average (3):  H = e^{-jW}(1 + 2 cos W)/3
+      W        |H|     |1+2cosW|/3   phase (deg)
+  0          1.0000       1.0000       0.00
+  pi/3       0.6667       0.6667     -60.00
+  2pi/3      0.0000       0.0000  undefined
+  pi         0.3333       0.3333       0.00
+difference: |H| and 2|sin(W/2)| at W = pi/2: 1.4142 1.4142
+
+input cos(W n + 0.3); measured output amplitude and phase, against |H| and 0.3 + arg H
+  system               W      A measured  A predicted  phase meas  phase pred (deg)
+  moving average    1.0472      0.6667       0.6667      -42.81      -42.81
+  moving average    1.5708      0.3333       0.3333      -72.81      -72.81
+  y=0.8y[n-1]+0.2x  1.5708      0.1562       0.1562      -21.47      -21.47
+
+delay by 3: |H| = 1.0000, phase = -1.2000 rad = -W k = -1.2000
+
+cascade at W = 1: H1 H2 = 0.66333+0.04704j, H of h1*h2 = 0.66333+0.04704j
+H(-0.7) = 0.64494+0.54322j, conjugate of H(0.7) = 0.64494+0.54322j
+
+first-order DT low-pass (a = 0.8): |H| at W = 0, pi/2, pi: [1.0, 0.1562, 0.1111]
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Complex exponentials are eigenfunctions of LTI systems: $e^{j\Omega n}\to H(\Omega)e^{j\Omega n}$, $H=\sum h[k]e^{-j\Omega k}$ (CT: $\int h\,e^{-j\omega\tau}d\tau$).
+    \item Cosine in: cosine out at the same frequency, scaled by $|H|$, shifted by $\angle H$. No new frequencies.
+    \item $H(-\Omega)=\overline{H(\Omega)}$ for real $h$; cascade $H=H_1H_2$; delay: $|H|=1$, phase $-\Omega k_0$.
+    \item RC: $H=1/(1+j\omega\tau)$; moving average: $H=e^{-j\Omega}(1+2\cos\Omega)/3$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $H(\Omega)$ for $h=[1,-1]$ and its magnitude at $\Omega=\pi/2$.
+
+\exercise[Warm-up] An LTI system has $H(\Omega_0)=0.5e^{-j\pi/3}$. Give the output for $x[n]=\cos(\Omega_0n)$.
+
+\exercise[Calculation] Find $|H|$ and the phase of $H(\omega)=1/(1+j\omega\tau)$ for $\tau=2$ ms at $f=100$ Hz.
+
+\exercise[Calculation] Find $H(\Omega)$ for $h=[1,0,0.5]$ and evaluate $|H(0)|$, $|H(\pi)|$.
+
+\exercise[Calculation] For the moving average, find the output for $x[n]=\cos(\pi n/3)$ and for $x[n]=2$ (constant).
+
+\exercise[Calculation] Using $H=H_1H_2$, find the cascade response at $\Omega=\pi$ for two moving averages (3).
+
+\exercise[Calculation] For $y[n]=0.5y[n-1]+0.5x[n]$ compute $|H|$ at $\Omega=0,\pi$.
+
+\exercise[Concept] Why does a stable LTI system never produce a frequency that was not in its input, while $y=x^2$ does?
+
+\exercise[Concept] Why is $|H|=1$ for a delay but the system is not ``doing nothing''?
+
+\exercise[Lab] Using the lab, check numerically that $H(\Omega)$ of the difference $[1,-1]$ equals $2|\sin(\Omega/2)|$ in magnitude at $\Omega=\pi/2$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{17.1:} $H=1-e^{-j\Omega}$; $|H|=2|\sin(\Omega/2)|$; at $\pi/2$, $2\sin(\pi/4)=1.4142$. \emph{Agrees with the lab.}
+
+\textbf{17.2:} $y[n]=0.5\cos(\Omega_0n-\pi/3)$.
+
+\textbf{17.3:} $\omega\tau=2\pi(100)(0.002)=1.2566$. \\ $|H|=1/\sqrt{1+1.579}=0.6227$; phase $=-\arctan1.2566=-51.5^\circ$.
+
+\textbf{17.4:} $H=1+0.5e^{-j2\Omega}$. $|H(0)|=1.5$; at $\pi$, $e^{-j2\pi}=1$, so $|H|=1.5$.
+
+\textbf{17.5:} $H(\pi/3)=\frac23e^{-j\pi/3}$: output $\frac23\cos(\pi n/3-\pi/3)$. For the constant, $H(0)=1$: output $2$.
+
+\textbf{17.6:} $H_1(\pi)=\frac13$ (from the table), so the cascade is $\frac19$.
+
+\textbf{17.7:} $H=0.5/(1-0.5e^{-j\Omega})$. At $0$: $0.5/0.5=1$. At $\pi$: $0.5/1.5=0.3333$.
+
+\textbf{17.8:} By \eqref{eq:fr-eigen}, a single exponential produces only itself, scaled. A cosine is a sum of two exponentials, so only those frequencies appear. The squarer is not linear, so no such result applies: $\cos^2=\frac12+\frac12\cos2\Omega n$ contains $2\Omega$.
+
+\textbf{17.9:} A delay leaves amplitudes alone but moves each frequency component in time; its phase $-\Omega k_0$ is the evidence.
+
+\textbf{17.10:} The lab prints $1.4142$ and $1.4142$ for the two ways: \emph{agreed}.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The eigenfunction argument is standard; see \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The phasor view is the subject of Volume~2, Chapter~\ref{ch:differential-equations}.

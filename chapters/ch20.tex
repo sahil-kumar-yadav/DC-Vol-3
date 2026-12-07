@@ -1,0 +1,231 @@
+\chapter{Properties of Fourier Transform}
+\label{ch:properties-of-fourier-transform}
+
+\begin{prerequisites}
+Chapter~\ref{ch:continuous-time-fourier-transform} (the transform pair and the basic transforms), Chapter~\ref{ch:convolution} (convolution), Chapter~\ref{ch:time-shifting-scaling-and-reversal} (shift, scale, reverse).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Derive and apply linearity, time shift, frequency shift (modulation), scaling and differentiation.
+    \item Prove the convolution theorem and use it to find a transform without integrating.
+    \item State conjugate symmetry for real signals.
+    \item Prove Rayleigh's energy theorem and use it as a check.
+    \item Explain amplitude modulation as a shift of the spectrum.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Transforms Without Integrals}
+\label{sec:fp-why}
+
+Evaluating $\int xe^{-j\omega t}dt$ for every new signal is slow. A handful of properties lets us obtain new transforms from known ones, and each property also has an engineering meaning: a delay changes only the phase, a squeezed pulse has a wider spectrum, a cascade multiplies spectra. All proofs below use the same two tools: a change of variable in the integral and the assumption that integrals may be exchanged.
+
+\section{Linearity, Shift, Modulation}
+\label{sec:fp-shift}
+
+\paragraph{Linearity.} $ax_1+bx_2\leftrightarrow aX_1+bX_2$, because the integral is linear.
+
+\paragraph{Time shift.} Let $y(t)=x(t-t_0)$. Put $u=t-t_0$, so $t=u+t_0$:
+\[
+  Y(\omega)=\int x(t-t_0)e^{-j\omega t}dt=\int x(u)e^{-j\omega(u+t_0)}du=e^{-j\omega t_0}X(\omega).
+\]
+A delay multiplies the transform by $e^{-j\omega t_0}$: $|Y|=|X|$, and the phase gets $-\omega t_0$ (a straight line, as for the delay system of Chapter~\ref{ch:frequency-response}). \emph{Numerical check (lab):} for $x=e^{-2t}u$, $t_0=0.5$, $\omega=3$: $|X|=0.2774$ for both; the phase moves from $-56.31^\circ$ to $-142.25^\circ$, a change of $-85.94^\circ$, and $\omega t_0=1.5$ rad $=85.94^\circ$. Also $e^{-j\omega t_0}X=-0.2193-0.1698j$ equals the transform of the shifted signal. \emph{Agreed.}
+
+\paragraph{Frequency shift.} Multiply by $e^{j\omega_0t}$: $\int x(t)e^{j\omega_0t}e^{-j\omega t}dt=X(\omega-\omega_0)$. The spectrum moves to $\omega_0$. For a real carrier use $\cos\omega_0t=\tfrac12(e^{j\omega_0t}+e^{-j\omega_0t})$:
+\begin{equation}
+  x(t)\cos\omega_0t\ \leftrightarrow\ \tfrac12\bigl[X(\omega-\omega_0)+X(\omega+\omega_0)\bigr].
+  \label{eq:fp-mod}
+\end{equation}
+\emph{Numerical check:} a unit rectangle times $\cos(2\pi\cdot10\,t)$; $X(f)=\frac12[\sinc(f-10)+\sinc(f+10)]$. The lab at $f=0,\,9.5,\,10,\,10.5$: $0.0,\ 0.3101,\ 0.5,\ 0.3261$, equal to the formula. \emph{Agreed.} (Here $0.3101=\frac12[0.6366-0.0163]$, using $\sinc(19.5)=-0.0163$.)
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth,height=4.4cm,xlabel={$f$ (Hz)},ylabel={$X(f)$},
+  xmin=-16,xmax=16,ymin=-0.15,ymax=0.6,axis lines=left,
+  every axis plot/.append style={thick}]
+\addplot[blue,domain=-16:16,samples=700]{0.5*(sin(deg(pi*(x-10)+0.00001))/(pi*(x-10)+0.00001)+sin(deg(pi*(x+10)+0.00001))/(pi*(x+10)+0.00001))};
+\end{axis}
+\end{tikzpicture}
+\caption{Spectrum of a unit rectangle multiplied by a $10$ Hz cosine: two half-height sinc lobes at $\pm10$ Hz. The baseband sinc has moved to the carrier frequency.}
+\label{fig:fp-mod}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Shifts.} $x(t-t_0)\leftrightarrow e^{-j\omega t_0}X(\omega)$; $x(t)e^{j\omega_0t}\leftrightarrow X(\omega-\omega_0)$; $x\cos\omega_0t\leftrightarrow\frac12[X(\omega-\omega_0)+X(\omega+\omega_0)]$.
+\end{keyresult}
+
+\section{Scaling, Conjugate Symmetry, Differentiation}
+\label{sec:fp-scale}
+
+\paragraph{Scaling.} For $a>0$ let $y(t)=x(at)$, with $u=at$:
+\[
+  Y(\omega)=\int x(at)e^{-j\omega t}dt=\frac1a\int x(u)e^{-j(\omega/a)u}du=\frac1aX\!\left(\frac\omega a\right).
+\]
+For $a<0$ the limits swap and the factor is $1/|a|$. So $x(at)\leftrightarrow\frac1{|a|}X(\omega/a)$: \emph{compress in time, stretch in frequency}. Lab: $x(t)=\mathrm{rect}(t)$ compressed to $\mathrm{rect}(2t)$ has $X(f)=\frac12\sinc(f/2)$; at $f=0,1,2$: $0.5,\ 0.3183,\ 0.0$, equal to the formula. \emph{Agreed.} Check by area: $X(0)=\int x\,dt$ is the area, which halves when the pulse is squeezed to half its width. \emph{Agreed.}
+
+\paragraph{Conjugate symmetry.} For real $x$, $X(-\omega)=\int xe^{j\omega t}dt=\overline{X(\omega)}$. So $|X|$ is even and $\angle X$ is odd. The lab: $X(3)=0.1538-0.2308j$ and $X(-3)=0.1538+0.2308j=\overline{X(3)}$ for $e^{-2t}u$. \emph{Agreed.}
+
+\paragraph{Differentiation.} Differentiate the synthesis equation \eqref{eq:ft-synthesis} under the integral: $\dfrac{dx}{dt}=\dfrac1{2\pi}\displaystyle\int j\omega X(\omega)e^{j\omega t}d\omega$, so
+\begin{equation}
+  \frac{dx}{dt}\leftrightarrow j\omega\,X(\omega).
+  \label{eq:fp-diff}
+\end{equation}
+Differentiation multiplies by $j\omega$: it emphasises high frequencies. \emph{Numerical check:} $x=te^{-t}u(t)$ has $X=1/(1+j\omega)^2$, so $X(1)=1/(1+j)^2=1/(2j)=-0.5j$. Its derivative $(1-t)e^{-t}u$ has transform (numerical) $0.5000$, and $j\omega X=j(-0.5j)=0.5$. \emph{Agreed.} (This $x$ is continuous at $0$; otherwise the derivative would contain an impulse.)
+
+\begin{keyresult}
+\textbf{More properties.} $x(at)\leftrightarrow\frac1{|a|}X(\omega/a)$. Real $x$: $X(-\omega)=\overline{X(\omega)}$. $dx/dt\leftrightarrow j\omega X$.
+\end{keyresult}
+
+\section{The Convolution Theorem}
+\label{sec:fp-conv}
+
+Let $y=x*h$. Then
+\begin{align*}
+  Y(\omega)&=\int\Bigl[\int x(\tau)h(t-\tau)d\tau\Bigr]e^{-j\omega t}dt
+  =\int x(\tau)\Bigl[\int h(t-\tau)e^{-j\omega t}dt\Bigr]d\tau\\
+  &=\int x(\tau)e^{-j\omega\tau}H(\omega)\,d\tau=H(\omega)X(\omega),
+\end{align*}
+where the inner integral is the time-shift property applied to $h$. Hence
+\begin{equation}
+  x*h\leftrightarrow X(\omega)H(\omega).
+  \label{eq:fp-convthm}
+\end{equation}
+This extends to continuous time what Chapter~\ref{ch:frequency-response} showed for sequences. \emph{Output spectrum equals input spectrum times the frequency response}: filtering is multiplication. The dual statement, that a product in time is a convolution (divided by $2\pi$) in frequency, is quoted without proof here; \eqref{eq:fp-mod} is a special case of it.
+
+\textbf{Example.} Convolving two unit rectangles gives the unit triangle of height $1$ and base $2$ (Chapter~\ref{ch:convolution}). Hence its transform is $\sinc^2f$. The lab at $f=0,\,0.5,\,1$: $1.0,\ 0.4053,\ 0.0$ equals $\sinc^2f$ ($0.6366^2=0.4053$). \emph{Agreed, by a method that never integrated the triangle.}
+
+\begin{keyresult}
+\textbf{Convolution theorem.} $x*h\leftrightarrow XH$. Filtering multiplies spectra.
+\end{keyresult}
+
+\section{Rayleigh's Energy Theorem}
+\label{sec:fp-rayleigh}
+
+The energy of a signal is $\int|x|^2dt$ (Chapter~\ref{ch:energy-and-power-signals}). Write one factor with the synthesis equation:
+\[
+  \int x(t)\overline{x(t)}\,dt=\int x(t)\Bigl[\frac1{2\pi}\int\overline{X(\omega)}e^{-j\omega t}d\omega\Bigr]dt
+  =\frac1{2\pi}\int\overline{X(\omega)}\Bigl[\int x(t)e^{-j\omega t}dt\Bigr]d\omega,
+\]
+and the bracket is $X(\omega)$. Therefore
+\begin{equation}
+  \int_{-\infty}^{\infty}|x(t)|^2dt=\frac1{2\pi}\int_{-\infty}^{\infty}|X(\omega)|^2d\omega=\int|X(f)|^2df.
+  \label{eq:fp-rayleigh}
+\end{equation}
+\textbf{Numerical check.} For $x=e^{-t}u(t)$, the energy is $\int_0^\infty e^{-2t}dt=0.5$. The lab integrates $\frac1{2\pi}\int|X|^2d\omega$ with $|X|^2=1/(1+\omega^2)$ over $|\omega|<20000$ and finds $0.49998$; exactly, $\frac1{2\pi}\int\frac{d\omega}{1+\omega^2}=\frac1{2\pi}\pi=0.5$. \emph{Agreed.} For $\sinc(t)$, the transform is a unit rectangle in $f$, of energy $1$; the lab's time integral over $|t|<2000$ is $0.99995$. \emph{Agreed.} The quantity $|X(f)|^2$ is therefore an energy per hertz, an \emph{energy spectral density} (Chapter~30).
+
+\begin{keyresult}
+\textbf{Rayleigh.} $\int|x|^2dt=\frac1{2\pi}\int|X(\omega)|^2d\omega=\int|X(f)|^2df$.
+\end{keyresult}
+
+\begin{chemlens}
+Differentiation multiplying by $j\omega$ explains why numerical derivatives of noisy measurements are poor: noise spreads over high frequencies and each high-frequency component is multiplied by a large $\omega$. A smoothing filter before differentiating, which is a low-pass $H$, restores usable results. \emph{Where the analogy fails:} for a process signal that is genuinely changing fast, smoothing also removes real information; the filter must be chosen with the signal's own spectrum in mind.
+\end{chemlens}
+
+\begin{commonmistake}
+Treating the modulation result \eqref{eq:fp-mod} as ``the spectrum moves''. A real carrier produces \emph{two} copies, at $\pm\omega_0$, each at half height; the mirror copy at $-\omega_0$ is required by conjugate symmetry.
+\end{commonmistake}
+
+\section{Communication Use: Amplitude Modulation}
+\label{sec:fp-am}
+
+A message $m(t)$ with spectrum $M$ confined to $|f|<W$ is multiplied by a carrier $\cos2\pi f_ct$, giving the signal $m(t)\cos2\pi f_ct$ with spectrum $\frac12[M(f-f_c)+M(f+f_c)]$ by \eqref{eq:fp-mod}: the message band is moved to $f_c$ (\cref{fig:fp-mod}) and occupies $f_c-W<|f|<f_c+W$, a bandwidth of $2W$ around the carrier. This is why different stations can share the air: each is given its own slice $f_c\pm W$. The same property underlies the up-conversion in every transmitter.
+
+\begin{techstatus}
+Spectrum is allocated nationally and internationally in carrier-centred slices; the shift property of this chapter is the basic reason that a signal designed at baseband can be sent in any slice \citep{itu2160,proakis2007}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:fp-lab}
+
+\lstinputlisting[caption={Numerical checks of the Fourier transform properties.},label={lst:fp-properties}]{code/ch20_fourier_properties.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+time shift: x = e^(-2t)u(t), t0 = 0.5, w = 3
+  X shifted: |.| = 0.2774, phase =  -142.25 deg
+  X        : |.| = 0.2774, phase =   -56.31 deg;  minus w t0 in degrees: -85.94
+  e^(-j w t0) X =  -0.2193 -0.1698j   X shifted =  -0.2193 -0.1698j
+
+scaling: x(2t) with x = rect; X(f) at f = 0, 1, 2 (formula (1/2) sinc(f/2))
+  numerical: [0.5, 0.3183, 0.0]
+  formula  : [0.5, 0.3183, 0.0]
+
+modulation: rect * cos(2 pi 10 t); X(f) at f = 0, 9.5, 10, 10.5
+  numerical: [0.0, 0.3101, 0.5, 0.3261]
+  (1/2)[sinc(f-10) + sinc(f+10)]: [0.0, 0.3101, 0.5, 0.3261]
+
+differentiation at w = 1:
+  X(1)           =   0.0000 -0.5000j   exact 1/(1+j)^2 =   0.0000 -0.5000j
+  FT of dx/dt    =   0.5000 +0.0000j   j w X        =   0.5000 +0.0000j
+
+convolution: FT of the triangle at f = 0, 0.5, 1 against sinc^2(f)
+  numerical: [1.0, 0.4053, 0.0]
+  sinc^2   : [1.0, 0.4053, 0.0]
+
+Parseval for x = e^(-t) u(t): energy 0.5
+  (1/2pi) integral of |X|^2 over |w| < 20000: 0.49998
+energy of sinc(t) over |t| < 2000: 0.99995  (rect of width 1 has energy 1)
+
+X(3) =   0.1538 -0.2308j   X(-3) =   0.1538 +0.2308j   conj X(3) =   0.1538 +0.2308j
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item Linearity; $x(t-t_0)\leftrightarrow e^{-j\omega t_0}X$ (phase only); $x\cos\omega_0t\leftrightarrow\frac12[X(\omega-\omega_0)+X(\omega+\omega_0)]$.
+    \item $x(at)\leftrightarrow\frac1{|a|}X(\omega/a)$; real $x$: $X(-\omega)=\overline{X(\omega)}$; $dx/dt\leftrightarrow j\omega X$.
+    \item $x*h\leftrightarrow XH$.
+    \item $\int|x|^2dt=\frac1{2\pi}\int|X|^2d\omega$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] The pulse $x$ has $X(\omega)$. Write the transform of $x(t-2)$ and of $3x(t)$.
+
+\exercise[Warm-up] A message of bandwidth $5$ kHz modulates a carrier of $1$ MHz. Between which frequencies does the transmitted signal lie?
+
+\exercise[Calculation] Find the transform of $e^{-3(t-1)}u(t-1)$.
+
+\exercise[Calculation] The unit rectangle has $X=\sinc f$. Find the first null of $x(t/4)$ (a rectangle of width $4$).
+
+\exercise[Calculation] A rectangle of unit width is delayed by $0.5$ s. Give $|X(f)|$ and $\angle X(f)$ for $0<f<1$.
+
+\exercise[Calculation] Use differentiation to find the transform of $\delta(t)$ from that of $u(t)$ with the aid of the known fact $du/dt=\delta$ (assume $U(\omega)\approx1/(j\omega)$ for $\omega\neq0$).
+
+\exercise[Calculation] Use Rayleigh's theorem to find the energy of $x=e^{-2t}u(t)$ from $X=1/(2+j\omega)$.
+
+\exercise[Concept] Why does squeezing a pulse in time widen its spectrum?
+
+\exercise[Concept] Why must a modulated real signal have a spectrum with energy at both $+f_c$ and $-f_c$?
+
+\exercise[Lab] Modify the lab shift test to $t_0=1$ and predict the phase change at $\omega=3$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{20.1:} $e^{-j2\omega}X(\omega)$ and $3X(\omega)$.
+
+\textbf{20.2:} $|f|$ from $995$ kHz to $1005$ kHz (and the mirror image at negative frequency).
+
+\textbf{20.3:} $e^{-j\omega}/(3+j\omega)$.
+
+\textbf{20.4:} $X=4\,\sinc(4f)$; first null at $f=\frac14$.
+
+\textbf{20.5:} $|X|=|\sinc f|$ is unchanged; phase $=-2\pi f(0.5)=-\pi f$ for the sinc positive on $0<f<1$.
+
+\textbf{20.6:} $\mathcal F\{\delta\}=j\omega U(\omega)=j\omega/(j\omega)=1$, in agreement with the sifting result.
+
+\textbf{20.7:} Energy $=\int_0^\infty e^{-4t}dt=0.25$. Also $\frac1{2\pi}\int\frac{d\omega}{4+\omega^2}=\frac1{2\pi}\cdot\frac\pi2=0.25$. \emph{Agreed.}
+
+\textbf{20.8:} A narrow pulse changes quickly, so it needs fast-varying (high-frequency) exponentials to build its edges: $X(\omega/a)/|a|$ spreads out when $a>1$.
+
+\textbf{20.9:} A real signal needs conjugate-symmetric $X$; any component at $+f_c$ requires its conjugate at $-f_c$ (or $\cos$ is two exponentials).
+
+\textbf{20.10:} The phase change is $-\omega t_0=-3$ rad $=-171.9^\circ$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Tables of transform properties are in \citet{oppenheim1997}, \citet{lathi2018} and \citet{kreyszig2011}. The proofs of convergence and exchange of integrals behind this chapter appear in analysis texts and are not given here.

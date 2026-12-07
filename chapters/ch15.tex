@@ -1,0 +1,267 @@
+\chapter{Impulse Response}
+\label{ch:impulse-response}
+
+\begin{prerequisites}
+Chapters~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} (impulse and sifting), \ref{ch:linear-and-nonlinear-systems} (superposition), \ref{ch:time-invariant-and-time-varying-systems} (time invariance), \ref{ch:causality-and-stability} (causality, stability) and~\ref{ch:linear-time-invariant-systems} (LTI systems, step response); from Volume~2, Chapter~\ref{ch:differential-equations} (the first-order response).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the impulse response $h$ of an LTI system and find it for the standard examples.
+    \item Show that the output for any input is a weighted sum of shifted copies of $h$.
+    \item Relate $h$ to the step response, in discrete and continuous time.
+    \item State and prove the tests for causality and stability in terms of $h$.
+    \item Interpret $h$ as a tracer or probing experiment, and as the ``fingerprint'' of a channel.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: One Signal That Describes a Whole System}
+\label{sec:ir-why}
+
+Chapter~\ref{ch:time-invariant-and-time-varying-systems} ended with a promise: for an LTI system, a single sequence $h$ should describe the response to every input. This chapter delivers it. Imagine a black box that you suspect is LTI. You cannot open it. If you hit it once with the shortest possible input, a single spike, and record what comes out, you have learned everything about it. A bell struck once rings with its own character; an echo in a hall is the hall's response to a clap. Engineers call that recorded response the \emph{impulse response}.
+
+\section{Definition and Examples}
+\label{sec:ir-def}
+
+\textbf{The problem it solves.} We want one object that tells us what an LTI system does to \emph{any} input.
+
+\begin{definition}[Impulse response]
+The \emph{impulse response} of an LTI system $\Sys$ is its output for a unit impulse at rest: $h[n]=\Sys\{\delta[n]\}$ in discrete time and $h(t)=\Sys\{\delta(t)\}$ in continuous time.
+\end{definition}
+
+To find $h$ of a system, feed it $\delta[n]$ and write down the output. The lab does this for several systems of Chapter~\ref{ch:introduction-to-systems} (values at $n=-2,\ldots,8$):
+\begin{center}
+{\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+system & $-2$&$-1$&$0$&$1$&$2$&$3$&$4$&$5$&$6$&$7$&$8$\\
+\midrule
+gain $3$ &0&0&3&0&0&0&0&0&0&0&0\\
+delay $2$ &0&0&0&0&1&0&0&0&0&0&0\\
+difference &0&0&1&$-1$&0&0&0&0&0&0&0\\
+accumulator &0&0&1&1&1&1&1&1&1&1&1\\
+moving average (3) &0&0&$\frac13$&$\frac13$&$\frac13$&0&0&0&0&0&0\\
+echo channel &0&0&1&0&0&0.5&0&0&0&0.25&0\\
+advance $1$ &0&1&0&0&0&0&0&0&0&0&0\\
+$y=0.8y[n-1]+0.2x$ &0&0&0.2&0.16&0.128&0.102&0.082&0.066&0.052&0.042&0.034\\
+\bottomrule
+\end{tabular}}
+\end{center}
+Each can be read off its definition: the gain is $3\delta[n]$; the delay is $\delta[n-2]$; the difference is $\delta[n]-\delta[n-1]$; the accumulator is $\sum_{k\le n}\delta[k]=u[n]$; the moving average has three equal values; the echo channel $x[n]+0.5x[n-3]+0.25x[n-7]$ has $h=\delta[n]+0.5\delta[n-3]+0.25\delta[n-7]$. For the recursion, unrolling (Chapter~\ref{ch:introduction-to-systems}) with an impulse input gives $h[n]=0.2\times0.8^{n}$ for $n\ge0$: $0.2,\ 0.16,\ 0.128,\ldots$ The last column of the table is rounded to three digits.
+
+\section{The Output from \texorpdfstring{$h$}{h}}
+\label{sec:ir-output}
+
+\textbf{Derivation.} Chapter~\ref{ch:linear-and-nonlinear-systems} showed that for a linear system $y[n]=\sum_kx[k]\,\Sys\{\delta[\cdot-k]\}[n]$. Chapter~\ref{ch:time-invariant-and-time-varying-systems} showed that for a time-invariant system the response to the shifted impulse $\delta[n-k]$ is the shifted response $h[n-k]$. Putting the two together,
+\begin{equation}
+  y[n]=\sum_{k=-\infty}^{\infty}x[k]\,h[n-k].
+  \label{eq:ir-conv}
+\end{equation}
+\emph{The output is a sum of copies of $h$, each started at the time $k$ of an input sample and scaled by the size $x[k]$ of that sample.} This sum is called the \emph{convolution} of $x$ and $h$; Chapter~16 studies it in detail. In continuous time, Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals} gives $x(t)=\int x(\tau)\delta(t-\tau)\,d\tau$ and the same two steps give
+\begin{equation}
+  y(t)=\int_{-\infty}^{\infty}x(\tau)\,h(t-\tau)\,d\tau.
+  \label{eq:ir-convct}
+\end{equation}
+
+\textbf{Numerical check.} For a random input of $81$ values, the lab compares the output of the system, computed directly, with the sum \eqref{eq:ir-conv} using the $h$ found above. The largest difference over $n=-10,\ldots,20$ is $2.2\times10^{-16}$ for the moving average, $0$ for the echo channel, $1.1\times10^{-16}$ for the recursion and $0$ for the accumulator. \emph{Agreed to rounding.}
+
+\textbf{Sanity checks.} Put $x=\delta$: the sum has the single non-zero term $k=0$ and gives $y[n]=h[n]$. \emph{Agreed.} Put $x=\delta[n-m]$: the single term $k=m$ gives $h[n-m]$, the shifted response. \emph{Agreed.} Put $x=u$: $y[n]=\sum_{k\ge0}h[n-k]=\sum_{j\le n}h[j]$, the running sum of $h$, which is the step response (next section).
+
+\begin{keyresult}
+\textbf{Impulse response.} For an LTI system $y[n]=\sum_kx[k]\,h[n-k]$ and $y(t)=\int x(\tau)h(t-\tau)\,d\tau$. The sequence $h$ (or function $h(t)$) determines the output for every input.
+\end{keyresult}
+
+\section{Impulse Response and Step Response}
+\label{sec:ir-step}
+
+\textbf{Discrete time.} By the last sanity check, the step response is $s[n]=\sum_{k\le n}h[k]$, and since the difference undoes the running sum (Chapter~\ref{ch:operations-on-signals}), $h[n]=s[n]-s[n-1]$. For the system $y[n]=0.8\,y[n-1]+0.2\,x[n]$ the step response of Chapter~\ref{ch:linear-time-invariant-systems} is $s[n]=1-0.8^{n+1}$, so $h[n]=0.8^{n}-0.8^{n+1}=0.2\times0.8^{n}$, as found above. The lab shows the two lines $s[n]-s[n-1]$ and $h[n]$ agreeing, $0.2,0.16,0.128,0.1024,0.0819,0.0655$, and the running sum of $h$ reproducing the step response $0.2,0.36,0.488,0.5904,0.6723,0.7379$.
+
+\textbf{Continuous time.} A step is easy to apply; an impulse is not. Chapter~\ref{ch:linear-time-invariant-systems} showed that the response to the pulse $u(t)-u(t-\varepsilon)$ is $s(t)-s(t-\varepsilon)$. Dividing by $\varepsilon$ gives the narrow pulse of height $1/\varepsilon$ and unit area, which tends to $\delta(t)$ as $\varepsilon\to0$ (Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}). Hence
+\[
+  h(t)=\lim_{\varepsilon\to0}\frac{s(t)-s(t-\varepsilon)}{\varepsilon}=\frac{ds}{dt}.
+\]
+The impulse response is the \emph{slope} of the step response. For the first-order system $\tau\dot y+y=x$, $s(t)=1-e^{-t/\tau}$, so $h(t)=\dfrac1\tau e^{-t/\tau}u(t)$.
+
+\textbf{Numerical example.} With $\tau=0.5$ s the lab simulates the step response with a small step ($10^{-5}$ s) and differentiates it numerically over a window of $1$ ms:
+\begin{center}
+\begin{tabular}{rcc}
+\toprule
+$t$ (s) & $h$ measured & $\frac{1}{\tau}e^{-t/\tau}$\\
+\midrule
+$0.10$ & $1.6375$ & $1.6375$\\
+$0.25$ & $1.2131$ & $1.2131$\\
+$0.50$ & $0.7358$ & $0.7358$\\
+$1.00$ & $0.2707$ & $0.2707$\\
+$2.00$ & $0.0366$ & $0.0366$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Sanity check.} The area under $h$ up to $t$ must equal $s(t)$ (the integral of the slope). The lab's $s(3)=0.99752$ equals $1-e^{-6}=0.99752$. \emph{Agreed.} For an RC circuit or tank with unit gain the area of $h$ is $1$: a constant input is passed at full size in the long run.
+
+\begin{keyresult}
+\textbf{Step and impulse response.} $s[n]=\sum_{k\le n}h[k]$ and $h[n]=s[n]-s[n-1]$; $s(t)=\int_{-\infty}^{t}h$ and $h=ds/dt$. For $\tau\dot y+y=x$: $h(t)=\frac1\tau e^{-t/\tau}u(t)$.
+\end{keyresult}
+
+\begin{chemlens}
+The tracer experiment of reactor engineering is an impulse-response measurement. Inject a short pulse of tracer into the feed of a vessel and record the outlet concentration: the normalised curve is the \emph{residence-time distribution} $E(t)$, which is the impulse response of the vessel, with $\int E\,dt=1$. For a perfectly mixed tank $E(t)=\frac1\tau e^{-t/\tau}$, exactly the $h(t)$ above, and a step change in the feed gives the cumulative curve $F(t)=1-e^{-t/\tau}$, the step response. \emph{Where the analogy fails:} a pulse of finite size is only approximately an impulse, and the vessel must behave linearly (a tracer that does not react or alter the flow); for a non-ideal vessel $E(t)$ is simply the measured $h(t)$.
+\end{chemlens}
+
+\section{Reading Causality and Stability from \texorpdfstring{$h$}{h}}
+\label{sec:ir-props}
+
+\paragraph{Causality.} An LTI system is causal only if $h[n]=0$ for $n<0$. \emph{Reason:} the input $\delta[n]$ is zero for all $n<0$, so a causal system's output for $n<0$ cannot yet respond to anything; it must be $0$. Conversely, if $h[n]=0$ for $n<0$ then \eqref{eq:ir-conv} contains only terms with $n-k\ge0$, that is $k\le n$, so $y[n]$ uses only the present and past input: the system is causal. The lab prints the largest $|h[n]|$ for $n<0$ for each system: $0$ for all of them except the advance, which has $1$ (its $h$ is $\delta[n+1]$).
+
+\paragraph{Stability.} An LTI system is BIBO stable if and only if
+\begin{equation}
+  \sum_{n=-\infty}^{\infty}|h[n]|<\infty\qquad\Bigl(\text{CT: }\int_{-\infty}^{\infty}|h(t)|\,dt<\infty\Bigr).
+  \label{eq:ir-stable}
+\end{equation}
+\emph{Sufficiency.} If $|x|\le B_x$ then, by \eqref{eq:ir-conv} and the triangle inequality, $|y[n]|\le\sum_k|x[n-k]||h[k]|\le B_x\sum_k|h[k]|$, a finite bound. \emph{Necessity.} Suppose the sum diverges. Choose the input $x[k]=\operatorname{sgn}h[-k]$ (that is $+1$, $-1$ or $0$ according to the sign of $h[-k]$), which is bounded by $1$. Then $y[0]=\sum_kx[k]h[-k]=\sum_k|h[-k]|=\infty$: a bounded input with an unbounded output. So the system is unstable.
+
+\textbf{Numerical check.} For the system $y[n]=a\,y[n-1]+x[n]$ the impulse response is $a^{n}u[n]$ and $\sum|h|=\sum|a|^{n}$. The lab gives the partial sums:
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+$a$ & sum to $N=20$ & sum to $N=100$ & $1/(1-|a|)$\\
+\midrule
+$0.5$ & $2.0000$ & $2$ & $2.0000$\\
+$0.9$ & $8.9058$ & $10$ & $10.0000$\\
+$1.0$ & $21.0000$ & $101$ & none\\
+$-1.0$ & $21.0000$ & $101$ & none\\
+$1.2$ & $225.03$ & $4.97\times10^{8}$ & none\\
+\bottomrule
+\end{tabular}
+\end{center}
+The sums converge to $1/(1-|a|)$ for $|a|<1$ and grow for $|a|\ge1$: stability exactly when $|a|<1$, which is the result of Chapter~\ref{ch:causality-and-stability}, now obtained from $h$ in one line. The bound $B_x/(1-|a|)$ found there is the bound $B_x\sum|h|$ here. \emph{Agreed.} The case $a=-1$ also explains the earlier surprise: $h=(-1)^{n}u[n]$ is not summable, so \emph{some} bounded input (namely $(-1)^{n}$) gives an unbounded output, even though the step input did not. The moving average has $\sum|h|=1$ and is stable; the accumulator has $h=u[n]$, with divergent sum, and is unstable. For $h(t)=\frac1\tau e^{-t/\tau}u(t)$, $\int|h|=1$: stable.
+
+\begin{keyresult}
+\textbf{Tests on $h$.} Causal $\iff$ $h[n]=0$ for $n<0$. BIBO stable $\iff$ $\sum|h[n]|<\infty$ (CT: $\int|h|<\infty$). Both are read from $h$ alone.
+\end{keyresult}
+
+\section{Communication Use: The Channel Fingerprint}
+\label{sec:ir-comm}
+
+The impulse response of a channel is its fingerprint. Send a very short pulse and record what arrives: each echo shows up as a delayed, scaled copy. For the echo channel above, $h=\delta[n]+0.5\delta[n-3]+0.25\delta[n-7]$: the direct path and two reflections, delayed by $3$ and $7$ samples and weaker by factors $0.5$ and $0.25$. The spread in time of the non-zero part of $h$ (here $8$ samples) is the \emph{delay spread}. If it is longer than the symbol time $T$, the echo of one symbol overlaps the next: intersymbol interference, which Chapter~16 computes exactly. A receiver that knows $h$ can compensate; \emph{channel estimation} means finding $h$ from known training symbols, a task carried out continuously in wireless systems.
+
+\begin{techstatus}
+\textbf{Channel sounding.} Engineers measure real channels by sending known probing waveforms and processing the received signal to obtain $h$, either with a very short pulse (as in this chapter) or with longer coded sequences that give the same information with less peak power. The result, a ``power delay profile'', is the basis for the channel models used in cellular standards \citep{threegpp2026}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:ir-lab}
+
+\lstinputlisting[caption={Impulse responses, the output formula, causality and stability tests.},label={lst:ir-impulse}]{code/ch15_impulse_response.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+h[n] for n = -2 ... 8:
+  n                           -2     -1      0      1      2      3      4      5      6      7      8
+  gain 3                      0      0      3      0      0      0      0      0      0      0      0
+  delay 2                     0      0      0      0      1      0      0      0      0      0      0
+  difference                  0      0      1     -1      0      0      0      0      0      0      0
+  accumulator                 0      0      1      1      1      1      1      1      1      1      1
+  moving average (3)          0      0  0.333  0.333  0.333      0      0      0      0      0      0
+  echo channel                0      0      1      0      0    0.5      0      0      0   0.25      0
+  advance 1 (not causal)      0      1      0      0      0      0      0      0      0      0      0
+  y=0.8y[n-1]+0.2x            0      0    0.2   0.16  0.128  0.102  0.082  0.066  0.052  0.042  0.034
+
+largest |direct output - sum_k x[k] h[n-k]| over n = -10 ... 20:
+  moving average (3)      2.22e-16
+  echo channel            0.00e+00
+  y=0.8y[n-1]+0.2x        1.11e-16
+  accumulator             0.00e+00
+
+largest |h[n]| for n < 0:
+  gain 3                    0.00
+  delay 2                   0.00
+  difference                0.00
+  accumulator               0.00
+  moving average (3)        0.00
+  echo channel              0.00
+  advance 1 (not causal)    1.00
+  y=0.8y[n-1]+0.2x          0.00
+
+sum of |h[n]| over n = 0..N for h[n] = a^n u[n]  (system y = a y[n-1] + x):
+      a    N = 20     N = 100   1/(1-|a|)
+    0.5     2.0000           2     2.0000
+    0.9     8.9058          10    10.0000
+    1.0    21.0000         101       none
+   -1.0    21.0000         101       none
+    1.2   225.0256   4.969e+08       none
+moving average (3): sum |h| = 1.0
+
+first-order system a = 0.8: s[n] - s[n-1] and h[n] for n = 0..5
+  s[n]-s[n-1]: [0.2, 0.16, 0.128, 0.1024, 0.0819, 0.0655]
+  h[n]       : [0.2, 0.16, 0.128, 0.1024, 0.0819, 0.0655]
+  0.2*0.8^n  : [0.2, 0.16, 0.128, 0.1024, 0.0819, 0.0655]
+  running sum of h: [0.2, 0.36, 0.488, 0.5904, 0.6723, 0.7379]  step response: [0.2, 0.36, 0.488, 0.5904, 0.6723, 0.7379]
+
+tau = 0.5 s: h(t) from the step response, (s(t+e/2) - s(t-e/2))/e with e = 1 ms
+    t     measured   (1/tau) exp(-t/tau)
+   0.10     1.6375     1.6375
+   0.25     1.2131     1.2131
+   0.50     0.7358     0.7358
+   1.00     0.2707     0.2707
+   2.00     0.0366     0.0366
+s(3) = 0.99752  =  area under h up to t = 3  (1 - e^-6 = 0.99752)
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $h=\Sys\{\delta\}$; for an LTI system $y[n]=\sum_kx[k]h[n-k]$ and $y(t)=\int x(\tau)h(t-\tau)d\tau$: sums of shifted, scaled copies of $h$.
+    \item $s[n]=\sum_{k\le n}h[k]$, $h[n]=s[n]-s[n-1]$; $h(t)=ds/dt$. For $\tau\dot y+y=x$, $h=\frac1\tau e^{-t/\tau}u(t)$.
+    \item Causal iff $h[n]=0$ for $n<0$. BIBO stable iff $\sum|h|<\infty$ (CT: $\int|h|<\infty$).
+    \item $h$ is a tracer experiment (residence-time distribution) and the fingerprint of a channel: echoes are delayed, scaled copies.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write the impulse response of $y[n]=2x[n]-x[n-1]$, of $y[n]=x[n-3]$ and of the accumulator.
+
+\exercise[Warm-up] Are the systems with $h[n]=\delta[n+1]$ and $h[n]=0.5^{n}u[n]$ causal?
+
+\exercise[Calculation] Decide stability from $\sum|h|$: $h[n]=0.5^{n}u[n]$; $h[n]=u[n]$; $h[n]=(-0.9)^{n}u[n]$.
+
+\exercise[Calculation] Use equation \eqref{eq:ir-conv} to find the output for $x=1,2$ ($n=0,1$) and $h=1,3,2$ ($n=0,1,2$).
+
+\exercise[Calculation] The system $y[n]=0.5\,y[n-1]+0.5\,x[n]$ has the step response $s[n]=1-0.5^{n+1}$. Find $s[0],s[1],s[2]$ and $h[0],h[1],h[2]$.
+
+\exercise[Calculation] A stirred tank has $\tau=4$ min. Find $h(4\ \mathrm{min})$ and the fraction of the tracer pulse that has left the tank by $t=8$ min.
+
+\exercise[Calculation] An LTI system has $h[n]=0.8^{n}u[n]$. Find a bound on $|y|$ for every input with $|x|\le3$.
+
+\exercise[Concept] Why must the impulse response of a causal LTI system vanish for $n<0$?
+
+\exercise[Concept] The accumulator has $h=u[n]$. What does this say about its stability, and which bounded input shows it?
+
+\exercise[Lab] Use the echo channel's $h$ to predict its output for $x=\delta[n]-\delta[n-1]$ for $n=0,\ldots,8$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{15.1:} $2\delta[n]-\delta[n-1]$; $\delta[n-3]$; $u[n]$.
+
+\textbf{15.2:} $\delta[n+1]$ is non-causal ($h[-1]=1$); $0.5^{n}u[n]$ is causal.
+
+\textbf{15.3:} $\sum0.5^{n}=2$: stable. $\sum1=\infty$: unstable. $\sum0.9^{n}=10$: stable.
+
+\textbf{15.4:} $y[0]=1\cdot1=1$; $y[1]=1\cdot3+2\cdot1=5$; $y[2]=1\cdot2+2\cdot3=8$; $y[3]=2\cdot2=4$. So $y=1,5,8,4$.
+
+\textbf{15.5:} $s=0.5,\ 0.75,\ 0.875$. $h[0]=0.5$, $h[1]=0.75-0.5=0.25$, $h[2]=0.875-0.75=0.125$: that is $0.5\times0.5^{n}$.
+
+\textbf{15.6:} $h(t)=\tfrac14e^{-t/4}$ per minute, so $h(4)=0.25e^{-1}=0.0920$ per minute. Fraction left by $8$ min: $1-e^{-2}=0.8647$.
+
+\textbf{15.7:} $\sum|h|=1/(1-0.8)=5$, so $|y|\le5\times3=15$.
+
+\textbf{15.8:} The input $\delta[n]$ is zero for $n<0$; a causal system cannot respond before the input acts, so the output for $n<0$ must be zero.
+
+\textbf{15.9:} $\sum|h|=\infty$, so it is unstable; the bounded input $u[n]$ gives $y[n]=n+1$.
+
+\textbf{15.10:} $y[n]=h[n]-h[n-1]$ with $h=1,0,0,0.5,0,0,0,0.25,0$ ($n=0,\ldots,8$): $y=1,\,-1,\,0,\,0.5,\,-0.5,\,0,\,0,\,0.25,\,-0.25$.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The impulse response and its use as a complete description of an LTI system are developed in \citet{oppenheim1997}, \citet{lathi2018} and \citet{mcclellan2003}. The residence-time distribution and tracer methods are standard topics of reactor engineering. For channel impulse responses in wireless systems see \citet{proakis2007}.

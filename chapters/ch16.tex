@@ -1,0 +1,245 @@
+\chapter{Convolution}
+\label{ch:convolution}
+
+\begin{prerequisites}
+Chapter~\ref{ch:impulse-response} (the output formula $y=\sum x[k]h[n-k]$), Chapter~\ref{ch:introduction-to-systems} (series and parallel connections), Chapter~\ref{ch:time-shifting-scaling-and-reversal} (reversal and shift).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Compute a discrete convolution by the flip-and-slide method and by a table.
+    \item Compute a continuous-time convolution as an integral, including $\mathrm{rect}*\mathrm{rect}$.
+    \item State and prove commutativity, associativity and distributivity.
+    \item Use associativity to combine a cascade into one impulse response.
+    \item Explain intersymbol interference and a simple equaliser as convolution.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Turning the Output Formula into a Tool}
+\label{sec:cv-why}
+
+Chapter~\ref{ch:impulse-response} found that every LTI system obeys the same rule: the output is a sum of scaled, shifted copies of $h$. That rule is the \emph{convolution} of the input with $h$. It deserves its own chapter because it is the one operation that connects an input, a system and an output, and because its properties let us handle chains of systems without redoing any work.
+
+\begin{definition}[Convolution]
+The convolution of $x$ and $h$ is
+\[
+  (x*h)[n]=\sum_{k=-\infty}^{\infty}x[k]\,h[n-k],\qquad
+  (x*h)(t)=\int_{-\infty}^{\infty}x(\tau)\,h(t-\tau)\,d\tau.
+\]
+\end{definition}
+
+\section{Discrete Convolution by Hand}
+\label{sec:cv-discrete}
+
+\textbf{The problem it solves.} We need a reliable way to evaluate the sum for short sequences.
+
+\textbf{Method.} For each output index $n$: reverse $h$ to get $h[-k]$, shift it by $n$ to get $h[n-k]$ (Chapter~\ref{ch:time-shifting-scaling-and-reversal}), multiply by $x[k]$ point by point and add. Moving $n$ one step to the right slides the reversed $h$ one step across $x$: ``flip and slide''.
+
+\textbf{Numerical example.} Take $x=1,2,3$ ($n=0,1,2$) and $h=1,1$ ($n=0,1$). The lab lists the products for each $n$:
+\begin{center}
+\begin{tabular}{ccl}
+\toprule
+$n$ & terms & $y[n]$\\
+\midrule
+$0$ & $x[0]h[0]$ & $1$\\
+$1$ & $x[0]h[1]+x[1]h[0]$ & $1+2=3$\\
+$2$ & $x[1]h[1]+x[2]h[0]$ & $2+3=5$\\
+$3$ & $x[2]h[1]$ & $3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+So $y=1,3,5,3$. \emph{Length rule:} a list of length $N_x$ convolved with one of length $N_h$ has length $N_x+N_h-1$ (here $3+2-1=4$), because the first non-zero output is at the sum of the first indices and the last at the sum of the last indices. It needs $N_xN_h=6$ multiplications.
+
+\textbf{Sanity check (second method).} Add up everything: $\sum_ny[n]=\sum_n\sum_kx[k]h[n-k]=\sum_kx[k]\sum_mh[m]=(\sum x)(\sum h)$. Here $6\times2=12$ and $1+3+5+3=12$. \emph{Agreed.} This ``sum rule'' is the discrete form of: the DC gain of a system is the sum of $h$.
+
+\textbf{Polynomial view.} Multiplying $(1+2z+3z^2)(1+z)$ gives $1+3z+5z^2+3z^3$: the coefficients are exactly the convolution. The reason is the same, since the coefficient of $z^n$ collects every product $x[k]h[m]$ with $k+m=n$. The lab confirms $[1,3,5,3]$. As a check against Chapter~\ref{ch:linear-and-nonlinear-systems}, the moving average of $2,-1,3$ with $h=\frac13,\frac13,\frac13$ gives $0.6667,\ 0.3333,\ 1.3333,\ 0.6667,\ 1.0$ (the partial sums of three neighbours divided by three).
+
+\begin{keyresult}
+\textbf{Discrete convolution.} $(x*h)[n]=\sum_kx[k]h[n-k]$. Lengths: $N_x+N_h-1$. Sum rule: $\sum(x*h)=(\sum x)(\sum h)$. It is the same operation as polynomial multiplication.
+\end{keyresult}
+
+\section{Continuous Convolution}
+\label{sec:cv-cont}
+
+\textbf{Definition and meaning.} The integral is the limit of the sum: divide time into slices $\Delta\tau$ and write $y(t)\approx\sum_kx(k\Delta\tau)\,h(t-k\Delta\tau)\,\Delta\tau$. Each term is one slice of the input acting as a small impulse of area $x\,\Delta\tau$ followed by a shifted copy of $h$.
+
+\textbf{Example: rectangle with rectangle.} Let $p(t)=1$ for $0\le t<1$ and $0$ otherwise. For a given $t$, $p(\tau)p(t-\tau)$ is non-zero only where $0\le\tau<1$ and $0\le t-\tau<1$, i.e.\ $\max(0,t-1)\le\tau<\min(1,t)$.
+\begin{itemize}
+    \item $0\le t\le1$: the range is $0\le\tau\le t$; the integral is $t$.
+    \item $1\le t\le2$: the range is $t-1\le\tau\le1$; the integral is $1-(t-1)=2-t$.
+    \item otherwise $0$.
+\end{itemize}
+The result is the triangle of Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}, rising from $0$ at $t=0$ to $1$ at $t=1$ and back to $0$ at $t=2$ (\cref{fig:cv-tri}). The lab, using a Riemann sum with step $10^{-3}$, gives at $t=0.5,\,1,\,1.5,\,2.5$ the values $0.501,\,0.999,\,0.499,\,0.0$ against $0.5,\,1,\,0.5,\,0$. \emph{Agreed.} The area is $1.0=(\text{area of }p)^2$, the continuous sum rule.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.72\linewidth,height=4.6cm,xlabel={$t$},ylabel={$(p*p)(t)$},
+  xmin=-0.5,xmax=2.5,ymin=-0.1,ymax=1.3,axis lines=left,xtick={0,1,2},ytick={0,1},
+  every axis plot/.append style={thick}]
+\addplot[blue,domain=-0.5:0]{0};
+\addplot[blue,domain=0:1]{x};
+\addplot[blue,domain=1:2]{2-x};
+\addplot[blue,domain=2:2.5]{0};
+\addplot[red,dashed,domain=0:1,samples=2]{1} node[pos=0.5,above]{\scriptsize $p(t)$};
+\end{axis}
+\end{tikzpicture}
+\caption{The convolution of two unit rectangles (dashed: one rectangle) is a triangle of width $2$ and height $1$.}
+\label{fig:cv-tri}
+\end{figure}
+
+\textbf{Example: step with an RC response.} For $h(t)=\frac1\tau e^{-t/\tau}u(t)$ and $x=u$, $y(t)=\int_0^th(\tau)\,d\tau=1-e^{-t/\tau}$, the step response of Chapter~\ref{ch:impulse-response}. With $\tau=0.5$ the lab gives at $t=0.25,\,0.5,\,1,\,2$: $0.3951,\,0.6335,\,0.8658,\,0.9827$ (Riemann, step $10^{-3}$) against the exact $0.3935,\,0.6321,\,0.8647,\,0.9817$. \emph{Agreed to the step size.} Also $u*u=t\,u(t)$, the ramp ($1.001$ and $2.001$ at $t=1,2$).
+
+\begin{keyresult}
+\textbf{Continuous convolution.} $(x*h)(t)=\int x(\tau)h(t-\tau)d\tau$. For two rectangles the result is a triangle; $u*h$ is the running integral of $h$.
+\end{keyresult}
+
+\begin{commonmistake}
+Forgetting to \emph{reverse} one of the functions. Without reversal the formula $\sum x[k]h[k+n]$ is a different operation (correlation, Chapter~29). The reversal is what makes the response to an early input appear \emph{late} in the output.
+\end{commonmistake}
+
+\section{Properties and Their Proofs}
+\label{sec:cv-prop}
+
+All proofs use a change of variable in the sum and assume the sums converge and may be reordered.
+
+\paragraph{Commutative: $x*h=h*x$.} In $\sum_kx[k]h[n-k]$ let $m=n-k$. Then $k=n-m$ and the sum becomes $\sum_mx[n-m]h[m]=(h*x)[n]$. Consequently, ``input through system'' and ``system through input'' give the same result.
+
+\paragraph{Distributive: $x*(h+g)=x*h+x*g$.} The sum $\sum_kx[k](h[n-k]+g[n-k])$ splits into two sums. This is the parallel connection: two systems fed the same input and their outputs added are one system with $h+g$.
+
+\paragraph{Associative: $(x*h)*g=x*(h*g)$.} Write
+\[
+  ((x*h)*g)[n]=\sum_m\Bigl(\sum_kx[k]h[m-k]\Bigr)g[n-m]
+  =\sum_kx[k]\sum_mh[m-k]g[n-m].
+\]
+In the inner sum let $q=m-k$; then $n-m=(n-k)-q$ and the inner sum is $\sum_qh[q]g[(n-k)-q]=(h*g)[n-k]$. So the whole is $\sum_kx[k](h*g)[n-k]=(x*(h*g))[n]$.
+
+\paragraph{Identity and shift.} $x*\delta=x$ (only $k=n$ survives, the sifting of Chapter~\ref{ch:unit-impulse-unit-step-and-other-elementary-signals}); $x*\delta[n-n_0]=x[n-n_0]$.
+
+\textbf{Numerical check.} For random lists of lengths $6$, $4$, $5$ the lab finds the largest differences $2.2\times10^{-16}$ (commutative), $4.4\times10^{-16}$ (associative), $2.2\times10^{-16}$ (distributive), the identity exact, and the shift $x*\delta[n-2]=0,0,1,2,3$ for $x=1,2,3$. \emph{Agreed to rounding.}
+
+\paragraph{Cascade.} Two LTI systems in series with $h_1$ and $h_2$ give $(x*h_1)*h_2=x*(h_1*h_2)$: one system with $h=h_1*h_2$, and $h_1*h_2=h_2*h_1$ so the order does not matter. This proves what Chapter~\ref{ch:linear-time-invariant-systems} only checked numerically. Example: the three-point moving average followed by the difference has $h=h_1*h_2=\bigl[\tfrac13,\tfrac13,\tfrac13\bigr]*[1,-1]=\bigl[\tfrac13,0,0,-\tfrac13\bigr]$ (the lab), and driving random data through the two steps or through the single combined $h$ differs by only $1.1\times10^{-16}$. \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{Properties.} Commutative, associative and distributive. Series: $h=h_1*h_2$ (order irrelevant). Parallel: $h=h_1+h_2$. Identity: $\delta$.
+\end{keyresult}
+
+\begin{chemlens}
+Two well-mixed tanks in series, with tracer, give an overall residence-time distribution that is the convolution of the two individual ones, and the order of the tanks does not matter: exactly the cascade rule. \emph{Where the analogy fails:} this needs the tanks not to load each other (the second tank must not change the flow behaviour of the first); in electrical circuits, a second RC stage does load the first, and the product rule for cascaded stages then fails unless a buffer separates them.
+\end{chemlens}
+
+\section{Communication Use: Intersymbol Interference and an Equaliser}
+\label{sec:cv-isi}
+
+Send the bits $+1,-1,+1,+1$ (one per sample) through the channel $h=[1,\,0.5]$, in which each sample leaks half its size into the next. The received sequence is the convolution $1,\ -0.5,\ 0.5,\ 1.5,\ 0.5$. Each received value mixes the current bit with the previous one: that is \emph{intersymbol interference} (ISI).
+
+\textbf{Equaliser.} We want a filter $e$ with $h*e\approx\delta$ so that the cascade is transparent. Try $e[n]=(-0.5)^nu[n]$, the inverse of the recursion $z[n]=r[n]-0.5z[n-1]$. Then $h*e$ has the coefficients: at $n=0$, $1$; at $n=1$, $e[1]+0.5e[0]=-0.5+0.5=0$; at $n=m$, $e[m]+0.5e[m-1]=0$ for $m\le5$ because $(-0.5)^m+0.5(-0.5)^{m-1}=0$. Cutting $e$ off after six terms leaves the single error term $0.5e[5]=-0.015625$ at $n=6$, which the lab prints: $h*e=1,0,0,0,0,0,-0.015625$. Applying $e$ to the received data: the first four outputs are $1,-1,1,1$, the transmitted bits. \emph{Agreed.}
+
+\begin{techstatus}
+Real receivers use \emph{adaptive equalisers} whose coefficients are chosen from training symbols and tracked as the channel changes; Volume~8 returns to this in the context of OFDM and MIMO \citep{proakis2007}. Chapter~17 shows why the equaliser must \emph{amplify} frequencies the channel attenuates, and the cost of doing so (noise gain).
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:cv-lab}
+
+\lstinputlisting[caption={Discrete and continuous convolution, its properties and a simple equaliser.},label={lst:cv-convolution}]{code/ch16_convolution.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x = [1, 2, 3]  h = [1, 1]
+y[n] = sum_k x[k] h[n-k]; the products for each n:
+  n = 0: x[0]h[0]=1 = 1
+  n = 1: x[0]h[1]=1 + x[1]h[0]=2 = 3
+  n = 2: x[1]h[1]=2 + x[2]h[0]=3 = 5
+  n = 3: x[2]h[1]=3 = 3
+conv: [1.0, 3.0, 5.0, 3.0]  length 4 = 3 + 2 - 1
+sum x = 6  sum h = 2  sum y = 12.0
+number of multiplications: 6
+
+moving average (3) of [2, -1, 3]: [0.6667, 0.3333, 1.3333, 0.6667, 1.0]
+(1 + 2z + 3z^2)(1 + z) has coefficients [1.0, 3.0, 5.0, 3.0]
+
+largest differences on random lists (lengths 6, 4, 5):
+  commutative  x*h vs h*x          2.2e-16
+  associative  (x*h)*g vs x*(h*g)  4.4e-16
+  distributive x*(h+g) vs x*h+x*g  2.2e-16
+  identity     x*delta = True
+  shift        x*delta[n-2]: [0.0, 0.0, 1.0, 2.0, 3.0]
+
+moving average then difference: h = h1 * h2 = [0.3333, 0.0, 0.0, -0.3333]
+  two steps vs one combined step, largest difference 1.1e-16
+
+bits [1, -1, 1, 1] through h = [1, 0.5]: [1.0, -0.5, 0.5, 1.5, 0.5]
+equaliser e[n] = (-0.5)^n, n = 0..5: [1.0, -0.5, 0.25, -0.125, 0.0625, -0.03125]
+h * e = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.015625]
+received * e, first four values: [1.0, -1.0, 1.0, 1.0]
+
+rect(0..1) * rect(0..1):  t = 0.5, 1, 1.5, 2.5
+  Riemann sum: [0.501, 0.999, 0.499, 0.0]
+  triangle   : [0.5, 1.0, 0.5, 0.0]
+u * h (RC, tau = 0.5) at t = 0.25, 0.5, 1, 2: [0.3951, 0.6335, 0.8658, 0.9827]
+  1 - exp(-t/tau)                           : [0.3935, 0.6321, 0.8647, 0.9817]
+u * u at t = 1, 2: [1.001, 2.001] (ramp t u(t))
+area of rect*rect: 1.0  = (area rect)^2 = 1
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $(x*h)[n]=\sum_kx[k]h[n-k]$: flip, slide, multiply, add. Length $N_x+N_h-1$; $\sum(x*h)=\sum x\sum h$.
+    \item Continuous: $\int x(\tau)h(t-\tau)d\tau$; $p*p$ is a triangle; $u*h=\int_{-\infty}^th$.
+    \item Commutative, associative, distributive; $x*\delta=x$.
+    \item Series: $h=h_1*h_2$; parallel: $h=h_1+h_2$.
+    \item ISI is convolution with the channel; an equaliser is a filter with $h*e\approx\delta$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Compute $[1,2]*[1,-1]$ and check the sum rule.
+
+\exercise[Warm-up] What is the length of $x*h$ if $x$ has $10$ values and $h$ has $4$?
+
+\exercise[Calculation] Compute $[1,1,1]*[1,2,3]$.
+
+\exercise[Calculation] Expand $(1+z)^3$ by computing the convolution $[1,1]*[1,1]*[1,1]$.
+
+\exercise[Calculation] Find $h=h_1*h_2$ for $h_1=[1,0.5]$ and $h_2=[1,-0.5]$.
+
+\exercise[Calculation] Compute $(p*p)(1.5)$ for the unit rectangle $p$ by the integral limits method.
+
+\exercise[Calculation] For $h(t)=2e^{-2t}u(t)$ and $x=u$, find $y(t)$ and $y(1)$.
+
+\exercise[Concept] Why is the order of two LTI systems in series irrelevant, whereas for a nonlinear system it may matter?
+
+\exercise[Concept] The echo channel $h=[1,0.8]$ and equaliser $e=(-0.8)^nu[n]$: does the equaliser exist as a stable system? Compare with $h=[1,1.5]$.
+
+\exercise[Lab] Change the lab to use $h=[1,0.8]$ and truncate $e$ after eight terms. What is the leftover term?
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{16.1:} $1\cdot1=1$; $1\cdot(-1)+2\cdot1=1$; $2\cdot(-1)=-2$. So $y=1,1,-2$; sum $0=(3)(0)$. \emph{Agreed.}
+
+\textbf{16.2:} $10+4-1=13$.
+
+\textbf{16.3:} $1,\ 3,\ 6,\ 5,\ 3$.
+
+\textbf{16.4:} $[1,1]*[1,1]=[1,2,1]$, then $*[1,1]=[1,3,3,1]$: $(1+z)^3=1+3z+3z^2+z^3$.
+
+\textbf{16.5:} $[1,\,-0.5+0.5,\,-0.25]=[1,0,-0.25]$.
+
+\textbf{16.6:} For $t=1.5$ the integral limits are $0.5$ to $1$, giving $0.5$.
+
+\textbf{16.7:} $y=\int_0^t2e^{-2\tau}d\tau=1-e^{-2t}$; $y(1)=1-e^{-2}=0.8647$.
+
+\textbf{16.8:} For LTI systems the convolution is commutative. A nonlinear system such as $x^2$ followed by gain-and-offset does not commute with its reverse order.
+
+\textbf{16.9:} $(-0.8)^n\to0$: stable. For $h=[1,1.5]$ the inverse would be $(-1.5)^n$, which grows: the stable causal inverse does not exist.
+
+\textbf{16.10:} $h*e$ leftover is $0.8e[7]=0.8(-0.8)^7=-0.1678$ at $n=8$ (since $(-0.8)^7=-0.2097$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Convolution is treated at length in \citet{oppenheim1997}, \citet{mcclellan2003} and \citet{smith1997}; the last is particularly friendly to the ``input-side'' and ``output-side'' views of the sum.
