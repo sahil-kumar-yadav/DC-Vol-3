@@ -1,0 +1,278 @@
+\chapter{Correlation and Autocorrelation}
+\label{ch:correlation-and-autocorrelation}
+
+\begin{prerequisites}
+Chapter~\ref{ch:what-is-a-signal-mathematically} (the inner product of two lists), Chapter~\ref{ch:energy-and-power-signals} (energy and power), Chapter~\ref{ch:operations-on-signals} (product of two cosines), Chapter~\ref{ch:convolution} (convolution), Chapter~\ref{ch:time-shifting-scaling-and-reversal} (reversal).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define cross-correlation and autocorrelation, and relate correlation to convolution.
+    \item State and use the properties: even symmetry and a maximum at zero lag equal to the energy.
+    \item Find the autocorrelation of a periodic signal.
+    \item Explain why sequences such as the Barker code are used for synchronisation.
+    \item Derive the matched filter and its output signal-to-noise ratio.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: How Alike Are Two Signals, and at What Shift?}
+\label{sec:xc-why}
+
+A receiver must find where a frame begins in a stream of noisy samples. A radar must measure the delay of an echo. A process engineer wants the transit time between two sensors on a pipe. Each question asks: \emph{by how much must I shift one signal so that it best matches the other?} Chapter~\ref{ch:what-is-a-signal-mathematically} measured similarity of two lists by their inner product. \emph{Correlation} is the inner product computed for every shift.
+
+\section{Cross-Correlation}
+\label{sec:xc-cross}
+
+\textbf{Definition.} For finite-energy sequences,
+\begin{equation}
+  r_{xy}[k]=\sum_{n=-\infty}^{\infty}x[n]\,y[n+k].
+  \label{eq:xc-def}
+\end{equation}
+It is the inner product of $x$ with $y$ shifted \emph{back} by $k$ (look at $y$ at positions $n+k$). Large positive $r_{xy}[k]$ means that $y$, delayed by $k$, resembles $x$.
+
+\textbf{Relation to convolution.} Let $\tilde x[m]=x[-m]$ be the reversed sequence (Chapter~\ref{ch:time-shifting-scaling-and-reversal}). Then
+\[
+  (\tilde x*y)[k]=\sum_m\tilde x[m]\,y[k-m]=\sum_mx[-m]\,y[k-m]=\sum_nx[n]\,y[k+n]=r_{xy}[k],
+\]
+with $n=-m$. So correlation is convolution with one sequence reversed: $r_{xy}=\tilde x*y$. (This is the reversal that Chapter~\ref{ch:convolution} noted was missing from the wrong formula.)
+
+\textbf{Numerical example.} Let $x=1,2,3$ ($n=0,1,2$) and $y=0,1,2,3,0$ ($n=0,\ldots,4$): $y$ is $x$ delayed by $1$. The lab computes $r_{xy}[k]$ for $k=-2,\ldots,4$:
+\begin{center}
+\begin{tabular}{lrrrrrrr}
+\toprule
+$k$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$\\
+\midrule
+$r_{xy}[k]$ & $0$ & $3$ & $8$ & $14$ & $8$ & $3$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The maximum, $14$, is at $k=1$: the delay of $y$ relative to $x$. Check by hand for $k=1$: $x[0]y[1]+x[1]y[2]+x[2]y[3]=1\cdot1+2\cdot2+3\cdot3=14$. The lab also confirms the list equals the convolution of the reversed $x=[3,2,1]$ with $y$ (shifted by $2$ positions because the reversed list starts at $n=-2$). \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{Cross-correlation.} $r_{xy}[k]=\sum x[n]y[n+k]=(\tilde x*y)[k]$; its peak gives the delay of $y$ relative to $x$.
+\end{keyresult}
+
+\section{Autocorrelation and Its Properties}
+\label{sec:xc-auto}
+
+The \emph{autocorrelation} is the correlation of a signal with itself, $r_{xx}[k]=\sum_nx[n]x[n+k]$.
+
+\textbf{Property 1: value at zero lag.} $r_{xx}[0]=\sum x[n]^2=E_x$, the energy (Chapter~\ref{ch:energy-and-power-signals}).
+
+\textbf{Property 2: even.} Put $m=n+k$: $r_{xx}[k]=\sum_mx[m-k]x[m]=\sum_mx[m]x[m+(-k)]=r_{xx}[-k]$. Hence only $k\ge0$ need be shown.
+
+\textbf{Property 3: maximum at zero.} $|r_{xy}[k]|\le\sqrt{E_xE_y}$ by the Cauchy--Schwarz inequality for inner products (quoted without proof); for $y=x$ this gives $|r_{xx}[k]|\le E_x=r_{xx}[0]$. A signal is never more similar to a shifted copy of itself than to itself.
+
+\textbf{Numerical check.} For $x=1,2,3$ the lab gives $r_{xx}[-2,\ldots,2]=3,\,8,\,14,\,8,\,3$: even, with maximum $14=1+4+9$, the energy. \emph{Agreed on all three.}
+
+\begin{keyresult}
+\textbf{Autocorrelation.} $r_{xx}[k]=r_{xx}[-k]$ and $|r_{xx}[k]|\le r_{xx}[0]=E_x$.
+\end{keyresult}
+
+\section{Synchronisation: Sequences with a Sharp Autocorrelation}
+\label{sec:xc-sync}
+
+A receiver looking for a known \emph{preamble} computes its correlation with the incoming samples and declares the frame start at the peak. For this to work reliably the preamble should have a high peak and \emph{low sidelobes} (small $|r_{xx}[k]|$ for $k\ne0$), so that a delayed copy of the preamble does not look like a match. The $13$-chip Barker sequence
+\[
+  +1,+1,+1,+1,+1,-1,-1,+1,+1,-1,+1,-1,+1
+\]
+has the autocorrelation (lab, $k=0,\ldots,12$)
+\[
+  13,\ 0,\ 1,\ 0,\ 1,\ 0,\ 1,\ 0,\ 1,\ 0,\ 1,\ 0,\ 1,
+\]
+with every sidelobe of magnitude at most $1$: a peak-to-sidelobe ratio of $13$, i.e.\ $20\log_{10}13=22.3$ dB. By contrast the all-ones sequence of length $13$ has $r[0..4]=13,\,12,\,11,\,10,\,9$, hardly distinguishable from a shifted copy. (Barker's property is known for a handful of lengths; other families are used for longer codes.)
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.52\linewidth,height=4.4cm,xlabel={lag $k$},ylabel={$r_{xx}[k]$},
+  xmin=-13,xmax=13,ymin=-1,ymax=14.5,axis lines=left,title={\small Barker-13},xtick={-12,-6,0,6,12}]
+\addplot+[ycomb,thick,mark=*,mark size=1.2pt,blue] coordinates {(-12,1)(-11,0)(-10,1)(-9,0)(-8,1)(-7,0)(-6,1)(-5,0)(-4,1)(-3,0)(-2,1)(-1,0)(0,13)(1,0)(2,1)(3,0)(4,1)(5,0)(6,1)(7,0)(8,1)(9,0)(10,1)(11,0)(12,1)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.1cm,width=0.38\linewidth,height=4.4cm,
+  xlabel={lag $k$},ylabel={$r_{xy}[k]$},xmin=-2.5,xmax=4.5,ymin=0,ymax=16,axis lines=left,
+  title={\small $x=1,2,3$; $y$ delayed by $1$},xtick={-2,0,2,4}]
+\addplot+[ycomb,thick,mark=*,mark size=1.5pt,red] coordinates {(-2,0)(-1,3)(0,8)(1,14)(2,8)(3,3)(4,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the autocorrelation of the Barker-13 sequence, a peak of $13$ with sidelobes of $0$ or $1$. Right: the cross-correlation of $x=1,2,3$ with a copy delayed by one sample peaks at $k=1$.}
+\label{fig:xc-corr}
+\end{figure}
+
+\textbf{Finding a delay in noise.} The lab buries the Barker sequence at position $87$ in $200$ samples of Gaussian noise of standard deviation $\sigma$ and picks the position where the correlation with the Barker sequence is largest; it repeats this $200$ times:
+\begin{center}
+\begin{tabular}{rr}
+\toprule
+$\sigma$ & delay found correctly\\
+\midrule
+$0.5$ & $100.0\ \%$\\
+$1.0$ & $79.5\ \%$\\
+$2.0$ & $18.5\ \%$\\
+$3.0$ & $5.5\ \%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The correlator output is $13$ at the true position and a sum of $13$ noise terms elsewhere, with standard deviation $\sigma\sqrt{13}=3.6\sigma$. So detection is reliable while the peak $13$ stands well above the largest of the $\sim190$ noise outputs, and fails as $\sigma$ grows. Correlating over $13$ samples concentrates $13$ units of signal against only $\sqrt{13}$ units of noise: a \emph{processing gain} of $13$ in power, $11.1$ dB.
+
+\section{Periodic Signals}
+\label{sec:xc-periodic}
+
+For a power signal (Chapter~\ref{ch:energy-and-power-signals}) the sum \eqref{eq:xc-def} diverges, so one averages:
+\[
+  r_{xx}[k]=\lim_{N\to\infty}\frac1{2N+1}\sum_{n=-N}^{N}x[n]x[n+k].
+\]
+For $x[n]=A\cos(\Omega_0n+\phi)$, use $\cos a\cos b=\tfrac12[\cos(a-b)+\cos(a+b)]$ (Chapter~\ref{ch:operations-on-signals}) with $a=\Omega_0n+\phi$ and $b=\Omega_0(n+k)+\phi$:
+\[
+  x[n]x[n+k]=\tfrac{A^2}2\bigl[\cos(\Omega_0k)+\cos(\Omega_0(2n+k)+2\phi)\bigr].
+\]
+The second term oscillates in $n$ and averages to zero. Hence
+\begin{equation}
+  r_{xx}[k]=\tfrac12A^2\cos(\Omega_0k).
+  \label{eq:xc-cos}
+\end{equation}
+Two things to notice: $r_{xx}[0]=A^2/2$ is the average power, and the \emph{phase $\phi$ has disappeared}: autocorrelation discards phase and keeps the frequency and power. Lab: $x[n]=\cos(2\pi0.05n+0.7)$, $N=1000$, average of $x[n]x[n+k]$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$k$ & measured & $\tfrac12\cos(2\pi0.05k)$\\
+\midrule
+$0$ & $0.5000$ & $0.5000$\\
+$5$ & $-0.0008$ & $0.0000$\\
+$10$ & $-0.5000$ & $-0.5000$\\
+$20$ & $0.5000$ & $0.5000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{Agreed;} the period $20$ samples shows as full recovery of the peak at $k=20$.
+
+\begin{chemlens}
+Two sensors on a pipe record fluctuating concentration or temperature. Cross-correlating the upstream record with the downstream one gives a peak at the transit time, so the flow velocity follows from the distance divided by that delay; this is a standard way of measuring flow without a flowmeter in the stream. \emph{Where the analogy fails:} the method needs the fluctuations to be carried along and keep their shape; strong mixing or dispersion smears the peak and a changing velocity moves it, so the record must be short enough for the delay to be constant, yet long enough to average out noise.
+\end{chemlens}
+
+\begin{commonmistake}
+Searching for the delay with the \emph{unreversed} sum $\sum x[n]y[k-n]$ (convolution), which gives a peak at the wrong place, or forgetting that the sign of the lag follows the definition \eqref{eq:xc-def}: $r_{xy}[k]$ peaks at $k>0$ when $y$ is the \emph{delayed} signal.
+\end{commonmistake}
+
+\section{The Matched Filter}
+\label{sec:xc-matched}
+
+A receiver must detect a known pulse $p[n]$ (length $L$, energy $E_p=\sum p^2$) in white noise of variance $\sigma^2$. Use a linear filter, i.e.\ correlate the received list with a weighting $g[i]$ and look at the output at the instant of alignment. The signal part of the output is $\sum_ig[i]p[i]$; the noise part has variance $\sigma^2\sum_ig[i]^2$ (variances of independent terms add). The output signal-to-noise ratio is
+\[
+  \mathrm{SNR}_{\mathrm{out}}=\frac{\bigl(\sum g[i]p[i]\bigr)^2}{\sigma^2\sum g[i]^2}\le\frac{\sum p[i]^2\sum g[i]^2}{\sigma^2\sum g[i]^2}=\frac{E_p}{\sigma^2},
+\]
+by the Cauchy--Schwarz inequality (quoted), with equality when $g[i]\propto p[i]$. So \emph{the best weighting is the pulse itself}: correlate with the known pulse. This is the \emph{matched filter}; its impulse response is the pulse reversed (Section~\ref{sec:xc-cross}), and its best achievable SNR is $E_p/\sigma^2$, which depends only on the pulse \emph{energy}, not its shape.
+
+\textbf{Numerical example.} The pulse is $0,1,2,1,0$ ($E_p=6$). The received list is
+\[
+  0.3,\,-0.2,\,0.1,\,0.0,\,0.2,\,0.9,\,2.1,\,0.9,\,0.1,\,-0.1,\,0.2,\,-0.3,
+\]
+the pulse, scaled by about $1$, starting at index $4$, plus small noise. The lab's correlation output, for starting positions $k=0,\ldots,7$, is
+\[
+  0.0,\,0.3,\,1.3,\,4.1,\,6.0,\,4.0,\,1.0,\,0.1:
+\]
+a clear peak $6.0$ at $k=4$, equal to the pulse energy. \emph{Agreed.} In Chapter~33 the ratio $E_p/\sigma^2$ becomes $2E_b/N_0$.
+
+\begin{keyresult}
+\textbf{Matched filter.} Correlate with the known pulse $p$; peak output SNR $=E_p/\sigma^2$, the best possible for linear filtering in white noise.
+\end{keyresult}
+
+\begin{techstatus}
+Frame synchronisation, radar ranging and spread-spectrum receivers all rely on correlating with known sequences; cellular standards define the synchronisation signals and their correlation properties \citep{threegpp2026,proakis2007}.
+\end{techstatus}
+
+\textbf{Later volumes go further.} Longer and better-behaved codes, and the receiver structures built on the matched filter, belong to later volumes; this chapter gives the concept and the one inequality behind it.
+
+\section{A Short Computer Lab}
+\label{sec:xc-lab}
+
+\lstinputlisting[caption={Cross- and autocorrelation, the Barker sequence, delay estimation and a matched filter.},label={lst:xc-correlation}]{code/ch29_correlation.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x = [1.0, 2.0, 3.0]  y = [0.0, 1.0, 2.0, 3.0, 0.0]
+r_xy[k], k = -2..4: [0.0, 3.0, 8.0, 14.0, 8.0, 3.0, 0.0]
+convolution of reversed x with y: [0.0, 3.0, 8.0, 14.0, 8.0, 3.0, 0.0] (same list, shifted by 2)
+
+r_xx[k], k = -2..2: [3.0, 8.0, 14.0, 8.0, 3.0]  energy sum x^2 = 14.0
+even: True   max at 0: True
+
+Barker-13 autocorrelation, k = 0..12: [13, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]
+largest sidelobe magnitude: 1
+all-ones length 13, k = 0..4: [13, 12, 11, 10, 9] (poor)
+
+delay estimate by correlating with Barker-13 (true delay 87), 200 trials
+  noise sigma = 0.5: correct 100.0 %
+  noise sigma = 1.0: correct  79.5 %
+  noise sigma = 2.0: correct  18.5 %
+  noise sigma = 3.0: correct   5.5 %
+
+cos(2 pi 0.05 n + 0.7), N = 1000: (1/N) sum x[n] x[n+k]
+  k =  0:  0.5000   (1/2) cos(2 pi 0.05 k) =  0.5000
+  k =  5: -0.0008   (1/2) cos(2 pi 0.05 k) =  0.0000
+  k = 10: -0.5000   (1/2) cos(2 pi 0.05 k) = -0.5000
+  k = 20:  0.5000   (1/2) cos(2 pi 0.05 k) =  0.5000
+
+received list peaks at the pulse; correlation output:
+   [0.0, 0.3, 1.3, 4.1, 6.0, 4.0, 1.0, 0.1]
+   peak at k = 4 (pulse starts at 4); energy of pulse 6.0
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $r_{xy}[k]=\sum x[n]y[n+k]=(\tilde x*y)[k]$; peak at the delay of $y$ relative to $x$.
+    \item $r_{xx}$ is even with maximum $r_{xx}[0]=E_x$; for $A\cos(\Omega_0n+\phi)$, $r_{xx}[k]=\tfrac12A^2\cos\Omega_0k$ (phase lost).
+    \item Barker-13: peak $13$, sidelobes $\le1$; correlation gives processing gain.
+    \item Matched filter: correlate with the known pulse; output SNR $E_p/\sigma^2$.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Find $r_{xx}[0]$ for $x=2,-1,3$.
+
+\exercise[Warm-up] Find $r_{xx}[0],r_{xx}[1],r_{xx}[2]$ for $x=1,1,1$.
+
+\exercise[Calculation] Find $r_{xy}[k]$ for $x=1,2$ and $y=3,4$.
+
+\exercise[Calculation] For $x=1,2,3$ and $y=0,0,1,2,3$ find $r_{xy}[2]$.
+
+\exercise[Calculation] What is the peak-to-sidelobe ratio of Barker-13 in dB?
+
+\exercise[Calculation] Find the power and $r_{xx}[5]$ of $x[n]=3\cos(0.2\pi n)$.
+
+\exercise[Calculation] A matched filter is used for the pulse $1,2,1$ with noise variance $\sigma^2=0.25$. Find the peak output, the output noise standard deviation and the SNR in dB.
+
+\exercise[Concept] Why does the autocorrelation not depend on the phase of a cosine?
+
+\exercise[Concept] Why is $r_{xx}$ even?
+
+\exercise[Lab] Predict $r_{xx}[1]$ for Barker-13 and compare with the lab.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{29.1:} $4+1+9=14$.
+
+\textbf{29.2:} $r[0]=3$; $r[1]=1\cdot1+1\cdot1=2$; $r[2]=1$.
+
+\textbf{29.3:} $k=-1$: $x[1]y[0]=2\cdot3=6$; $k=0$: $1\cdot3+2\cdot4=11$; $k=1$: $x[0]y[1]=4$. So $6,\,11,\,4$ for $k=-1,0,1$.
+
+\textbf{29.4:} $1\cdot1+2\cdot2+3\cdot3=14$ (the peak: $y$ is $x$ delayed by $2$).
+
+\textbf{29.5:} $20\log_{10}13=22.3$ dB.
+
+\textbf{29.6:} Power $=A^2/2=4.5$. $r[5]=4.5\cos(0.2\pi\cdot5)=4.5\cos\pi=-4.5$.
+
+\textbf{29.7:} $E_p=1+4+1=6$; peak $6$; noise standard deviation $\sigma\sqrt{E_p}=0.5\sqrt6=1.2247$; $\mathrm{SNR}=E_p/\sigma^2=24$, i.e.\ $13.8$ dB.
+
+\textbf{29.8:} The average of $x[n]x[n+k]$ contains $\cos(\Omega_0k)$, free of $\phi$, plus a term that averages to zero; shifting the whole signal in time does not change how it correlates with its own shifts.
+
+\textbf{29.9:} Substituting $m=n+k$ shows $r_{xx}[k]=r_{xx}[-k]$: the product of samples a distance $k$ apart is the same whichever sample comes first.
+
+\textbf{29.10:} $0$ (the lab list begins $13,0,1,\ldots$).
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Correlation and matched filtering are treated in \citet{haykin2001}, \citet{proakis2007}, \citet{oppenheim2010} and \citet{lathi2018}.

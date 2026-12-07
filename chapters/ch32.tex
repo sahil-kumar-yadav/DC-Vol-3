@@ -1,0 +1,297 @@
+\chapter{White Noise and Gaussian Noise}
+\label{ch:white-noise-and-gaussian-noise}
+
+\begin{prerequisites}
+Chapter~\ref{ch:gaussian-distributions} and Chapter~\ref{ch:logarithms-decibels} of Volume~2 (the Gaussian distribution, decibels), Chapter~\ref{ch:random-signals-and-random-processes} (random processes, stationarity), Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density} (power spectral density).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define white noise through its autocorrelation and its flat power spectral density.
+    \item Explain why noise is usually Gaussian (the central limit theorem) and generate it.
+    \item Evaluate the tail function $Q(x)$ and use it to find error probabilities.
+    \item Compute thermal noise power $kTB$ and express it in dBm.
+    \item Explain why band-limited noise samples spaced $1/(2B)$ apart are uncorrelated.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: A Model for the Noise in Every Receiver}
+\label{sec:wg-why}
+
+Every receiver adds noise: electrons in the first amplifier move randomly with temperature, and we cannot remove them. To design for it we need a model simple enough to calculate with and accurate enough to predict errors. Two properties give such a model. The noise is \emph{white}: it has no preferred time scale, so its samples are uncorrelated. And it is \emph{Gaussian}: its amplitudes follow the bell curve. This chapter explains both and why they fit thermal noise.
+
+\section{White Noise}
+\label{sec:wg-white}
+
+\textbf{Definition.} A zero-mean stationary process $w[n]$ is \emph{white} if
+\begin{equation}
+  r_{ww}[k]=\sigma^2\,\delta[k],
+  \label{eq:wg-white}
+\end{equation}
+i.e.\ different samples are uncorrelated, and the variance is $\sigma^2$. Its PSD is the transform of \eqref{eq:wg-white} (Chapter~\ref{ch:energy-spectral-density-and-power-spectral-density}): $S_w(\Omega)=\sum_k\sigma^2\delta[k]e^{-j\Omega k}=\sigma^2$, \emph{flat} at every frequency. The name comes from white light, which holds all colours equally.
+
+\textbf{Numerical check.} Gaussian noise with $\sigma=1.5$ ($\sigma^2=2.25$): the lab's time-average autocorrelation is
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+$k$ & $0$ & $1$ & $2$ & $3$ & $4$\\
+\midrule
+estimate & $+2.2405$ & $-0.0132$ & $-0.0042$ & $+0.0013$ & $-0.0069$\\
+\bottomrule
+\end{tabular}
+\end{center}
+a spike of about $2.25$ at $k=0$ and values near $0$ elsewhere. \emph{Agreed to within statistical scatter.}
+
+\textbf{Continuous time.} In continuous time, ``white'' means $r(\tau)=\frac{N_0}{2}\delta(\tau)$ with flat PSD $N_0/2$ (two-sided). Its power would be infinite, since a flat PSD never falls to zero. No physical noise is white at all frequencies; white means flat \emph{over the band of interest}. What matters is the power that gets through the receiver's filter, as the next sections show.
+
+\begin{keyresult}
+\textbf{White noise.} $r_{ww}[k]=\sigma^2\delta[k]$, PSD $=\sigma^2$ (flat). Continuous time: PSD $=N_0/2$.
+\end{keyresult}
+
+\section{Gaussian Noise and the Central Limit Theorem}
+\label{sec:wg-gauss}
+
+\textbf{Why Gaussian?} Thermal noise at a wire is the sum of a huge number of tiny independent contributions from moving electrons. The \emph{central limit theorem} (CLT) says that a sum of many independent random variables with finite variance is approximately Gaussian, whatever the individual distributions (quoted without proof). It is the reason the bell curve appears so often.
+
+\textbf{The standard Gaussian.} The density is $f(x)=\frac1{\sqrt{2\pi}}e^{-x^2/2}$ (Chapter~\ref{ch:gaussian-distributions} of Volume~2). It has mean $0$, variance $1$. If $w\sim N(0,\sigma^2)$ then $w/\sigma\sim N(0,1)$.
+
+\textbf{A demonstration.} The lab standardises the sum of $K$ independent uniform variables (mean $0$, variance $1$) and counts how often it exceeds $2$ and $3$ standard deviations:
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+$K$ & $P(|x|>2)$ & Gaussian & $P(|x|>3)$ & Gaussian\\
+\midrule
+$1$ & $0.0000$ & $0.0455$ & $0.00000$ & $0.00270$\\
+$2$ & $0.0337$ & $0.0455$ & $0.00000$ & $0.00270$\\
+$4$ & $0.0426$ & $0.0455$ & $0.00042$ & $0.00270$\\
+$12$ & $0.0448$ & $0.0455$ & $0.00189$ & $0.00270$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A single uniform variable never exceeds $\sqrt3=1.73$ standard deviations, so both tail columns are $0$. As $K$ grows the first tail approaches the Gaussian $0.0455$ quickly. The \emph{far} tail ($3\sigma$) converges more slowly: at $K=12$ it is $0.0019$ against $0.0027$. (A $K=12$ sum can never exceed $\sqrt{12}\cdot\sqrt3=6$ standard deviations \emph{in principle}, so extreme tails of such sums are never perfect.) This matters for error rates, which depend on exactly such tails.
+
+\textbf{Generating Gaussian samples.} The Box--Muller method turns two independent uniform variables $u_1,u_2\in(0,1)$ into two independent $N(0,1)$ variables: $\sqrt{-2\ln u_1}\cos(2\pi u_2)$ and $\sqrt{-2\ln u_1}\sin(2\pi u_2)$ (quoted without proof). The lab generates $200000$ values: mean $+0.0010$, variance $0.9981$, and $P(x>0,1,2,3)=0.50042,\ 0.15837,\ 0.02283,\ 0.00121$.
+
+\subsection{The Q-function}
+
+Error probabilities are tail areas of the Gaussian. Define
+\[
+  Q(x)=\int_x^{\infty}\frac1{\sqrt{2\pi}}e^{-t^2/2}\,dt=\tfrac12\,\mathrm{erfc}\!\left(\frac{x}{\sqrt2}\right),
+\]
+the probability that an $N(0,1)$ variable exceeds $x$ (erfc is the complementary error function, available in the Python standard library). For $w\sim N(0,\sigma^2)$, $P(w>a)=Q(a/\sigma)$, since $P(w>a)=P(w/\sigma>a/\sigma)$. The lab's values are
+\begin{center}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$x$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$\\
+\midrule
+$Q(x)$ & $0.5$ & $0.1587$ & $0.02275$ & $0.00135$ & $3.17\times10^{-5}$ & $2.87\times10^{-7}$ & $9.87\times10^{-10}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+and the Box--Muller counts above ($0.50042$, $0.15837$, $0.02283$, $0.00121$) agree with $Q(0),\dots,Q(3)$ to the accuracy of $200000$ samples (the standard error at $x=3$ is about $\sqrt{0.00135/200000}=8\times10^{-5}$, so $0.00121$ is within two standard errors). \emph{Agreed.} Note how fast $Q$ falls: going from $x=1$ to $x=2$ divides it by about $7$, and from $x=3$ to $x=4$ by about $43$.
+
+\begin{keyresult}
+\textbf{Gaussian tail.} $P(w>a)=Q(a/\sigma)$ for $w\sim N(0,\sigma^2)$; $Q(3)=1.35\times10^{-3}$, $Q(6)=9.9\times10^{-10}$.
+\end{keyresult}
+
+\textbf{A filtered Gaussian process stays Gaussian.} A weighted sum of Gaussian variables is Gaussian (quoted). The three-point moving average of the $\sigma=1.5$ noise has variance $0.7400$ in the lab against the theory $2.25\times\frac13=0.75$ (from $\sigma^2\sum h^2=2.25\times3\times\frac19$), and the fractions within $1,2,3$ standard deviations of its own are $0.6827,\ 0.9541,\ 0.9973$, the Gaussian values $0.6827,\ 0.9545,\ 0.9973$. \emph{Agreed.} This is why Gaussian white noise is so convenient: the output of every linear filter is still Gaussian, fully described by its mean and autocorrelation.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.46\linewidth,height=4.4cm,xlabel={$x$},ylabel={density},
+  xmin=-4,xmax=4,ymin=0,ymax=0.45,axis lines=left,title={\small standard Gaussian},
+  xtick={-3,-2,-1,0,1,2,3}]
+\addplot[name path=g,domain=-4:4,samples=100,thick,blue]{exp(-x^2/2)/sqrt(2*pi)};
+\path[name path=ax] (axis cs:-4,0)--(axis cs:4,0);
+\addplot[red!30] fill between[of=g and ax,soft clip={domain=2:4}];
+\node[font=\scriptsize,red] at (axis cs:2.9,0.12) {$Q(2)$};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.6cm,width=0.46\linewidth,height=4.4cm,
+  xlabel={$x$},ylabel={$Q(x)$},ymode=log,xmin=0,xmax=6,ymin=1e-10,ymax=1,axis lines=left,
+  title={\small tail function},xtick={0,1,2,3,4,5,6}]
+\addplot+[only marks,mark=*,mark size=1.8pt,blue] coordinates {(0,0.5)(1,0.1587)(2,0.02275)(3,0.00135)(4,3.167e-5)(5,2.867e-7)(6,9.866e-10)};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the standard Gaussian density, with the area beyond $x=2$ shaded; that area is $Q(2)=0.02275$. Right: $Q(x)$ on a logarithmic axis (lab values). It falls by about nine orders of magnitude from $x=0$ to $x=6$.}
+\label{fig:wg-gauss}
+\end{figure}
+
+\section{Thermal Noise Power: \texorpdfstring{$kTB$}{kTB}}
+\label{sec:wg-ktb}
+
+A resistor at absolute temperature $T$ produces noise with flat PSD $N_0=kT$ watts per hertz (Boltzmann constant $k=1.380649\times10^{-23}$ J/K), in the one-sided convention; the usual two-sided PSD is $N_0/2$. This is a physics result quoted here without derivation. Passing the noise through an ideal band-pass filter of bandwidth $B$ hertz leaves power
+\begin{equation}
+  P_N=kTB.
+  \label{eq:wg-ktb}
+\end{equation}
+At $T=290$ K (a conventional reference), $kT=4.004\times10^{-21}$ W/Hz. The lab gives:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$B$ & $P_N$ (W) & $P_N$ (dBm)\\
+\midrule
+$1$ kHz & $4.004\times10^{-18}$ & $-143.98$\\
+$1$ MHz & $4.004\times10^{-15}$ & $-113.98$\\
+$20$ MHz & $8.008\times10^{-14}$ & $-100.96$\\
+\bottomrule
+\end{tabular}
+\end{center}
+where dBm means $10\log_{10}(P/1\,\mathrm{mW})$ (Chapter~\ref{ch:logarithms-decibels} of Volume~2). The density is $-173.98$ dBm/Hz, so a rule of thumb is $P_N\approx-174+10\log_{10}B$ dBm with $B$ in hertz. Check: $B=1$ MHz gives $-174+60=-114$ dBm. \emph{Agreed.} The open-circuit rms voltage across a $50\ \Omega$ resistor in $1$ MHz is $\sqrt{4kTBR}=0.895\ \mu$V, a quantity so small that it fixes how weak a signal a receiver can detect.
+
+\begin{keyresult}
+\textbf{Thermal noise.} $P_N=kTB$; at $290$ K, $-174$ dBm/Hz, i.e.\ $-114$ dBm in $1$ MHz.
+\end{keyresult}
+
+\section{Band-Limited Noise and Sampling}
+\label{sec:wg-bl}
+
+Real noise is filtered by the receiver to a band $|f|<B$. If the PSD is $N_0/2$ over $|f|<B$ and zero outside, its autocorrelation is the inverse transform:
+\[
+  r(\tau)=\int_{-B}^{B}\frac{N_0}{2}e^{j2\pi f\tau}\,df=\frac{N_0}{2}\cdot\frac{e^{j2\pi B\tau}-e^{-j2\pi B\tau}}{j2\pi\tau}=N_0B\,\frac{\sin(2\pi B\tau)}{2\pi B\tau}=N_0B\,\mathrm{sinc}(2B\tau).
+\]
+The step uses $e^{j\alpha}-e^{-j\alpha}=2j\sin\alpha$. The variance is $r(0)=N_0B$, equal to \eqref{eq:wg-ktb}. The sinc is zero at $2B\tau=\pm1,\pm2,\dots$, i.e.\ at $\tau=\pm\frac1{2B},\pm\frac2{2B},\ldots$. So \emph{samples taken $1/(2B)$ apart are uncorrelated} (and, being Gaussian, independent), which is exactly the Nyquist sampling interval of Chapter~\ref{ch:sampling-theorem}. A band-limited noise of bandwidth $B$ therefore carries $2B$ independent noise samples per second. This count returns in Chapter~\ref{ch:additive-white-gaussian-noise-channel}.
+
+\textbf{Numerical check.} The lab builds band-limited noise ($B=1$, variance $1$) as a sum of $2000$ cosines at random frequencies in $[0,B]$ with random phases, and estimates the correlation at $\tau=j/(4B)$:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$j$ & estimate & $\mathrm{sinc}(2B\tau)=\mathrm{sinc}(j/2)$\\
+\midrule
+$0$ & $+1.0143$ & $+1.0000$\\
+$1$ & $+0.6713$ & $+0.6366$\\
+$2$ & $+0.0616$ & $0.0000$\\
+$3$ & $-0.1714$ & $-0.2122$\\
+$4$ & $-0.0234$ & $0.0000$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The pattern follows the sinc, and the zeros at $j=2,4$ (spacing $1/(2B)$ and $2/(2B)$) are reproduced to about $0.06$. This agreement is only \emph{statistical}: a finite number of random cosines gives differences of a few hundredths.
+
+\begin{chemlens}
+Instrument noise, such as the electronic noise on a thermocouple or a detector, is often well modelled as Gaussian and approximately white over the measurement band, and an average of $N$ readings reduces its standard deviation by $1/\sqrt N$. \emph{Where the analogy fails:} the $1/\sqrt N$ rule holds only for \emph{uncorrelated} readings: if you sample band-limited noise faster than $1/(2B)$ the readings are correlated, and averaging gains less than $1/\sqrt N$; drift and $1/f$ noise are not white at all.
+\end{chemlens}
+
+\begin{commonmistake}
+Confusing the one-sided density $N_0$ with the two-sided $N_0/2$, and mixing watts, dBm and dBW. Another mistake: believing that ``Gaussian'' implies ``white'' or the reverse; whiteness is about correlation between samples, Gaussianity about the amplitude distribution.
+\end{commonmistake}
+
+\begin{techstatus}
+The Gaussian white-noise model underlies the analysis of nearly every digital link; the thermal floor $-174$ dBm/Hz appears in link-budget calculations of cellular and satellite systems \citep{haykin2001,proakis2007,threegpp2026}.
+\end{techstatus}
+
+\section{A Short Computer Lab}
+\label{sec:wg-lab}
+
+\lstinputlisting[caption={White noise, the central limit theorem, Box--Muller sampling, the Q-function, thermal noise and band-limited noise.},label={lst:wg-noise}]{code/ch32_white_gaussian_noise.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+Gaussian white noise, sigma = 1.5 (sigma^2 = 2.25), time-average autocorrelation
+  k = 0: +2.2405
+  k = 1: -0.0132
+  k = 2: -0.0042
+  k = 3: +0.0013
+  k = 4: -0.0069
+
+standardised sums of K uniform variables: fraction beyond 2 sigma and 3 sigma
+   K    P(|x|>2)  Gaussian    P(|x|>3)  Gaussian
+    1     0.0000    0.0455     0.00000   0.00270
+    2     0.0337    0.0455     0.00000   0.00270
+    4     0.0426    0.0455     0.00042   0.00270
+   12     0.0448    0.0455     0.00189   0.00270
+
+Box-Muller, 200000 values: mean +0.0010, variance 0.9981
+  x    simulated P(x' > x)    Q(x)
+  0.0   0.50042            0.50000
+  1.0   0.15837            0.15866
+  2.0   0.02283            0.02275
+  3.0   0.00121            0.00135
+
+Q(x) = (1/2) erfc(x / sqrt 2):
+  Q(0) = 5.000e-01
+  Q(1) = 1.587e-01
+  Q(2) = 2.275e-02
+  Q(3) = 1.350e-03
+  Q(4) = 3.167e-05
+  Q(5) = 2.867e-07
+  Q(6) = 9.866e-10
+
+thermal noise power k T B at T = 290 K
+  B =       1000 Hz: P = 4.004e-18 W =  -143.98 dBm
+  B =    1000000 Hz: P = 4.004e-15 W =  -113.98 dBm
+  B =   20000000 Hz: P = 8.008e-14 W =  -100.96 dBm
+  per hertz: -173.98 dBm/Hz
+  rms open-circuit voltage of 50 ohm, 1 MHz: 0.895 microvolt
+
+band-limited noise (B = 1, variance 1): sample correlation at lag j*(1/(4B))
+  lag    estimate   sinc(2 B tau)
+    0     +1.0143     +1.0000
+    1     +0.6713     +0.6366
+    2     +0.0616     +0.0000
+    3     -0.1714     -0.2122
+    4     -0.0234     -0.0000
+
+moving average (3) of the white noise: variance 0.7400 (theory 2.25/3 = 0.7500)
+  P(|y| < 1 sigma_y) = 0.6827   theory 0.6827
+  P(|y| < 2 sigma_y) = 0.9541   theory 0.9545
+  P(|y| < 3 sigma_y) = 0.9973   theory 0.9973
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item White: $r_{ww}[k]=\sigma^2\delta[k]$, flat PSD; Gaussian: bell-curve amplitudes (CLT).
+    \item $P(w>a)=Q(a/\sigma)$; $Q(3)=1.35\times10^{-3}$, $Q(6)\approx10^{-9}$.
+    \item Thermal noise $kTB$; $-174$ dBm/Hz at $290$ K.
+    \item Band-limited noise has $r(\tau)=N_0B\,\mathrm{sinc}(2B\tau)$; samples $1/(2B)$ apart are uncorrelated.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] White noise has $\sigma^2=9$. Find $r_{ww}[0]$, $r_{ww}[3]$ and the (flat) PSD.
+
+\exercise[Warm-up] Evaluate $P(w>2)$ for $w\sim N(0,1)$ using the table.
+
+\exercise[Calculation] $w\sim N(0,4)$. Find $P(w>6)$.
+
+\exercise[Calculation] Find the thermal noise power at $290$ K in $200$ kHz, in dBm.
+
+\exercise[Calculation] How much does the noise power (in dB) increase when the bandwidth goes from $1$ MHz to $20$ MHz?
+
+\exercise[Calculation] Band-limited noise with $N_0=2\times10^{-9}$ W/Hz and $B=500$ Hz: find the variance and the sample spacing for uncorrelated samples.
+
+\exercise[Calculation] Find $P(|w|>3\sigma)$ for a Gaussian from $Q(3)$.
+
+\exercise[Concept] Why can no physical noise be white at all frequencies?
+
+\exercise[Concept] Why does the CLT justify a Gaussian noise model for thermal noise?
+
+\exercise[Lab] Add $K=30$ to the CLT table in the lab and describe the $3\sigma$ column.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{32.1:} $r_{ww}[0]=9$, $r_{ww}[3]=0$, PSD $=9$ at all frequencies.
+
+\textbf{32.2:} $Q(2)=0.02275$.
+
+\textbf{32.3:} $\sigma=2$; $P(w>6)=Q(3)=1.35\times10^{-3}$.
+
+\textbf{32.4:} $-173.98+10\log_{10}(2\times10^5)=-173.98+53.01=-120.97$ dBm, about $-121$ dBm.
+
+\textbf{32.5:} $10\log_{10}20=13.01$ dB.
+
+\textbf{32.6:} Variance $=N_0B=2\times10^{-9}\times500=10^{-6}$ W; spacing $1/(2B)=1$ ms.
+
+\textbf{32.7:} $2Q(3)=2.70\times10^{-3}$ (the table value $0.00270$).
+
+\textbf{32.8:} A flat PSD over all frequencies integrates to infinite power; real noise always falls off at very high frequency.
+
+\textbf{32.9:} It is the sum of a vast number of small independent contributions, the situation covered by the CLT.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+Noise models are treated in \citet{haykin2001} and \citet{proakis2007}; Shannon's use of band-limited Gaussian noise is in \citet{shannon1949}.

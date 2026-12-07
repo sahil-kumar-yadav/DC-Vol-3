@@ -1,0 +1,280 @@
+\chapter{Additive White Gaussian Noise Channel}
+\label{ch:additive-white-gaussian-noise-channel}
+
+\begin{prerequisites}
+Chapter~\ref{ch:correlation-and-autocorrelation} (the matched filter), Chapter~\ref{ch:white-noise-and-gaussian-noise} (white and Gaussian noise, $Q(x)$, $kTB$), Chapter~\ref{ch:sampling-theorem} (sampling, $2B$ samples per second), Chapter~\ref{ch:logarithms-decibels} of Volume~2 (decibels and logarithms).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Write the AWGN channel model and define SNR and $E_b/N_0$.
+    \item Derive the bit error rate of BPSK, $Q(\sqrt{2E_b/N_0})$, and read it from a table.
+    \item Show that a correlation (matched-filter) receiver gives the same error rate for any pulse shape of the same energy.
+    \item State the capacity $C=B\log_2(1+\mathrm{SNR})$ and compute it.
+    \item Find the minimum $E_b/N_0$ for reliable communication, including the limit $-1.59$ dB.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: The Channel That Ties Everything Together}
+\label{sec:awg-why}
+
+This chapter closes the volume by using every tool built so far. Signals and their energy (Part I), systems and filters (Part II), spectra and bandwidth (Parts III to V), correlation, power spectral density and noise (Part VI) combine in one model: the signal arrives with noise added. With this model we can ask the central question of communication: \emph{how many errors, at what power and bandwidth?}
+
+\section{The Channel Model}
+\label{sec:awg-model}
+
+The \emph{additive white Gaussian noise} (AWGN) channel adds noise to the transmitted signal:
+\begin{equation}
+  y[n]=x[n]+w[n],\qquad w[n]\sim N(0,\sigma^2)\ \text{independent, white}.
+  \label{eq:awg-model}
+\end{equation}
+\emph{Additive}: noise is added, not multiplied. \emph{White}: samples of $w$ are uncorrelated (Chapter~\ref{ch:white-noise-and-gaussian-noise}). \emph{Gaussian}: each is bell-shaped. The model ignores fading, interference and distortion, which later volumes add (Volume~8 treats the cellular channel).
+
+\textbf{Signal-to-noise ratio.} $\mathrm{SNR}=P_x/\sigma^2$, the ratio of average signal power to noise power, often in dB: $10\log_{10}\mathrm{SNR}$.
+
+\textbf{Numerical check.} Send random bits $b=\pm1$ with amplitude $A=1$ and noise $\sigma=0.5$. The lab (with $400000$ symbols) gives signal power $1.0000$, noise power $0.2506$, so $\mathrm{SNR}=1/0.2506$, i.e.\ $6.01$ dB against the theoretical $10\log_{10}(1/0.25)=6.02$ dB. The received power is $1.2501=1.0000+0.2506$ (to rounding): signal and independent noise powers add.
+
+\section{Bit Error Rate of BPSK}
+\label{sec:awg-ber}
+
+In \emph{binary phase-shift keying} (BPSK) a bit is sent as $+A$ or $-A$. The receiver decides by the sign of $y$. \textbf{Derivation.} Suppose $+A$ was sent: $y=A+w$. An error happens when $y<0$, i.e.\ $w<-A$. By the symmetry of the Gaussian, $P(w<-A)=P(w>A)=Q(A/\sigma)$ (Chapter~\ref{ch:white-noise-and-gaussian-noise}). The same holds for $-A$. So
+\[
+  \mathrm{BER}=Q\!\left(\frac{A}{\sigma}\right).
+\]
+\textbf{In terms of energy per bit.} One sample carries one bit, so the bit energy is $E_b=A^2$. The two-sided noise density is $N_0/2=\sigma^2$. Therefore $E_b/N_0=A^2/(2\sigma^2)$, and $A/\sigma=\sqrt{2E_b/N_0}$:
+\begin{equation}
+  \mathrm{BER}=Q\!\left(\sqrt{\frac{2E_b}{N_0}}\right).
+  \label{eq:awg-ber}
+\end{equation}
+Here $E_b/N_0$ (energy per bit over noise density) is the standard figure of merit: it does not depend on the bandwidth or bit rate chosen, only on how much energy each bit gets.
+
+\textbf{Numerical check.} For $E_b/N_0=4$ dB $=2.512$, $\sqrt{2\times2.512}=2.241$ and $Q(2.241)=0.0125$. The lab, $10^6$ bits per point:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$E_b/N_0$ (dB) & measured BER & $Q(\sqrt{2E_b/N_0})$\\
+\midrule
+$0$ & $0.078664$ & $0.078650$\\
+$2$ & $0.037546$ & $0.037506$\\
+$4$ & $0.012440$ & $0.012501$\\
+$6$ & $0.002365$ & $0.002388$\\
+$8$ & $0.000194$ & $0.000191$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The agreement is within the sampling error of $10^6$ bits (at BER $0.0125$ the standard error is $\sqrt{0.0125/10^6}=1.1\times10^{-4}$). \emph{Agreed.} Inverting the formula, the $E_b/N_0$ needed for a target BER is (lab): $4.32$ dB for $10^{-2}$, $6.79$ dB for $10^{-3}$, $9.59$ dB for $10^{-5}$ and $10.53$ dB for $10^{-6}$. Each factor of $10$ in error rate costs only about $1$ to $2.5$ dB of extra energy: the steep Gaussian tail at work.
+
+\begin{keyresult}
+\textbf{BPSK in AWGN.} $\mathrm{BER}=Q\bigl(\sqrt{2E_b/N_0}\bigr)$. For $10^{-5}$ one needs $E_b/N_0=9.59$ dB.
+\end{keyresult}
+
+\section{The Correlation Receiver}
+\label{sec:awg-corr}
+
+Real pulses last $L$ samples. The receiver correlates the $L$ received samples with the known pulse $p$ and decides on the sign (the matched filter of Chapter~\ref{ch:correlation-and-autocorrelation}). Take $p[i]=a$ with $a=1/\sqrt L$, so the pulse energy is $E_b=La^2=1$. For $b=\pm1$ the received samples are $y[i]=ba+w[i]$. The correlator output is
+\[
+  z=\sum_{i=1}^{L}a\,y[i]=b\,La^2+a\sum_iw[i]=b\,E_b+a\sum_iw[i].
+\]
+The noise term is a sum of independent Gaussians, with variance $a^2L\sigma^2=\sigma^2$ (for $E_b=1$). So $z=\pm1+N(0,\sigma^2)$, \emph{the same decision problem as the one-sample case}, and the error rate is $Q(1/\sigma)=Q(\sqrt{2E_b/N_0})$ again, with $N_0/2=\sigma^2$. This is the result of Chapter~\ref{ch:correlation-and-autocorrelation} in action: the output SNR is $E_p/\sigma^2=2E_b/N_0$, depending on the pulse \emph{energy} only. Lab: at $E_b/N_0=4$ dB, $L=1,4,8$ samples per bit give BER $0.012203,\ 0.012657,\ 0.012333$ against $0.012501$ (within about $3\times10^{-4}$, i.e.\ roughly two to three standard errors at most). \emph{Agreed:} spreading a bit over more samples does not change the error rate when $E_b$ is fixed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a,width=0.5\linewidth,height=5cm,xlabel={$E_b/N_0$ (dB)},ylabel={BER},ymode=log,
+  xmin=0,xmax=10.5,ymin=1e-6,ymax=1,axis lines=left,grid=both,minor tick num=0,
+  title={\small BPSK in AWGN}]
+\addplot[thick,blue] coordinates {(0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02) (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05) (10,3.8721e-06)};
+\addplot+[only marks,mark=*,mark size=1.8pt,red] coordinates {(0,0.078664)(2,0.037546)(4,0.012440)(6,0.002365)(8,0.000194)};
+\end{axis}
+\begin{axis}[at={(a.east)},anchor=west,xshift=1.6cm,width=0.42\linewidth,height=5cm,
+  xlabel={$E_b/N_0$ (dB)},ylabel={$\eta$ (bit/s/Hz)},xmin=-2,xmax=11,ymin=0,ymax=6.5,axis lines=left,grid=both,
+  title={\small capacity limit}]
+\addplot[thick,blue] coordinates {(-1.516,0.05) (-1.440,0.1) (-1.210,0.25) (-0.817,0.5) (0,1) (0.860,1.5) (1.761,2) (3.680,3) (5.740,4) (7.924,5) (10.212,6)};
+\draw[dashed,gray] (axis cs:-1.59,0)--(axis cs:-1.59,6.5);
+\node[font=\scriptsize,anchor=west] at (axis cs:-1.4,5.8) {$-1.59$ dB};
+\node[font=\scriptsize] at (axis cs:7.5,1.5) {reliable};
+\node[font=\scriptsize] at (axis cs:7.5,1.0) {region below};
+\end{axis}
+\end{tikzpicture}
+\caption{Left: the BPSK error rate $Q(\sqrt{2E_b/N_0})$ (curve) and the lab measurements (dots). Right: the largest spectral efficiency $\eta$ that can be sent reliably at a given $E_b/N_0$; the curve is the boundary and no scheme can operate to the left of it. The vertical dashed line is the limit $-1.59$ dB.}
+\label{fig:awg-ber}
+\end{figure}
+
+\section{Capacity of the AWGN Channel}
+\label{sec:awg-capacity}
+
+How fast can one transmit, at best, over a channel of bandwidth $B$ with signal-to-noise ratio $\mathrm{SNR}$? \citet{shannon1948} showed (quoted here without proof) that the answer is the \emph{capacity}
+\begin{equation}
+  C=B\log_2(1+\mathrm{SNR})\ \text{bit/s},
+  \label{eq:awg-capacity}
+\end{equation}
+meaning: below $C$ there are coding schemes whose error probability can be made as small as desired; above $C$ there are none. The formula can be read with this chapter's tools. A channel of bandwidth $B$ passes $2B$ independent real samples per second (Chapter~\ref{ch:white-noise-and-gaussian-noise}); each sample is $\pm$ signal plus noise and carries at most $\tfrac12\log_2(1+\mathrm{SNR})$ bits (quoted); and $2B\times\tfrac12\log_2(1+\mathrm{SNR})=B\log_2(1+\mathrm{SNR})$. The lab for $B=1$ MHz:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+SNR (dB) & $C$ (Mbit/s) & bits per sample $\tfrac12\log_2(1+\mathrm{SNR})$\\
+\midrule
+$0$ & $1.0000$ & $0.5000$\\
+$10$ & $3.4594$ & $1.7297$\\
+$20$ & $6.6582$ & $3.3291$\\
+$30$ & $9.9672$ & $4.9836$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Check at $0$ dB: $\mathrm{SNR}=1$, $C=B\log_22=B=1$ Mbit/s. \emph{Agreed.} Check at $10$ dB: $B\log_2(11)=3.4594$. Each extra $10$ dB of power adds roughly $3.3$ bit/s/Hz at high SNR (since $\log_2 10=3.32$): power buys rate only logarithmically, whereas bandwidth buys it linearly.
+
+\subsection{Link to a thermal noise floor}
+
+Combine with Chapter~\ref{ch:white-noise-and-gaussian-noise}: in $1$ MHz the thermal noise at $290$ K is $-113.98$ dBm. For an SNR of $20$ dB the received signal power must be $-93.98$ dBm. In $20$ MHz the noise is $-100.96$ dBm and the same SNR needs $-80.96$ dBm: wider bandwidth lets more bits through, but it lets in $13$ dB more noise power, so the signal power must be $13$ dB higher for the same SNR.
+
+\subsection{The minimum \texorpdfstring{$E_b/N_0$}{Eb/N0}}
+
+Write the spectral efficiency $\eta=R/B$ bit/s/Hz for a bit rate $R$. At the capacity limit $R=C$: $\eta=\log_2(1+\mathrm{SNR})$, so $\mathrm{SNR}=2^\eta-1$. The signal power is $P=E_bR$ and the noise power is $N_0B$, so $\mathrm{SNR}=E_bR/(N_0B)=\eta E_b/N_0$. Equating:
+\[
+  \frac{E_b}{N_0}=\frac{2^\eta-1}{\eta}.
+\]
+Its value falls as $\eta$ falls. As $\eta\to0$, $2^\eta=e^{\eta\ln2}\approx1+\eta\ln2$, so $(2^\eta-1)/\eta\to\ln2=0.6931$, i.e.\ $-1.59$ dB. This is the \emph{Shannon limit}: no system, however clever, can work reliably with $E_b/N_0$ below $-1.59$ dB. The lab:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$\eta$ & $(2^\eta-1)/\eta$ & dB\\
+\midrule
+$4$ & $3.7500$ & $5.74$\\
+$2$ & $1.5000$ & $1.76$\\
+$1$ & $1.0000$ & $0.00$\\
+$0.5$ & $0.8284$ & $-0.82$\\
+$0.1$ & $0.7177$ & $-1.44$\\
+$0.01$ & $0.6956$ & $-1.58$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The limit $\ln2$ is approached from above, as the table shows. Compare with BPSK: it needs $9.59$ dB for BER $10^{-5}$; the best conceivable code at the same $\eta$ would need much less, and that gap is the room that coding theory (a later volume) tries to close. How close practical codes come is stated there, not here.
+
+\begin{keyresult}
+\textbf{Capacity and the limit.} $C=B\log_2(1+\mathrm{SNR})$; reliable communication at spectral efficiency $\eta$ needs $E_b/N_0\ge(2^\eta-1)/\eta$, and never less than $\ln2=-1.59$ dB.
+\end{keyresult}
+
+\begin{chemlens}
+An AWGN channel is like a measurement with a fixed instrument noise floor: no matter how cleverly the analysis is done, a signal below the noise floor over the measurement bandwidth cannot be recovered, and averaging (spreading a bit over $L$ samples) helps only through the total energy collected. \emph{Where the analogy fails:} capacity is a sharp \emph{threshold} (reliable above, impossible below, with the right code), whereas in a laboratory measurement the uncertainty falls smoothly with effort; also, the guarantee needs very long codes, which a measurement analogy does not have.
+\end{chemlens}
+
+\begin{commonmistake}
+Mixing up SNR and $E_b/N_0$. They differ by the spectral efficiency: $\mathrm{SNR}=\eta\,E_b/N_0$. Comparing a $1$ bit/s/Hz system at $E_b/N_0=3$ dB with a $4$ bit/s/Hz system at the same SNR would be a mistake of this kind.
+\end{commonmistake}
+
+\begin{techstatus}
+Link budgets in satellite and cellular systems are written in terms of $kTB$, SNR and $E_b/N_0$, and modern standards operate within a few decibels of the Shannon limit using coding \citep{threegpp2026,itu2160,cover2006}. Volume~8 treats the cellular case.
+\end{techstatus}
+
+\textbf{Where the volume ends.} You can now describe a signal, pass it through a linear system, find its spectrum, sample and reconstruct it, characterise noise and predict an error rate. The next volume turns to digital transmission proper, beginning where sampling ends; later volumes go further into modulation, coding and the wireless channel.
+
+\section{A Short Computer Lab}
+\label{sec:awg-lab}
+
+\lstinputlisting[caption={The AWGN channel: SNR, BPSK error rate, a correlation receiver, capacity and the minimum energy per bit.},label={lst:awg-channel}]{code/ch33_awgn_channel.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+y = A b + w, A = 1, sigma = 0.5, 400000 symbols
+  signal power 1.0000, noise power 0.2506 (theory 0.2500)
+  SNR = 6.01 dB (theory 6.02 dB)
+  received power 1.2501 = signal + noise
+
+BPSK, one sample per bit, decision by the sign of y; 1e6 bits per point
+  Eb/N0 (dB)   measured BER   Q(sqrt(2 Eb/N0))
+        0        0.078664        0.078650
+        2        0.037546        0.037506
+        4        0.012440        0.012501
+        6        0.002365        0.002388
+        8        0.000194        0.000191
+
+L samples per bit, pulse a = 1/sqrt(L) per sample so Eb = 1, Eb/N0 = 4 dB
+   L    measured BER   Q(sqrt(2 Eb/N0))
+   1      0.012203        0.012501
+   4      0.012657        0.012501
+   8      0.012333        0.012501
+
+Eb/N0 for BPSK to reach a bit error rate
+  BER   1e-02:  4.32 dB
+  BER   1e-03:  6.79 dB
+  BER   1e-05:  9.59 dB
+  BER   1e-06: 10.53 dB
+
+capacity of a 1 MHz AWGN channel
+  SNR (dB)   C (Mbit/s)   bits per sample (1/2) log2(1+SNR)
+        0      1.0000        0.5000
+       10      3.4594        1.7297
+       20      6.6582        3.3291
+       30      9.9672        4.9836
+
+minimum Eb/N0 = (2^eta - 1)/eta for reliable communication
+  eta =  4.00 bit/s/Hz:  3.7500 =   5.74 dB
+  eta =  2.00 bit/s/Hz:  1.5000 =   1.76 dB
+  eta =  1.00 bit/s/Hz:  1.0000 =   0.00 dB
+  eta =  0.50 bit/s/Hz:  0.8284 =  -0.82 dB
+  eta =  0.10 bit/s/Hz:  0.7177 =  -1.44 dB
+  eta =  0.01 bit/s/Hz:  0.6956 =  -1.58 dB
+  limit eta -> 0: ln 2 = 0.6931 = -1.59 dB
+
+thermal noise in 1 MHz: -113.98 dBm; for SNR = 20 dB the signal power is -93.98 dBm
+
+thermal noise in 20 MHz: -100.96 dBm; for SNR = 20 dB the signal power is -80.96 dBm
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item AWGN: $y=x+w$; SNR $=P_x/\sigma^2$; $E_b/N_0$ is energy per bit over noise density.
+    \item BPSK: $\mathrm{BER}=Q(\sqrt{2E_b/N_0})$; $9.59$ dB gives $10^{-5}$.
+    \item A correlation receiver reaches the same BER for any pulse of the same energy.
+    \item $C=B\log_2(1+\mathrm{SNR})$; reliable only if $E_b/N_0\ge(2^\eta-1)/\eta\ge-1.59$ dB.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] A signal of power $4$ W is received with noise of power $0.04$ W. Find the SNR in dB.
+
+\exercise[Warm-up] Find the capacity of a $4$ kHz channel at $\mathrm{SNR}=15$.
+
+\exercise[Calculation] BPSK with $A=2$ and $\sigma=1$: find the BER from the $Q$ table.
+
+\exercise[Calculation] Find $E_b/N_0$ in dB for the previous exercise.
+
+\exercise[Calculation] A $1$ MHz channel has $\mathrm{SNR}=20$ dB. By what factor does the capacity change when the bandwidth is doubled at the same \emph{noise density} and the same signal power? Treat $\mathrm{SNR}$ as halved.
+
+\exercise[Calculation] Find the minimum $E_b/N_0$ (linear and dB) for $\eta=3$.
+
+\exercise[Calculation] The receiver in $20$ MHz at $290$ K needs $\mathrm{SNR}=10$ dB. Find the minimum received signal power in dBm.
+
+\exercise[Concept] Why does a correlation receiver give the same BER for any pulse shape of equal energy?
+
+\exercise[Concept] Why is $-1.59$ dB a limit and not just a typical value?
+
+\exercise[Lab] Change $L$ to $16$ in the correlation-receiver part of the lab and compare with $Q(\sqrt{2E_b/N_0})$.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{33.1:} $\mathrm{SNR}=100$, i.e.\ $20$ dB.
+
+\textbf{33.2:} $4000\log_2(16)=16000$ bit/s.
+
+\textbf{33.3:} $A/\sigma=2$, so $\mathrm{BER}=Q(2)=0.02275$.
+
+\textbf{33.4:} $E_b/N_0=A^2/(2\sigma^2)=2$, i.e.\ $3.01$ dB. Check: $Q(\sqrt{2\times2})=Q(2)$.
+
+\textbf{33.5:} $C_1=10^6\log_2(101)=6.658$ Mbit/s. With the bandwidth doubled and SNR halved to $50$: $C_2=2\times10^6\log_2(51)=11.34$ Mbit/s, a factor of $1.70$. (Wider bandwidth helps even though SNR falls.)
+
+\textbf{33.6:} $(2^3-1)/3=7/3=2.333$, i.e.\ $3.68$ dB.
+
+\textbf{33.7:} Noise $-100.96$ dBm; plus $10$ dB gives $-90.96$ dBm.
+
+\textbf{33.8:} The decision statistic has signal part $\pm E_p$ and noise variance $\sigma^2E_p$, so its SNR is $E_p/\sigma^2$: only the energy appears.
+
+\textbf{33.9:} Below it, no code of any length, however complex, can give arbitrarily small error probability; it is a mathematical bound, not an engineering rule of thumb.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+\citet{shannon1948} is the original source of the capacity formula; \citet{cover2006} gives a modern treatment, and \citet{proakis2007} and \citet{haykin2001} cover error rates in AWGN.

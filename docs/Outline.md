@@ -36,10 +36,10 @@ Writing batches: 1-7, 8-14, 15-21, 22-27, 28-33, then the project.
 | 25 | Discrete-Time Fourier Transform | Draft |
 | 26 | Discrete Fourier Transform | Draft |
 | 27 | Fast Fourier Transform | Draft |
-| 28 | Z-Transform | Planned |
-| 29 | Correlation and Autocorrelation | Planned |
-| 30 | Energy Spectral Density and Power Spectral Density | Planned |
-| 31 | Random Signals and Random Processes | Planned |
-| 32 | White Noise and Gaussian Noise | Planned |
-| 33 | Additive White Gaussian Noise Channel | Planned |
+| 28 | Z-Transform | Draft |
+| 29 | Correlation and Autocorrelation | Draft |
+| 30 | Energy Spectral Density and Power Spectral Density | Draft |
+| 31 | Random Signals and Random Processes | Draft |
+| 32 | White Noise and Gaussian Noise | Draft |
+| 33 | Additive White Gaussian Noise Channel | Draft |
 | P | Project: From Signal to Noise | Planned |

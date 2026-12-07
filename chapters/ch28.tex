@@ -1,0 +1,290 @@
+\chapter{Z-Transform}
+\label{ch:z-transform}
+
+\begin{prerequisites}
+Chapter~\ref{ch:discrete-time-fourier-transform} (the DTFT), Chapter~\ref{ch:causality-and-stability} (the geometric sum, stability), Chapters~\ref{ch:impulse-response} and~\ref{ch:convolution} (impulse response, convolution); from Volume~2, Chapter~\ref{ch:complex-numbers} (the polar form $re^{j\Omega}$ of a complex number).
+\end{prerequisites}
+
+\begin{learningobjectives}
+After studying this chapter you should be able to:
+\begin{enumerate}
+    \item Define the $z$-transform and its region of convergence (ROC).
+    \item Find the $z$-transform of $a^nu[n]$ and see why the ROC matters.
+    \item Use the shift and convolution properties to turn difference equations into algebra.
+    \item Write the transfer function $H(z)$, and find its poles and zeros.
+    \item Test the stability of a causal LTI system from its poles, and recover $h[n]$ from $H(z)$.
+\end{enumerate}
+\end{learningobjectives}
+
+\section{Motivation: Algebra for Difference Equations}
+\label{sec:zt-why}
+
+The DTFT of Chapter~\ref{ch:discrete-time-fourier-transform} exists only when the sequence is absolutely summable. The impulse response of an \emph{unstable} system is not, yet we still want to describe it. A second wish: a difference equation such as $y[n]=0.75\,y[n-1]-0.125\,y[n-2]+x[n]$ ought to become an algebraic equation, as the differential equation did in Chapter~\ref{ch:frequency-domain-analysis}. The $z$-transform does both, and its poles answer the question ``is the system stable?'' at a glance. It is the main design tool of digital filters and digital control.
+
+\section{Definition and Region of Convergence}
+\label{sec:zt-def}
+
+\begin{definition}[$z$-transform]
+For a sequence $x[n]$ and a complex number $z$,
+\begin{equation}
+  X(z)=\sum_{n=-\infty}^{\infty}x[n]\,z^{-n}.
+  \label{eq:zt-def}
+\end{equation}
+The set of $z$ for which the sum converges is the \emph{region of convergence} (ROC).
+\end{definition}
+
+\textbf{Link to the DTFT.} Write $z=re^{j\Omega}$. Then $z^{-n}=r^{-n}e^{-j\Omega n}$ and $X(z)=\sum_n\bigl(x[n]r^{-n}\bigr)e^{-j\Omega n}$: the DTFT of the sequence $x[n]$ \emph{multiplied by $r^{-n}$}. The factor $r^{-n}$ can tame a growing sequence (for $r>1$ it shrinks the terms with $n>0$). On the unit circle $r=1$, the transform equals the DTFT:
+\begin{equation}
+  X(e^{j\Omega})=\sum x[n]e^{-j\Omega n},
+  \label{eq:zt-circle}
+\end{equation}
+provided the unit circle lies inside the ROC.
+
+\textbf{Example: $x[n]=a^nu[n]$.} Then $X(z)=\sum_{n\ge0}(a/z)^n$, a geometric series with ratio $a/z$ (Chapter~\ref{ch:causality-and-stability}). It converges exactly when $|a/z|<1$, i.e.\ $|z|>|a|$, to
+\begin{equation}
+  X(z)=\frac1{1-az^{-1}}=\frac z{z-a},\qquad|z|>|a|.
+  \label{eq:zt-geo}
+\end{equation}
+The lab uses $a=0.8$ and sums $600$ terms:
+\begin{center}
+\begin{tabular}{rll}
+\toprule
+$z$ & sum & $1/(1-0.8/z)$\\
+\midrule
+$2$ & $1.666667$ & $1.666667$\\
+$1$ & $5$ & $5$\\
+$0.5+1j$ & $0.779817-0.733945j$ & $0.779817-0.733945j$\\
+$-1.2$ & $0.6$ & $0.6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All four points have $|z|>0.8$. \emph{Agreed.} Outside the ROC the sum does not converge: at $z=0.7$ the partial sums with $N=10,50,100,200$ terms are $1.96\times10^{1}$, $5.55\times10^{3}$, $4.41\times10^{6}$, $2.78\times10^{12}$: they explode, although the formula would give the finite number $1/(1-0.8/0.7)=-7$. \emph{The formula is valid only inside the ROC.}
+
+\paragraph{Why the ROC is part of the answer.} The left-sided sequence $x[n]=-a^nu[-n-1]$ (non-zero for $n\le-1$) has $X(z)=-\sum_{n=-\infty}^{-1}(a/z)^n=-\sum_{m=1}^{\infty}(z/a)^m=\dfrac{-z/a}{1-z/a}=\dfrac z{z-a}$ for $|z|<|a|$. The \emph{same} formula, with the opposite ROC. The lab checks at $z=0.5$: both give $-1.66667$. So the expression $z/(z-a)$ alone does not tell which sequence it came from; the ROC does. For a \emph{causal} sequence (zero for $n<0$) the ROC is always the outside of a circle, $|z|>R$.
+
+\begin{keyresult}
+\textbf{$z$-transform.} $X(z)=\sum x[n]z^{-n}$ with its ROC. $a^nu[n]\leftrightarrow\frac1{1-az^{-1}}$, $|z|>|a|$. On $|z|=1$ it is the DTFT, if the circle is in the ROC.
+\end{keyresult}
+
+\section{Properties}
+\label{sec:zt-prop}
+
+\textbf{Linearity} follows from the sum. \textbf{Shift.} For $y[n]=x[n-n_0]$, put $m=n-n_0$: $Y(z)=\sum x[m]z^{-(m+n_0)}=z^{-n_0}X(z)$. \emph{A delay by $n_0$ multiplies by $z^{-n_0}$}; $z^{-1}$ is the delay operator. \textbf{Convolution.} For $y=x*h$:
+\[
+  Y(z)=\sum_n\sum_kx[k]h[n-k]z^{-n}=\sum_kx[k]z^{-k}\sum_mh[m]z^{-m}=X(z)H(z),
+\]
+with $n=k+m$, the same steps as in Chapter~\ref{ch:frequency-response}. The ROC contains the intersection of the two.
+
+\textbf{Numerical check.} Take $x=[1,2,3]$, $h=[1,0.5]$ with $y=x*h=[1,2.5,4,1.5]$, and the point $z=1.7-0.4j$. The lab: $X(z)H(z)=3.78392+1.09262j$ and $Y(z)=3.78392+1.09262j$. Delay by $2$: $X$ of $[0,0,1,2,3]$ is $0.776521+0.643573j$, equal to $z^{-2}X(z)$. \emph{Agreed on both.}
+
+\begin{keyresult}
+\textbf{Properties.} $x[n-n_0]\leftrightarrow z^{-n_0}X(z)$; $x*h\leftrightarrow X(z)H(z)$; $z^{-1}$ is a unit delay.
+\end{keyresult}
+
+\section{Transfer Function, Poles and Zeros}
+\label{sec:zt-tf}
+
+For an LTI system with impulse response $h$, the \emph{transfer function} is $H(z)=\sum h[n]z^{-n}=Y(z)/X(z)$. A difference equation gives it directly. For
+\[
+  y[n]=b_1y[n-1]+b_2y[n-2]+x[n],
+\]
+transform both sides using the shift property: $Y=b_1z^{-1}Y+b_2z^{-2}Y+X$, so
+\begin{equation}
+  H(z)=\frac{Y}{X}=\frac1{1-b_1z^{-1}-b_2z^{-2}}=\frac{z^2}{z^2-b_1z-b_2}.
+  \label{eq:zt-tf}
+\end{equation}
+The \emph{zeros} are the values of $z$ where $H=0$; the \emph{poles} are where $H$ is infinite, the roots of the denominator $z^2-b_1z-b_2$. A first-order example: $y[n]=0.8y[n-1]+0.2x[n]$ has $H=0.2/(1-0.8z^{-1})$, one pole at $z=0.8$.
+
+\textbf{Frequency response.} By \eqref{eq:zt-circle}, $H(e^{j\Omega})$ is the frequency response of Chapter~\ref{ch:frequency-response}: evaluate $H$ on the unit circle. Check: the moving average has $H(z)=\tfrac13(1+z^{-1}+z^{-2})=\dfrac{z^2+z+1}{3z^2}$, with zeros at the roots of $z^2+z+1$: $z=\tfrac12(-1\pm j\sqrt3)=-0.5\pm0.866j$ (the lab), which are $e^{\pm j2\pi/3}$ on the unit circle, and a double pole at $z=0$. The lab evaluates $|H(e^{j\Omega})|$ at $\Omega=0,\pi/3,2\pi/3,\pi$: $1.0000,\ 0.6667,\ 0.0000,\ 0.3333$, equal to $|1+2\cos\Omega|/3$ of Chapter~\ref{ch:frequency-response}. \emph{Agreed;} the null at $2\pi/3$ is exactly where the unit circle passes through the zero (\cref{fig:zt-pz}). \emph{A zero on or near the unit circle kills that frequency; a pole near the circle boosts it.}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.9]
+\begin{scope}
+\draw[gray] (0,0) circle (1);
+\draw[->] (-1.3,0)--(1.4,0) node[right,font=\scriptsize]{Re $z$}; \draw[->] (0,-1.2)--(0,1.3) node[above,font=\scriptsize]{Im $z$};
+\node[circle,draw,inner sep=1.5pt,blue] at (-0.5,0.866) {}; \node[circle,draw,inner sep=1.5pt,blue] at (-0.5,-0.866) {};
+\node[red] at (0,0) {$\times$}; \node[red,font=\scriptsize,above right] at (0,0) {2};
+\node[font=\small] at (0,-1.5) {moving average (3)};
+\end{scope}
+\begin{scope}[xshift=3.6cm]
+\draw[gray] (0,0) circle (1);
+\draw[->] (-1.3,0)--(1.4,0) node[right,font=\scriptsize]{Re $z$}; \draw[->] (0,-1.2)--(0,1.3) node[above,font=\scriptsize]{Im $z$};
+\node[red] at (0.5,0.5) {$\times$}; \node[red] at (0.5,-0.5) {$\times$};
+\node[circle,draw,inner sep=1.5pt,blue] at (0,0) {}; \node[blue,font=\scriptsize,above left] at (0,0) {2};
+\node[font=\small] at (0,-1.5) {$b_1=1,\ b_2=-0.5$};
+\end{scope}
+\end{tikzpicture}
+\caption{Pole-zero plots with the unit circle. Circles are zeros, crosses are poles; ``2'' marks a double one. Left: the moving average has two zeros on the circle at $\pm120^\circ$ and a double pole at the origin. Right: the second-order recursion has poles at $0.5\pm0.5j$ (radius $0.7071$), inside the circle, so it is stable.}
+\label{fig:zt-pz}
+\end{figure}
+
+\begin{keyresult}
+\textbf{Transfer function.} $H(z)=Y/X=\sum h[n]z^{-n}$; for $y=\sum b_ky[n-k]+x$, $H=1/(1-\sum b_kz^{-k})$. Poles: roots of the denominator; zeros: roots of the numerator; frequency response: $H(e^{j\Omega})$.
+\end{keyresult}
+
+\section{Stability from the Poles}
+\label{sec:zt-stab}
+
+\textbf{Statement.} A \emph{causal} LTI system with rational $H(z)$ is BIBO stable if and only if all poles lie strictly inside the unit circle, $|p_i|<1$.
+
+\textbf{Reason.} By partial fractions (Chapter~\ref{ch:frequency-domain-analysis} did the same for the transform of Chapter~\ref{ch:continuous-time-fourier-transform}), a causal $H$ with distinct poles $p_i$ is a sum $\sum A_i/(1-p_iz^{-1})$, so $h[n]=\sum A_ip_i^n$ for $n\ge0$ by \eqref{eq:zt-geo}. By Chapter~\ref{ch:impulse-response} the system is stable iff $\sum|h[n]|<\infty$, and each term $\sum|p_i|^n$ converges iff $|p_i|<1$ (and divergence of one term cannot be cancelled by the others if the $A_i\ne0$). Repeated poles are not derived here; they give terms $n^mp^n$ with the same condition.
+
+\textbf{Numerical check.} The lab takes $y[n]=b_1y[n-1]+b_2y[n-2]+x[n]$, finds the poles as roots of $p^2-b_1p-b_2$ and also runs the recursion for $200$ steps, reporting the largest $|h[n]|$ for $n=150,\ldots,199$:
+\begin{center}
+{\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rrlcrl}
+\toprule
+$b_1$ & $b_2$ & poles & $\max|p|$ & $\max|h|$ (150--199) & verdict\\
+\midrule
+$1.0$ & $-0.5$ & $0.5\pm0.5j$ & $0.7071$ & $2.6\times10^{-23}$ & stable\\
+$0.5$ & $0.3$ & $0.8521,\ -0.3521$ & $0.8521$ & $2.6\times10^{-11}$ & stable\\
+$1.2$ & $-0.2$ & $1,\ 0.2$ & $1.0000$ & $1.25$ & not stable\\
+$1.0$ & $0.5$ & $1.3660,\ -0.3660$ & $1.3660$ & $7.1\times10^{26}$ & unstable\\
+$0.0$ & $1.0$ & $1,\ -1$ & $1.0000$ & $1.0$ & not stable\\
+\bottomrule
+\end{tabular}}
+\end{center}
+The first two decay at the rate $\max|p|^n$; the fourth grows. With a pole \emph{on} the unit circle the response neither decays nor explodes (it settles at $1.25$, or forever alternates $1,0,1,0,\ldots$), but $\sum|h|$ diverges, so the system is \emph{not} BIBO stable, as for the accumulator of Chapter~\ref{ch:impulse-response} (pole at $z=1$). \emph{Agreed.}
+
+\begin{keyresult}
+\textbf{Stability.} Causal LTI: stable $\iff$ all poles satisfy $|p|<1$. The closer a pole to the circle, the slower the decay and the sharper the resonance.
+\end{keyresult}
+
+\section{Getting \texorpdfstring{$h[n]$}{h[n]} Back}
+\label{sec:zt-inv}
+
+Two simple methods, for causal systems.
+
+\textbf{Recursion (long division).} Rewrite $H=Y/X$ as the difference equation and run it with $x=\delta$. For $H=1/(1-z^{-1}+0.5z^{-2})$ the lab gives $h[0..7]=1,\ 1,\ 0.5,\ 0,\ -0.25,\ -0.25,\ -0.125,\ 0$ (the oscillating decay of poles $0.5\pm0.5j$).
+
+\textbf{Partial fractions.} Let
+\[
+  H(z)=\dfrac1{(1-0.5z^{-1})(1-0.25z^{-1})}=\dfrac A{1-0.5z^{-1}}+\dfrac B{1-0.25z^{-1}}.
+\]
+Multiply by $(1-0.5z^{-1})$ and set $z^{-1}=2$ (where it vanishes): $A=1/(1-0.25\times2)=2$. Multiply by $(1-0.25z^{-1})$ and set $z^{-1}=4$: $B=1/(1-0.5\times4)=-1$. By \eqref{eq:zt-geo}, $h[n]=2(0.5)^n-(0.25)^n$, $n\ge0$. The lab: both this formula and the recursion $y[n]=0.75y[n-1]-0.125y[n-2]+x[n]$ (from the denominator $1-0.75z^{-1}+0.125z^{-2}$) give $1,\ 0.75,\ 0.4375,\ 0.23438,\ 0.12109,\ 0.06152$. \emph{Agreed.}
+
+\begin{chemlens}
+Replacing $\tau\dot y+y=x$ by the explicit Euler step $y[n]=(1-\Ts/\tau)y[n-1]+(\Ts/\tau)x[n-1]$ (Chapter~\ref{ch:introduction-to-systems}) has one pole at $1-\Ts/\tau$. It lies inside the unit circle only if $0<\Ts/\tau<2$. A simulation step of $\Ts=5$ s for a time constant $\tau=2$ s gives the pole $-1.5$: the numerical solution oscillates with growing amplitude, although the physical process is stable. \emph{Where the analogy fails:} real process models have many time constants; the step must satisfy the condition for the fastest one, and the true system stays stable regardless of the numerical method.
+\end{chemlens}
+
+\begin{commonmistake}
+Quoting $X(z)$ without the ROC, or testing the stability of a \emph{non-causal} system by the poles alone. For two-sided sequences the stability condition is that the unit circle lies in the ROC; the pole rule above assumes causality.
+\end{commonmistake}
+
+\section{Communication Use}
+\label{sec:zt-comm}
+
+Digital equalisers, pulse-shaping filters and timing-recovery loops are designed by placing poles and zeros: zeros to cancel unwanted frequencies (a notch at an interferer), poles to create resonances or long memory, and the poles are kept inside the unit circle with margin so that finite-precision arithmetic cannot push them out. The channel echo $1+0.5z^{-1}$ of Chapter~\ref{ch:convolution} has a zero at $z=-0.5$; its inverse equaliser $1/(1+0.5z^{-1})$ has a pole there (stable, since $0.5<1$), which matches the equaliser $(-0.5)^n$ found earlier. An echo $1+1.5z^{-1}$ would have a zero outside the circle at $-1.5$, and its causal inverse would have a pole outside the circle: unstable, as found in Chapter~\ref{ch:convolution}.
+
+\begin{techstatus}
+Every digital filter or control loop in a transceiver is specified, analysed and checked for stability with the $z$-transform and its pole locations \citep{oppenheim2010,proakis2007}.
+\end{techstatus}
+
+\textbf{Later volumes go further.} Two-sided sequences, the inverse transform by contour integration and the link to the analogue Laplace transform are not developed here; the pole rule and the table of pairs are what later chapters use.
+
+\section{A Short Computer Lab}
+\label{sec:zt-lab}
+
+\lstinputlisting[caption={The z-transform, ROC, poles and zeros, stability, inverse by recursion and partial fractions.},label={lst:zt-ztransform}]{code/ch28_z_transform.py}
+
+Expected output:
+\begin{lstlisting}[language={},numbers=none,frame=single,basicstyle=\ttfamily\scriptsize]
+x[n] = 0.8^n u[n]: sum x[n] z^-n against 1/(1 - 0.8/z), |z| > 0.8
+  z = 2.0        sum (1.666667+0j)          formula (1.666667+0j)
+  z = (1+0j)     sum (5+0j)                 formula (5+0j)
+  z = (0.5+1j)   sum (0.779817-0.733945j)   formula (0.779817-0.733945j)
+  z = (-1.2+0j)  sum (0.6+0j)               formula (0.6+0j)
+outside the ROC, z = 0.7 (|z| < 0.8): partial sums of the series
+  N =   10: 1.9608e+01
+  N =   50: 5.5481e+03
+  N =  100: 4.4085e+06
+  N =  200: 2.7764e+12
+
+x[n] = -0.8^n u[-n-1] has the same X(z) but ROC |z| < 0.8; test z = 0.5
+  sum -1.66667   formula -1.66667
+
+z = 1.7 - 0.4j: X H against Y (y = x * h):
+  X H = (3.78392+1.09262j)   Y = (3.78392+1.09262j)
+  delay by 2: (0.776521+0.643573j)  z^-2 X = (0.776521+0.643573j)
+
+moving average (3): H(z) = (1 + z^-1 + z^-2)/3 on z = e^{jW}
+  W = 0.0000: |H| = 1.0000   (1 + 2 cos W)/3 = 1.0000
+  W = 1.0472: |H| = 0.6667   (1 + 2 cos W)/3 = 0.6667
+  W = 2.0944: |H| = 0.0000   (1 + 2 cos W)/3 = 0.0000
+  W = 3.1416: |H| = 0.3333   (1 + 2 cos W)/3 = 0.3333
+  zeros: z^2 + z + 1 = 0 gives (-0.5+0.866025j) (-0.5-0.866025j) (angles +-120 degrees)
+
+y[n] = b1 y[n-1] + b2 y[n-2] + x[n]: poles are roots of p^2 - b1 p - b2
+    b1     b2     poles                       max|p|   max|h[n]| n=150..199  verdict
+   1.00  -0.50   (0.5+0.5j)   (0.5-0.5j)    0.7071     2.6470e-23   stable
+   0.50   0.30   (0.85208+0j) (-0.35208+0j)  0.8521     2.6414e-11   stable
+   1.20  -0.20   (1+0j)       (0.2+0j)      1.0000     1.2500e+00   not stable (|p| = 1)
+   1.00   0.50   (1.366025+0j) (-0.366025+0j)  1.3660     7.1317e+26   unstable
+   0.00   1.00   (1+0j)       (-1+0j)       1.0000     1.0000e+00   not stable (|p| = 1)
+
+H(z) = 1/(1 - 1.0 z^-1 + 0.5 z^-2): power-series coefficients by recursion
+  h[0..7] = [1.0, 1.0, 0.5, 0.0, -0.25, -0.25, -0.125, 0.0]
+partial fractions for H(z) = 1/((1 - 0.5/z)(1 - 0.25/z)) = 2/(1-0.5/z) - 1/(1-0.25/z)
+  h[n] = 2(0.5)^n - (0.25)^n: [1.0, 0.75, 0.4375, 0.23438, 0.12109, 0.06152]
+  recursion y[n] = 0.75 y[n-1] - 0.125 y[n-2] + x[n]: [1.0, 0.75, 0.4375, 0.23438, 0.12109, 0.06152]
+\end{lstlisting}
+
+\begin{chaptertakeaway}
+\begin{itemize}
+    \item $X(z)=\sum x[n]z^{-n}$ with an ROC; $a^nu[n]\leftrightarrow1/(1-az^{-1})$, $|z|>|a|$; the unit circle gives the DTFT.
+    \item Delay $\leftrightarrow z^{-1}$; convolution $\leftrightarrow$ product; $H(z)=Y/X$ from the difference equation.
+    \item Causal LTI is stable iff all poles are inside the unit circle; zeros on the circle null a frequency.
+    \item $h[n]$ from recursion or partial fractions.
+\end{itemize}
+\end{chaptertakeaway}
+
+\section*{Exercises}
+\addcontentsline{toc}{section}{Exercises}
+
+\exercise[Warm-up] Write $X(z)$ for $x=[1,2,3]$ ($n=0,1,2$).
+
+\exercise[Warm-up] State $X(z)$ and the ROC for $x[n]=0.5^nu[n]$.
+
+\exercise[Calculation] Does the DTFT exist for $x[n]=1.2^nu[n]$? Where is the ROC?
+
+\exercise[Calculation] Find $H(z)$, its pole, and $h[n]$ for $y[n]=0.9y[n-1]+x[n]$.
+
+\exercise[Calculation] Find the poles of $y[n]=1.5y[n-1]-0.56y[n-2]+x[n]$ and decide stability.
+
+\exercise[Calculation] For $H(z)=1-z^{-1}$, find the zero, the pole and $|H|$ at $\Omega=\pi$.
+
+\exercise[Calculation] The explicit Euler step of $\tau\dot y+y=x$ has pole $1-\Ts/\tau$. For $\tau=2$ s, is it stable for $\Ts=3$ s? For $\Ts=5$ s?
+
+\exercise[Concept] Why must the ROC be stated with $X(z)$?
+
+\exercise[Concept] Why does a causal system need its poles inside the unit circle to be stable?
+
+\exercise[Lab] Predict the poles and the stability verdict for $b_1=0.6$, $b_2=0.16$ and check with the lab.
+
+\section*{Answers to Selected Exercises}
+\addcontentsline{toc}{section}{Answers to Selected Exercises}
+
+\textbf{28.1:} $X(z)=1+2z^{-1}+3z^{-2}$.
+
+\textbf{28.2:} $X(z)=1/(1-0.5z^{-1})$, $|z|>0.5$.
+
+\textbf{28.3:} The ROC is $|z|>1.2$, which does not contain the unit circle; the sequence is not summable, so the DTFT does not exist.
+
+\textbf{28.4:} $H=1/(1-0.9z^{-1})$, pole $0.9$ (stable), $h[n]=0.9^nu[n]$.
+
+\textbf{28.5:} $p^2-1.5p+0.56=0$; discriminant $2.25-2.24=0.01$; $p=(1.5\pm0.1)/2=0.8,\ 0.7$: both inside, stable.
+
+\textbf{28.6:} $H=(z-1)/z$: zero at $z=1$ (so $H(\Omega=0)=0$), pole at $0$. At $\Omega=\pi$: $|1-e^{-j\pi}|=|1+1|=2$.
+
+\textbf{28.7:} $\Ts=3$: pole $1-1.5=-0.5$ (stable, oscillating). $\Ts=5$: pole $-1.5$ (unstable).
+
+\textbf{28.8:} Different sequences (a right-sided and a left-sided) can share the same formula for $X(z)$; the ROC tells which one it is.
+
+\textbf{28.9:} $h[n]=\sum A_ip_i^n$; for $|p_i|\ge1$ the terms do not decay, so $\sum|h|$ diverges.
+
+\textbf{28.10:} $p^2-0.6p-0.16=0$; discriminant $0.36+0.64=1$; $p=(0.6\pm1)/2=0.8,\ -0.2$; max $|p|=0.8<1$: stable.
+
+\section*{Further Reading}
+\addcontentsline{toc}{section}{Further Reading}
+The $z$-transform is treated at length in \citet{oppenheim2010}, \citet{oppenheim1997}, \citet{proakis2007}, \citet{mcclellan2003} and \citet{lathi2018}.
